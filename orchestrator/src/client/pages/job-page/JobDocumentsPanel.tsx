@@ -447,30 +447,49 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {!job.coverLetterPath ? (
-              <TooltipWhenDisabled
-                reason={
-                  job.pdfPath
-                    ? null
-                    : "Tailor this job and generate the resume first."
-                }
-                className="w-auto"
-              >
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void handleGenerateCoverLetter()}
-                  disabled={isGeneratingCoverLetter || !job.pdfPath}
+                  disabled={
+                    isGeneratingCoverLetter || Boolean(pdfRegeneratingReason)
+                  }
                 >
-                  {isGeneratingCoverLetter ? (
+                  {isGeneratingCoverLetter || Boolean(pdfRegeneratingReason) ? (
                     <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                   )}
-                  Generate Cover Letter
+                  Generate
+                  <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
                 </Button>
-              </TooltipWhenDisabled>
-            ) : null}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={onRegeneratePdf}
+                  disabled={
+                    job.pdfSource === "uploaded" ||
+                    pdfActionsDisabled ||
+                    Boolean(pdfRegeneratingReason)
+                  }
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Resume
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => void handleGenerateCoverLetter()}
+                  disabled={
+                    job.coverLetterSource === "uploaded" ||
+                    isGeneratingCoverLetter ||
+                    !job.pdfPath
+                  }
+                >
+                  <FileSignature className="mr-2 h-4 w-4" />
+                  Cover Letter
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
