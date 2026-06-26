@@ -247,6 +247,9 @@ export const jobs = sqliteTable(
     pdfGeneratedAt: text("pdf_generated_at"),
     coverLetterPath: text("cover_letter_path"),
     coverLetterGeneratedAt: text("cover_letter_generated_at"),
+    coverLetterSource: text("cover_letter_source", {
+      enum: ["generated", "uploaded"],
+    }),
     tracerLinksEnabled: integer("tracer_links_enabled", { mode: "boolean" })
       .notNull()
       .default(false),

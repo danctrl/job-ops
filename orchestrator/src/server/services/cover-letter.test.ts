@@ -149,6 +149,7 @@ describe("generateCoverLetter", () => {
     expect(jobsRepoMocks.setJobCoverLetter).toHaveBeenCalledWith({
       id: "job-1",
       coverLetterPath: "/tmp/cover_letter_job-1.pdf",
+      source: "generated",
     });
   });
 

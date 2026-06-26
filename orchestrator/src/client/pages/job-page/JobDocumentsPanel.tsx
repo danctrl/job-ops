@@ -382,12 +382,27 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
               onClick={onUploadPdf}
               disabled={isUploadingPdf}
             >
-              <Upload className="mr-1.5 h-3.5 w-3.5" />
-              {isUploadingPdf
-                ? "Uploading PDF"
-                : job.pdfPath
-                  ? "Replace PDF"
-                  : "Upload PDF"}
+              {isUploadingPdf ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {isUploadingPdf ? "Uploading Resume" : "Upload Resume"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => coverLetterInputRef.current?.click()}
+              disabled={isUploadingCoverLetter}
+            >
+              {isUploadingCoverLetter ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {isUploadingCoverLetter
+                ? "Uploading Cover Letter"
+                : "Upload Cover Letter"}
             </Button>
             {!job.coverLetterPath ? (
               <Button
@@ -401,7 +416,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 ) : (
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                Generate cover letter
+                Generate Cover Letter
               </Button>
             ) : null}
           </div>
@@ -469,7 +484,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       disabled={isUploadingPdf}
                     >
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
-                      Replace PDF
+                      Replace Resume
                     </Button>
                     <Button
                       size="sm"
@@ -506,15 +521,13 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
-                        Cover Letter
-                        {job.coverLetterStale ? (
-                          <Badge variant="secondary" className="text-[10px]">
-                            stale
-                          </Badge>
-                        ) : null}
+                        Cover Letter PDF
+                        <Badge variant="secondary" className="text-[10px]">
+                          {job.coverLetterFreshness}
+                        </Badge>
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
-                        AI-generated cover letter tailored to this job.
+                        AI-generated or uploaded cover letter for this job.
                       </p>
                     </div>
                   </AccordionTrigger>
@@ -560,7 +573,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       ) : (
                         <Upload className="mr-1.5 h-3.5 w-3.5" />
                       )}
-                      Replace PDF
+                      Replace Cover Letter
                     </Button>
                     <Button
                       size="sm"
@@ -579,7 +592,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </div>
                 <AccordionContent className="p-0">
                   <div className="space-y-3 bg-background/20 p-4">
-                    {job.coverLetterStale ? (
+                    {job.coverLetterFreshness === "stale" ? (
                       <div className="flex items-start gap-2 rounded-md border border-amber-200/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-100">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>

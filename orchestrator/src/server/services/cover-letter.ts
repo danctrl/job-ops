@@ -182,7 +182,11 @@ export async function generateCoverLetter(
     };
   }
 
-  await jobsRepo.setJobCoverLetter({ id: jobId, coverLetterPath: outputPath });
+  await jobsRepo.setJobCoverLetter({
+    id: jobId,
+    coverLetterPath: outputPath,
+    source: "generated",
+  });
 
   logger.info("Cover letter generated", { jobId, outputPath });
   return { success: true, text: paragraphs.join("\n\n"), path: outputPath };

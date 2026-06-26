@@ -711,6 +711,7 @@ export async function finalizeGeneratedPdfIfCurrent(input: {
 export async function setJobCoverLetter(input: {
   id: string;
   coverLetterPath: string;
+  source: JobPdfSource;
 }): Promise<Job | null> {
   const now = new Date().toISOString();
   await db
@@ -718,6 +719,7 @@ export async function setJobCoverLetter(input: {
     .set({
       coverLetterPath: input.coverLetterPath,
       coverLetterGeneratedAt: now,
+      coverLetterSource: input.source,
       updatedAt: now,
     })
     .where(and(jobsScopeFilter(), eq(jobs.id, input.id)));
@@ -893,11 +895,15 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     pdfGeneratedAt: row.pdfGeneratedAt ?? null,
     coverLetterPath: row.coverLetterPath ?? null,
     coverLetterGeneratedAt: row.coverLetterGeneratedAt ?? null,
-    coverLetterStale: Boolean(
-      row.coverLetterPath &&
-        row.coverLetterGeneratedAt &&
-        row.coverLetterGeneratedAt < row.updatedAt,
-    ),
+    coverLetterSource: row.coverLetterSource ?? null,
+    coverLetterFreshness: !row.coverLetterPath
+      ? "missing"
+      : row.coverLetterSource === "uploaded"
+        ? "uploaded"
+        : row.coverLetterGeneratedAt &&
+            row.coverLetterGeneratedAt < row.updatedAt
+          ? "stale"
+          : "current",
     tracerLinksEnabled: row.tracerLinksEnabled ?? false,
     sponsorMatchScore: row.sponsorMatchScore ?? null,
     sponsorMatchNames: row.sponsorMatchNames ?? null,

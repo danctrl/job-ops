@@ -213,9 +213,10 @@ export interface Job {
   pdfFreshness: JobPdfFreshness; // Derived freshness state for the current PDF artifact
   pdfFingerprint: string | null; // Stable hash of inputs that produced the current generated PDF
   pdfGeneratedAt: string | null; // Timestamp of the latest generated/uploaded PDF artifact
-  coverLetterPath: string | null; // Path to generated cover letter PDF
-  coverLetterGeneratedAt: string | null; // Timestamp of the latest generated cover letter
-  coverLetterStale: boolean; // Derived: cover letter predates the latest job edit
+  coverLetterPath: string | null; // Path to generated/uploaded cover letter PDF
+  coverLetterGeneratedAt: string | null; // Timestamp of the latest cover letter
+  coverLetterSource: JobPdfSource | null; // Whether cover letter was generated or uploaded
+  coverLetterFreshness: JobPdfFreshness; // Derived freshness state for the cover letter
   tracerLinksEnabled: boolean; // Rewrite outbound resume links to tracer links on next PDF generation
   sponsorMatchScore: number | null; // 0-100 fuzzy match score with visa sponsors
   sponsorMatchNames: string | null; // JSON array of matched sponsor names (when 100% matches or top match)
@@ -560,6 +561,7 @@ export interface UpdateJobInput {
   pdfGeneratedAt?: string | null;
   coverLetterPath?: string | null;
   coverLetterGeneratedAt?: string | null;
+  coverLetterSource?: JobPdfSource | null;
   tracerLinksEnabled?: boolean;
   readyAt?: string;
   appliedAt?: string;

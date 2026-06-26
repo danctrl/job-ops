@@ -20,6 +20,7 @@ import {
 } from "@server/services/job-document-storage";
 import { uploadJobPdf } from "@server/services/job-pdf-upload";
 import { getTenantCoverLetterPdfPath } from "@server/services/pdf-storage";
+import { decodeBase64Upload } from "@server/services/upload-base64";
 import { getSafeInlineJobDocumentMediaType } from "@shared/job-document-classification.js";
 import { type Request, type Response, Router } from "express";
 import {
@@ -33,6 +34,8 @@ import {
 } from "./shared";
 
 export const jobsDocumentsRouter = Router();
+
+const MAX_COVER_LETTER_PDF_BYTES = 10 * 1024 * 1024;
 
 const tailoringGenerateFields = ["summary", "headline", "skills"] as const;
 type TailoringGenerateField = (typeof tailoringGenerateFields)[number];
@@ -276,9 +279,18 @@ jobsDocumentsRouter.post(
       const input = uploadJobPdfSchema.parse(req.body);
       await requireJob(req.params.id);
 
-      const bytes = Buffer.from(input.dataBase64, "base64");
-      if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") {
-        throw badRequest("Cover letter upload must be a PDF file");
+      const bytes = decodeBase64Upload({
+        dataBase64: input.dataBase64,
+        maxBytes: MAX_COVER_LETTER_PDF_BYTES,
+        emptyMessage: "Cover letter upload requires file data.",
+        invalidMessage: "Cover letter file data must be valid base64.",
+        tooLargeMessage: "Cover letter PDFs must be 10 MB or smaller.",
+      });
+      if (
+        bytes.byteLength < 5 ||
+        bytes.subarray(0, 5).toString("latin1") !== "%PDF-"
+      ) {
+        throw badRequest("Uploaded cover letter must be a valid PDF.");
       }
 
       const outputPath = getTenantCoverLetterPdfPath(req.params.id);
@@ -288,6 +300,7 @@ jobsDocumentsRouter.post(
       const updatedJob = await jobsRepo.setJobCoverLetter({
         id: req.params.id,
         coverLetterPath: outputPath,
+        source: "uploaded",
       });
       if (!updatedJob) {
         throw new AppError({
