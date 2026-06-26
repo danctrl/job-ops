@@ -57,7 +57,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 
 type JobDocumentsPanelProps = {
   job: Job;
@@ -85,6 +85,37 @@ function DocumentIcon({
   }
   return <FileIcon className="h-3.5 w-3.5 text-muted-foreground" />;
 }
+
+const FRESHNESS_PILL: Record<
+  Job["pdfFreshness"],
+  { label: string; className: string }
+> = {
+  current: {
+    label: "Up to date",
+    className: "bg-emerald-500/10 text-emerald-300",
+  },
+  stale: { label: "Out of date", className: "bg-amber-500/10 text-amber-300" },
+  uploaded: { label: "Uploaded", className: "bg-sky-500/10 text-sky-300" },
+  regenerating: {
+    label: "Updating…",
+    className: "bg-amber-500/10 text-amber-300",
+  },
+  missing: { label: "Missing", className: "bg-amber-500/10 text-amber-300" },
+};
+
+const FreshnessPill: React.FC<{ freshness: Job["pdfFreshness"] }> = ({
+  freshness,
+}) => {
+  const pill = FRESHNESS_PILL[freshness];
+  return (
+    <Badge
+      variant="secondary"
+      className={cn("border-0 text-[10px]", pill.className)}
+    >
+      {pill.label}
+    </Badge>
+  );
+};
 
 const DocumentPreview: React.FC<{
   document: JobDocument;
@@ -477,9 +508,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileText className="h-3.5 w-3.5 text-sky-400/80" />
                         Resume PDF
-                        <Badge variant="secondary" className="text-[10px]">
-                          {job.pdfFreshness}
-                        </Badge>
+                        <FreshnessPill freshness={job.pdfFreshness} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
                         Generated or uploaded application material for this job.
@@ -537,7 +566,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       </Button>
                     ) : (
                       <Tip
-                        content="Rebuild the PDF from the saved tailored content."
+                        content="Update the PDF with your saved tailored content."
                         asChild
                         clickBehavior="none"
                       >
@@ -555,7 +584,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           ) : (
                             <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
                           )}
-                          Regenerate
+                          Update PDF
                         </Button>
                       </Tip>
                     )}
@@ -586,9 +615,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
                         Cover Letter PDF
-                        <Badge variant="secondary" className="text-[10px]">
-                          {job.coverLetterFreshness}
-                        </Badge>
+                        <FreshnessPill freshness={job.coverLetterFreshness} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
                         AI-generated or uploaded cover letter for this job.
