@@ -42,6 +42,7 @@ import {
   Download,
   Edit2,
   ExternalLink,
+  FileSignature,
   FileText,
   FolderKanban,
   Link2,
@@ -287,6 +288,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const hasTailoredSummary = Boolean(selectedJob?.tailoredSummary);
   const hasTailoredSkills = Boolean(selectedJob?.tailoredSkills);
   const hasResumePdf = Boolean(selectedJob?.pdfPath);
+  const hasCoverLetter = Boolean(selectedJob?.coverLetterPath);
   const hasJobListing = Boolean(jobLink && jobLink !== "#");
   const hasOpenedJobListing = selectedJob
     ? openedListingJobIds.has(selectedJob.id)
@@ -873,6 +875,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   icon={<FileText className="h-4 w-4" />}
                   label="Resume PDF"
                   ready={hasResumePdf}
+                />
+                <KitStatus
+                  icon={<FileSignature className="h-4 w-4" />}
+                  label="Cover Letter PDF"
+                  ready={hasCoverLetter}
+                  optional
                 />
                 <KitStatus
                   icon={<FolderKanban className="h-4 w-4" />}
