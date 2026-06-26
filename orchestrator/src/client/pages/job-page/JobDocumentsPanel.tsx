@@ -19,6 +19,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/client/components/ConfirmDelete";
+import { Tip } from "@/client/components/Tip";
 import { TooltipWhenDisabled } from "@/client/components/TooltipWhenDisabled";
 import { showErrorToast } from "@/client/lib/error-toast";
 import { fileToUploadPayload } from "@/client/lib/file-upload-payload";
@@ -535,21 +536,28 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         Delete
                       </Button>
                     ) : (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => void handleRegenerateResume()}
-                        disabled={
-                          isRegeneratingResume || Boolean(pdfRegeneratingReason)
-                        }
+                      <Tip
+                        content="Rebuild the PDF from the saved tailored content."
+                        asChild
+                        clickBehavior="none"
                       >
-                        {isRegeneratingResume || pdfRegeneratingReason ? (
-                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
-                        )}
-                        Regenerate
-                      </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void handleRegenerateResume()}
+                          disabled={
+                            isRegeneratingResume ||
+                            Boolean(pdfRegeneratingReason)
+                          }
+                        >
+                          {isRegeneratingResume || pdfRegeneratingReason ? (
+                            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                          )}
+                          Regenerate
+                        </Button>
+                      </Tip>
                     )}
                   </div>
                 </div>
