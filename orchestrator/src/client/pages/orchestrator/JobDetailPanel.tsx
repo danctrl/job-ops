@@ -22,7 +22,6 @@ import { fileToUploadPayload } from "@client/lib/file-upload-payload";
 import { uploadJobPdfFromFile } from "@client/lib/job-pdf-upload";
 import { resolveFilenameLanguage } from "@client/lib/pdf-filename";
 import {
-  getPdfActionLabels,
   isPdfRegenerating,
   isPdfStale,
   PDF_REGENERATING_MESSAGE,
@@ -510,14 +509,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     });
   }, [selectedJob]);
 
-  const handleDownloadPdf = useCallback(() => {
-    if (!selectedJob || !selectedJob.pdfPath || isPdfRegenerating(selectedJob))
-      return;
-    void downloadJobPdf(selectedJob.id, selectedPdfFilename).catch((error) => {
-      showErrorToast(error, "Could not download PDF");
-    });
-  }, [selectedJob, selectedPdfFilename]);
-
   const handleRegenerateCoverLetter = useCallback(async () => {
     if (!selectedJob) return;
     const hadCoverLetter = Boolean(selectedJob.coverLetterPath);
@@ -542,22 +533,30 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     });
   }, [selectedJob]);
 
-  const handleDownloadAll = useCallback(() => {
+  const handleDownloadAll = useCallback(async () => {
     if (!selectedJob) return;
-    if (selectedJob.pdfPath && !isPdfRegenerating(selectedJob)) {
-      void downloadJobPdf(selectedJob.id, selectedPdfFilename).catch(
-        (error) => {
-          showErrorToast(error, "Could not download resume PDF");
-        },
-      );
+    const hasResume =
+      Boolean(selectedJob.pdfPath) && !isPdfRegenerating(selectedJob);
+    const hasCover = Boolean(selectedJob.coverLetterPath);
+    // Trigger downloads sequentially: two anchor clicks in the same tick get
+    // collapsed into one by most browsers, so a single click would only ever
+    // save one of the two files.
+    if (hasResume) {
+      try {
+        await downloadJobPdf(selectedJob.id, selectedPdfFilename);
+      } catch (error) {
+        showErrorToast(error, "Could not download resume PDF");
+      }
     }
-    if (selectedJob.coverLetterPath) {
-      void downloadJobCoverLetter(
-        selectedJob.id,
-        selectedCoverLetterFilename,
-      ).catch((error) => {
+    if (hasCover) {
+      try {
+        await downloadJobCoverLetter(
+          selectedJob.id,
+          selectedCoverLetterFilename,
+        );
+      } catch (error) {
         showErrorToast(error, "Could not download cover letter PDF");
-      });
+      }
     }
   }, [selectedJob, selectedPdfFilename, selectedCoverLetterFilename]);
 
@@ -639,8 +638,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const canGenerate = ["discovered", "ready"].includes(selectedJob.status);
   const canSkip = ["discovered", "ready"].includes(selectedJob.status);
   const isRegeneratingPdf = isPdfRegenerating(selectedJob);
+  // The combined download only has something to fetch when the resume PDF is
+  // ready (not mid-regeneration) or a cover letter exists.
+  const canDownloadAnyPdf =
+    (hasResumePdf && !isRegeneratingPdf) || hasCoverLetter;
   const isStalePdf = isPdfStale(selectedJob);
-  const pdfLabels = getPdfActionLabels(selectedJob);
   const pdfRegeneratingReason = isRegeneratingPdf
     ? PDF_REGENERATING_MESSAGE
     : null;
@@ -851,8 +853,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuItem
-                  onSelect={handleDownloadAll}
-                  disabled={!hasResumePdf && !hasCoverLetter}
+                  onSelect={() => void handleDownloadAll()}
+                  disabled={!canDownloadAnyPdf}
                 >
                   <Download className="mr-2 h-4 w-4" />
                   Download PDF
@@ -974,11 +976,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={handleDownloadPdf}
-                  disabled={pdfActionDisabled}
+                  onClick={() => void handleDownloadAll()}
+                  disabled={!canDownloadAnyPdf}
                 >
                   <Download className="size-3.5" />
-                  {pdfLabels.download}
+                  Download PDF
                   <KbdHint shortcut="d" className="ml-auto" />
                 </Button>
               </TooltipWhenDisabled>

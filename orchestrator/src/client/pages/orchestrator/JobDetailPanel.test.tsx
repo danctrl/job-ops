@@ -55,6 +55,17 @@ vi.mock("@/components/ui/dropdown-menu", () => {
       </button>
     ),
     DropdownMenuSeparator: () => <hr />,
+    DropdownMenuSub: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
+    DropdownMenuSubTrigger: ({ children }: { children: React.ReactNode }) => (
+      <button type="button" role="menuitem">
+        {children}
+      </button>
+    ),
+    DropdownMenuSubContent: ({ children }: { children: React.ReactNode }) => (
+      <div>{children}</div>
+    ),
   };
 });
 
@@ -213,14 +224,12 @@ describe("JobDetailPanel", () => {
         "PDF is out of date. A new one will regenerate automatically.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /download pdf/i })).toBeEnabled();
     expect(
-      screen.getByRole("button", { name: /download old pdf/i }),
-    ).toBeEnabled();
-    expect(
-      within(getApplyPanel()).queryByRole("button", { name: /view old pdf/i }),
+      within(getApplyPanel()).queryByRole("button", { name: /view resume/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: /view old pdf/i }),
+      screen.getByRole("menuitem", { name: /view resume/i }),
     ).toBeEnabled();
   });
 
