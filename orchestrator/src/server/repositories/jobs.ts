@@ -708,6 +708,22 @@ export async function finalizeGeneratedPdfIfCurrent(input: {
   return getJobById(input.id);
 }
 
+export async function setJobCoverLetter(input: {
+  id: string;
+  coverLetterPath: string;
+}): Promise<Job | null> {
+  const now = new Date().toISOString();
+  await db
+    .update(jobs)
+    .set({
+      coverLetterPath: input.coverLetterPath,
+      coverLetterGeneratedAt: now,
+      updatedAt: now,
+    })
+    .where(and(jobsScopeFilter(), eq(jobs.id, input.id)));
+  return getJobById(input.id);
+}
+
 /**
  * Get job statistics by status.
  */
@@ -875,6 +891,13 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
           : "missing",
     pdfFingerprint: row.pdfFingerprint ?? null,
     pdfGeneratedAt: row.pdfGeneratedAt ?? null,
+    coverLetterPath: row.coverLetterPath ?? null,
+    coverLetterGeneratedAt: row.coverLetterGeneratedAt ?? null,
+    coverLetterStale: Boolean(
+      row.coverLetterPath &&
+        row.coverLetterGeneratedAt &&
+        row.coverLetterGeneratedAt < row.updatedAt,
+    ),
     tracerLinksEnabled: row.tracerLinksEnabled ?? false,
     sponsorMatchScore: row.sponsorMatchScore ?? null,
     sponsorMatchNames: row.sponsorMatchNames ?? null,

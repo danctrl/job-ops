@@ -110,6 +110,7 @@ const DEFAULT_FORM_VALUES: UpdateSettingsInput = {
   ghostwriterSystemPromptTemplate: "",
   tailoringPromptTemplate: "",
   scoringPromptTemplate: "",
+  coverLetterPromptTemplate: "",
 };
 
 type LlmProviderValue = LlmProviderId | null;
@@ -311,6 +312,7 @@ const SECTION_FIELD_MAP: Record<
     "ghostwriterSystemPromptTemplate",
     "tailoringPromptTemplate",
     "scoringPromptTemplate",
+    "coverLetterPromptTemplate",
   ],
   scoring: [
     "penalizeMissingSalary",
@@ -439,6 +441,7 @@ const NULL_SETTINGS_PAYLOAD: UpdateSettingsInput = {
   ghostwriterSystemPromptTemplate: null,
   tailoringPromptTemplate: null,
   scoringPromptTemplate: null,
+  coverLetterPromptTemplate: null,
 };
 
 function getResetSettingsPayload(
@@ -508,6 +511,7 @@ const mapSettingsToForm = (data: AppSettings): UpdateSettingsInput => ({
     data.ghostwriterSystemPromptTemplate.value ?? "",
   tailoringPromptTemplate: data.tailoringPromptTemplate.value ?? "",
   scoringPromptTemplate: data.scoringPromptTemplate.value ?? "",
+  coverLetterPromptTemplate: data.coverLetterPromptTemplate.value ?? "",
 });
 
 const normalizeString = (value: string | null | undefined) => {
@@ -754,6 +758,10 @@ const getDerivedSettings = (settings: AppSettings | null) => {
       scoringPromptTemplate: {
         effective: settings?.scoringPromptTemplate?.value ?? "",
         default: settings?.scoringPromptTemplate?.default ?? "",
+      },
+      coverLetterPromptTemplate: {
+        effective: settings?.coverLetterPromptTemplate?.value ?? "",
+        default: settings?.coverLetterPromptTemplate?.default ?? "",
       },
     },
   };
@@ -1256,6 +1264,10 @@ export const SettingsPage: React.FC = () => {
         scoringPromptTemplate: nullIfSame(
           normalizeString(data.scoringPromptTemplate),
           promptTemplates.scoringPromptTemplate.default,
+        ),
+        coverLetterPromptTemplate: nullIfSame(
+          normalizeString(data.coverLetterPromptTemplate),
+          promptTemplates.coverLetterPromptTemplate.default,
         ),
         ...envPayload,
       };

@@ -245,3 +245,21 @@ jobsReadRouter.get("/:id/pdf", async (req: Request, res: Response) => {
     }
   });
 });
+
+jobsReadRouter.get(
+  "/:id/cover-letter/pdf",
+  async (req: Request, res: Response) => {
+    const job = await jobsRepo.getJobById(req.params.id);
+    if (!job?.coverLetterPath) {
+      fail(res, notFound("Cover letter not found"));
+      return;
+    }
+
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(job.coverLetterPath, (error) => {
+      if (error) {
+        fail(res, notFound("Cover letter not found"));
+      }
+    });
+  },
+);

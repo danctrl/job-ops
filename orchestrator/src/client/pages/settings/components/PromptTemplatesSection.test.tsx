@@ -34,6 +34,10 @@ const PromptTemplatesHarness = () => {
               effective: "Custom Scoring",
               default: getDefaultPromptTemplate("scoringPromptTemplate"),
             },
+            coverLetterPromptTemplate: {
+              effective: "Custom Cover Letter",
+              default: getDefaultPromptTemplate("coverLetterPromptTemplate"),
+            },
           }}
           isLoading={false}
           isSaving={false}

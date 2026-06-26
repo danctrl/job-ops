@@ -38,6 +38,23 @@ export async function createJobPdfObjectUrl(jobId: string): Promise<string> {
   return createObjectUrlFromBlob(() => api.getJobPdfBlob(jobId));
 }
 
+export async function createJobCoverLetterObjectUrl(
+  jobId: string,
+): Promise<string> {
+  return createObjectUrlFromBlob(() => api.getJobCoverLetterBlob(jobId));
+}
+
+export async function openJobCoverLetter(jobId: string): Promise<void> {
+  openBlob(await api.getJobCoverLetterBlob(jobId));
+}
+
+export async function downloadJobCoverLetter(
+  jobId: string,
+  filename: string,
+): Promise<void> {
+  openBlob(await api.getJobCoverLetterBlob(jobId), filename);
+}
+
 export async function openJobDocument(
   jobId: string,
   document: JobDocumentTypeTarget & { id: string },

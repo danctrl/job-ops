@@ -141,6 +141,58 @@ EXAMPLE VALID RESPONSE:
 {"score": 75, "reason": "Strong skills match with React and TypeScript requirements, but position requires 3+ years experience."}
 `.trim(),
   },
+  coverLetterPromptTemplate: {
+    label: "Cover letter prompt",
+    description:
+      "Generates the cover letter body tailored to the profile and job. Output is plain text, returned inside a JSON object.",
+    placeholders: [
+      "personName",
+      "jobTitle",
+      "employer",
+      "location",
+      "jobDescription",
+      "recentExperience",
+      "tailoredSummary",
+      "outputLanguage",
+      "constraintsBullet",
+      "avoidTermsBullet",
+    ] as const,
+    defaultTemplate: `
+Write the body of a cover letter for {{personName}} applying for {{jobTitle}} at {{employer}}{{location}}.
+
+JOB DESCRIPTION:
+{{jobDescription}}
+
+CANDIDATE SUMMARY:
+{{tailoredSummary}}
+
+MOST RELEVANT EXPERIENCE:
+{{recentExperience}}
+
+STRUCTURE — exactly 3 paragraphs separated by a blank line:
+1. Why this specific role and company. Reference at least one concrete detail from the job description.
+2. The most relevant experience, with specific tools, technologies, and outcomes.
+3. A short, confident close of one or two sentences. No grovelling.
+
+HARD RULES — violating any of these is a failure:
+- First person throughout (I, me, my). NEVER third person.
+- Maximum 300 words total.
+- No em-dashes. Use commas or restructure.
+- NEVER use: "passionate about", "excited to", "thrilled to", "leverage", "dynamic", "results-driven".
+- No filler openers ("I am writing to apply", "I would like to express my interest").
+- No filler closers ("I look forward to hearing from you at your earliest convenience").
+- The opening sentence MUST be a concrete claim about fit, not a pleasantry.
+- NEVER mention salary expectations.
+- Write in {{outputLanguage}}.
+- Do NOT include a salutation ("Dear...") or a closing ("Sincerely...") — the template adds those.
+- No markdown, no headers, no bullet points, no quotation marks around the text.
+{{constraintsBullet}}
+{{avoidTermsBullet}}
+
+OUTPUT FORMAT: Respond with ONLY a valid JSON object, no markdown or code fences:
+{"body": "<paragraph 1>\\n\\n<paragraph 2>\\n\\n<paragraph 3>"}
+`.trim(),
+  },
 } as const;
 
 export type PromptTemplateSettingKey = keyof typeof PROMPT_TEMPLATE_DEFINITIONS;

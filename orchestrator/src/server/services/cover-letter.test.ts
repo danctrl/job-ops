@@ -1,0 +1,185 @@
+import type { Job, ResumeProfile } from "@shared/types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const callJsonMock = vi.fn();
+const getProviderMock = vi.fn();
+const getBaseUrlMock = vi.fn();
+
+const settingsMocks = vi.hoisted(() => ({
+  getSetting: vi.fn(),
+  getEffectiveSettings: vi.fn(),
+}));
+const jobsRepoMocks = vi.hoisted(() => ({
+  getJobById: vi.fn(),
+  setJobCoverLetter: vi.fn(),
+}));
+const profileMocks = vi.hoisted(() => ({
+  getProfile: vi.fn(),
+}));
+const rendererMocks = vi.hoisted(() => ({
+  renderCoverLetterPdf: vi.fn(),
+}));
+
+vi.mock("../repositories/settings", () => settingsMocks);
+vi.mock("@server/repositories/settings", () => settingsMocks);
+vi.mock("@server/services/settings", () => ({
+  getEffectiveSettings: settingsMocks.getEffectiveSettings,
+}));
+vi.mock("@server/repositories/jobs", () => jobsRepoMocks);
+vi.mock("./profile", () => profileMocks);
+vi.mock("./resume-renderer/cover-letter", () => rendererMocks);
+vi.mock("./pdf-storage", () => ({
+  getTenantCoverLetterPdfPath: (jobId: string) =>
+    `/tmp/cover_letter_${jobId}.pdf`,
+}));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, mkdir: vi.fn() };
+});
+
+vi.mock("./llm/service", () => ({
+  LlmService: class {
+    callJson = callJsonMock;
+    getProvider = getProviderMock;
+    getBaseUrl = getBaseUrlMock;
+  },
+}));
+
+vi.mock("./writing-style", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./writing-style")>();
+  return { ...actual, getWritingStyle: vi.fn() };
+});
+
+import { generateCoverLetter } from "./cover-letter";
+import { getWritingStyle } from "./writing-style";
+
+function makeJob(overrides: Partial<Job> = {}): Job {
+  return {
+    id: "job-1",
+    title: "Platform Engineer",
+    employer: "Acme GmbH",
+    location: "Berlin",
+    jobDescription: "We run Podman in production and value automation.",
+    tailoredSummary: "Infra engineer focused on automation.",
+    coverLetterPath: null,
+    ...overrides,
+  } as Job;
+}
+
+const profile: ResumeProfile = {
+  basics: {
+    name: "Jane Doe",
+    email: "dan@example.com",
+    phone: "+49 123",
+    url: "https://example.com",
+    summary: "Existing summary",
+  },
+  sections: {
+    experience: {
+      items: [
+        {
+          id: "e1",
+          company: "Prev Co",
+          position: "DevOps Engineer",
+          location: "Berlin",
+          date: "2023",
+          summary: "Automated CI with GitHub Actions.",
+          visible: true,
+        },
+      ],
+    },
+  },
+};
+
+describe("generateCoverLetter", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProviderMock.mockReturnValue("openrouter");
+    getBaseUrlMock.mockReturnValue("https://openrouter.ai");
+    settingsMocks.getEffectiveSettings.mockResolvedValue({
+      model: { value: "gpt-4o-mini" },
+      llmProvider: { value: "openrouter" },
+      llmBaseUrl: { value: null },
+      llmPurposeOverrides: { value: {} },
+      modelTailoring: { value: null },
+    });
+    settingsMocks.getSetting.mockResolvedValue(null);
+    jobsRepoMocks.getJobById.mockResolvedValue(makeJob());
+    jobsRepoMocks.setJobCoverLetter.mockResolvedValue(makeJob());
+    profileMocks.getProfile.mockResolvedValue(profile);
+    rendererMocks.renderCoverLetterPdf.mockResolvedValue(undefined);
+    callJsonMock.mockResolvedValue({
+      success: true,
+      data: {
+        body: "Para one about fit.\n\nPara two on experience.\n\nClose.",
+      },
+    });
+    vi.mocked(getWritingStyle).mockResolvedValue({
+      tone: "confident",
+      formality: "medium",
+      constraints: "",
+      doNotUse: "synergy",
+      languageMode: "manual",
+      manualLanguage: "english",
+      summaryMaxWords: null,
+      maxKeywordsPerSkill: null,
+    });
+  });
+
+  it("generates a cover letter, renders a PDF, and persists the path", async () => {
+    const result = await generateCoverLetter("job-1");
+
+    expect(result.success).toBe(true);
+    expect(result.path).toBe("/tmp/cover_letter_job-1.pdf");
+    expect(result.text).toBe(
+      "Para one about fit.\n\nPara two on experience.\n\nClose.",
+    );
+
+    // prompt should carry concrete job + profile context
+    const prompt = callJsonMock.mock.calls[0]?.[0]?.messages?.[0]?.content;
+    expect(prompt).toContain("Platform Engineer");
+    expect(prompt).toContain("Acme GmbH");
+    expect(prompt).toContain("Podman");
+
+    // renderer receives the split paragraphs
+    const renderArgs = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
+    expect(renderArgs?.paragraphs).toHaveLength(3);
+    expect(renderArgs?.name).toBe("Jane Doe");
+
+    expect(jobsRepoMocks.setJobCoverLetter).toHaveBeenCalledWith({
+      id: "job-1",
+      coverLetterPath: "/tmp/cover_letter_job-1.pdf",
+    });
+  });
+
+  it("fails fast when the job does not exist", async () => {
+    jobsRepoMocks.getJobById.mockResolvedValue(null);
+
+    const result = await generateCoverLetter("missing");
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Job not found");
+    expect(callJsonMock).not.toHaveBeenCalled();
+  });
+
+  it("surfaces an error and skips rendering when the LLM call fails", async () => {
+    callJsonMock.mockResolvedValue({ success: false, error: "rate limited" });
+
+    const result = await generateCoverLetter("job-1");
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("rate limited");
+    expect(rendererMocks.renderCoverLetterPdf).not.toHaveBeenCalled();
+    expect(jobsRepoMocks.setJobCoverLetter).not.toHaveBeenCalled();
+  });
+
+  it("fails when the generated body is empty", async () => {
+    callJsonMock.mockResolvedValue({ success: true, data: { body: "   " } });
+
+    const result = await generateCoverLetter("job-1");
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Cover letter body was empty");
+    expect(rendererMocks.renderCoverLetterPdf).not.toHaveBeenCalled();
+  });
+});

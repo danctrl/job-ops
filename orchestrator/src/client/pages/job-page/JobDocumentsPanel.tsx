@@ -6,10 +6,12 @@ import {
   Download,
   ExternalLink,
   File as FileIcon,
+  FileSignature,
   FileText,
   ImageIcon,
   Loader2,
   RefreshCcw,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -19,6 +21,7 @@ import { toast } from "sonner";
 import { ConfirmDelete } from "@/client/components/ConfirmDelete";
 import { TooltipWhenDisabled } from "@/client/components/TooltipWhenDisabled";
 import { showErrorToast } from "@/client/lib/error-toast";
+import { fileToUploadPayload } from "@/client/lib/file-upload-payload";
 import { uploadJobDocumentFromFile } from "@/client/lib/job-document-upload";
 import {
   canPreviewJobDocumentAsObject,
@@ -29,9 +32,12 @@ import {
   isJobDocumentTextLike,
 } from "@/client/lib/job-documents";
 import {
+  createJobCoverLetterObjectUrl,
   createJobDocumentObjectUrl,
   createJobPdfObjectUrl,
+  downloadJobCoverLetter,
   downloadJobDocument,
+  openJobCoverLetter,
   openJobDocument,
 } from "@/client/lib/private-pdf";
 import { queryKeys } from "@/client/lib/queryKeys";
@@ -197,6 +203,39 @@ const ResumePdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
   );
 };
 
+const CoverLetterPdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
+  const loadObjectUrl = useCallback(
+    () => createJobCoverLetterObjectUrl(jobId),
+    [jobId],
+  );
+  const { objectUrl, error } = useObjectUrl(loadObjectUrl);
+
+  if (error) {
+    return (
+      <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        {error}
+      </div>
+    );
+  }
+
+  if (!objectUrl) {
+    return (
+      <div className="flex min-h-32 items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        Loading preview
+      </div>
+    );
+  }
+
+  return (
+    <iframe
+      title="Cover Letter PDF"
+      src={objectUrl}
+      className="h-[560px] w-full rounded-md border border-border/50 bg-background"
+    />
+  );
+};
+
 export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   job,
   isStalePdf,
@@ -217,6 +256,9 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   const [documentToDelete, setDocumentToDelete] = useState<JobDocument | null>(
     null,
   );
+  const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
+  const [isUploadingCoverLetter, setIsUploadingCoverLetter] = useState(false);
+  const coverLetterInputRef = useRef<HTMLInputElement | null>(null);
 
   const documentsQuery = useQuery({
     queryKey: queryKeys.jobs.documents(job.id),
@@ -226,8 +268,56 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   const defaultAccordionValues = useMemo(() => {
     const values: string[] = [];
     if (job.pdfPath) values.push("resume-pdf");
+    if (job.coverLetterPath) values.push("cover-letter");
     return values;
-  }, [job.pdfPath]);
+  }, [job.pdfPath, job.coverLetterPath]);
+
+  const handleGenerateCoverLetter = async () => {
+    try {
+      setIsGeneratingCoverLetter(true);
+      await api.generateCoverLetter(job.id);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.jobs.detail(job.id),
+      });
+      toast.success(
+        job.coverLetterPath
+          ? "Cover letter regenerated"
+          : "Cover letter generated",
+      );
+    } catch (error) {
+      showErrorToast(error, "Failed to generate cover letter");
+    } finally {
+      setIsGeneratingCoverLetter(false);
+    }
+  };
+
+  const handleReplaceCoverLetter = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (coverLetterInputRef.current) coverLetterInputRef.current.value = "";
+    if (!file) return;
+    try {
+      setIsUploadingCoverLetter(true);
+      const payload = await fileToUploadPayload(
+        file,
+        "Cover letter PDF could not be encoded for upload.",
+      );
+      await api.uploadCoverLetterPdf(job.id, {
+        fileName: payload.fileName,
+        mediaType: payload.mediaType ?? undefined,
+        dataBase64: payload.dataBase64,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.jobs.detail(job.id),
+      });
+      toast.success("Cover letter replaced");
+    } catch (error) {
+      showErrorToast(error, "Failed to replace cover letter");
+    } finally {
+      setIsUploadingCoverLetter(false);
+    }
+  };
 
   const refreshDocuments = async () => {
     await queryClient.invalidateQueries({
@@ -299,6 +389,21 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                   ? "Replace PDF"
                   : "Upload PDF"}
             </Button>
+            {!job.coverLetterPath ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleGenerateCoverLetter()}
+                disabled={isGeneratingCoverLetter}
+              >
+                {isGeneratingCoverLetter ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                Generate cover letter
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -391,6 +496,104 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
               </AccordionItem>
             ) : null}
 
+            {job.coverLetterPath ? (
+              <AccordionItem
+                value="cover-letter"
+                className="overflow-hidden rounded-lg border border-border/45 bg-muted/25"
+              >
+                <div className="relative">
+                  <AccordionTrigger className="flex items-center justify-between gap-2 border-b border-border/35 bg-muted/5 px-3 py-2.5 pr-4 text-left hover:bg-muted/40 hover:no-underline">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
+                        <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
+                        Cover Letter
+                        {job.coverLetterStale ? (
+                          <Badge variant="secondary" className="text-[10px]">
+                            stale
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground/65">
+                        AI-generated cover letter tailored to this job.
+                      </p>
+                    </div>
+                  </AccordionTrigger>
+                  <div className="flex flex-wrap justify-end gap-1 border-b border-border/35 bg-muted/5 px-3 pb-2 sm:absolute sm:right-8 sm:top-1/2 sm:border-b-0 sm:bg-transparent sm:p-0 sm:-translate-y-1/2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void openJobCoverLetter(job.id).catch((error) =>
+                          showErrorToast(error, "Could not open cover letter"),
+                        )
+                      }
+                    >
+                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                      View PDF
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void downloadJobCoverLetter(
+                          job.id,
+                          `Cover_Letter_${job.employer}.pdf`,
+                        ).catch((error) =>
+                          showErrorToast(
+                            error,
+                            "Could not download cover letter",
+                          ),
+                        )
+                      }
+                    >
+                      <Download className="mr-1.5 h-3.5 w-3.5" />
+                      Download PDF
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => coverLetterInputRef.current?.click()}
+                      disabled={isUploadingCoverLetter}
+                    >
+                      {isUploadingCoverLetter ? (
+                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="mr-1.5 h-3.5 w-3.5" />
+                      )}
+                      Replace PDF
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void handleGenerateCoverLetter()}
+                      disabled={isGeneratingCoverLetter}
+                    >
+                      {isGeneratingCoverLetter ? (
+                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                      )}
+                      Regenerate
+                    </Button>
+                  </div>
+                </div>
+                <AccordionContent className="p-0">
+                  <div className="space-y-3 bg-background/20 p-4">
+                    {job.coverLetterStale ? (
+                      <div className="flex items-start gap-2 rounded-md border border-amber-200/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-100">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          This cover letter predates your latest changes to the
+                          job. Regenerate to refresh it.
+                        </span>
+                      </div>
+                    ) : null}
+                    <CoverLetterPdfPreview jobId={job.id} />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ) : null}
+
             {documentsQuery.data?.map((document) => (
               <AccordionItem
                 key={document.id}
@@ -469,7 +672,9 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
             </div>
           ) : null}
 
-          {!job.pdfPath && documentsQuery.data?.length === 0 ? (
+          {!job.pdfPath &&
+          !job.coverLetterPath &&
+          documentsQuery.data?.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border/60 bg-background/25 p-6 text-sm text-muted-foreground">
               No documents attached yet.
             </div>
@@ -485,6 +690,14 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
           const file = event.currentTarget.files?.[0];
           if (file) void handleUploadDocument(file);
         }}
+      />
+
+      <input
+        ref={coverLetterInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(event) => void handleReplaceCoverLetter(event)}
       />
 
       <ConfirmDelete

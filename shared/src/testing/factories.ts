@@ -44,6 +44,9 @@ export const createJob = (overrides: Partial<Job> = {}): Job => ({
   pdfFreshness: "missing",
   pdfFingerprint: null,
   pdfGeneratedAt: null,
+  coverLetterPath: null,
+  coverLetterGeneratedAt: null,
+  coverLetterStale: false,
   tracerLinksEnabled: false,
   sponsorMatchScore: null,
   sponsorMatchNames: null,
@@ -215,6 +218,11 @@ export const createAppSettings = (
   scoringPromptTemplate: {
     value: getDefaultPromptTemplate("scoringPromptTemplate"),
     default: getDefaultPromptTemplate("scoringPromptTemplate"),
+    override: null,
+  },
+  coverLetterPromptTemplate: {
+    value: getDefaultPromptTemplate("coverLetterPromptTemplate"),
+    default: getDefaultPromptTemplate("coverLetterPromptTemplate"),
     override: null,
   },
   searchCities: {

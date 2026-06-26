@@ -212,6 +212,41 @@ export async function getJobPdfBlob(id: string): Promise<Blob> {
   );
 }
 
+export async function generateCoverLetter(id: string): Promise<Job> {
+  return fetchApi<Job>(
+    `/jobs/${encodeURIComponent(id)}/generate-cover-letter`,
+    {
+      method: "POST",
+    },
+  );
+}
+
+export async function uploadCoverLetterPdf(
+  id: string,
+  input: {
+    fileName: string;
+    mediaType?: string;
+    dataBase64: string;
+  },
+): Promise<Job> {
+  return fetchApi<Job>(`/jobs/${encodeURIComponent(id)}/cover-letter/pdf`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getJobCoverLetterBlob(id: string): Promise<Blob> {
+  const cacheBuster = Date.now().toString(36);
+  return fetchBlobApi(
+    withQuery(`/jobs/${encodeURIComponent(id)}/cover-letter/pdf`, {
+      v: cacheBuster,
+    }),
+    {
+      cache: "no-store",
+    },
+  );
+}
+
 export async function getTracerAnalytics(options?: {
   jobId?: string;
   from?: number;

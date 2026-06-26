@@ -245,6 +245,8 @@ export const jobs = sqliteTable(
       .default(false),
     pdfFingerprint: text("pdf_fingerprint"),
     pdfGeneratedAt: text("pdf_generated_at"),
+    coverLetterPath: text("cover_letter_path"),
+    coverLetterGeneratedAt: text("cover_letter_generated_at"),
     tracerLinksEnabled: integer("tracer_links_enabled", { mode: "boolean" })
       .notNull()
       .default(false),

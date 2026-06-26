@@ -1,4 +1,5 @@
-import { rm } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { AppError, badRequest } from "@infra/errors";
 import { fail, ok, okWithMeta } from "@infra/http";
 import { logger } from "@infra/logger";
@@ -8,6 +9,7 @@ import { resolveRequestOrigin } from "@server/infra/request-origin";
 import { generateFinalPdf, summarizeJob } from "@server/pipeline/index";
 import * as jobDocumentsRepo from "@server/repositories/job-documents";
 import * as jobsRepo from "@server/repositories/jobs";
+import { generateCoverLetter } from "@server/services/cover-letter";
 import {
   simulateGeneratePdf,
   simulateSummarizeJob,
@@ -17,6 +19,7 @@ import {
   storeJobDocument,
 } from "@server/services/job-document-storage";
 import { uploadJobPdf } from "@server/services/job-pdf-upload";
+import { getTenantCoverLetterPdfPath } from "@server/services/pdf-storage";
 import { getSafeInlineJobDocumentMediaType } from "@shared/job-document-classification.js";
 import { type Request, type Response, Router } from "express";
 import {
@@ -219,6 +222,103 @@ jobsDocumentsRouter.post("/:id/pdf", async (req: Request, res: Response) => {
     fail(res, err);
   }
 });
+
+jobsDocumentsRouter.post(
+  "/:id/generate-cover-letter",
+  async (req: Request, res: Response) => {
+    try {
+      await requireJob(req.params.id);
+      const result = await generateCoverLetter(req.params.id);
+      if (!result.success) {
+        throw new AppError({
+          status: 502,
+          code: "UPSTREAM_ERROR",
+          message: result.error ?? "Failed to generate cover letter",
+        });
+      }
+
+      const updatedJob = await jobsRepo.getJobById(req.params.id);
+      if (!updatedJob) {
+        throw new AppError({
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Job not found",
+        });
+      }
+
+      logger.info("Cover letter generated", {
+        route: "POST /api/jobs/:id/generate-cover-letter",
+        jobId: req.params.id,
+      });
+
+      ok(res, await hydrateJobPdfFreshness(updatedJob));
+    } catch (error) {
+      const err = toJobsRouteError(error);
+      logger[err.status === 404 ? "warn" : "error"](
+        "Cover letter generation failed",
+        {
+          route: "POST /api/jobs/:id/generate-cover-letter",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
+          details: err.details,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
+
+jobsDocumentsRouter.post(
+  "/:id/cover-letter/pdf",
+  async (req: Request, res: Response) => {
+    try {
+      const input = uploadJobPdfSchema.parse(req.body);
+      await requireJob(req.params.id);
+
+      const bytes = Buffer.from(input.dataBase64, "base64");
+      if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") {
+        throw badRequest("Cover letter upload must be a PDF file");
+      }
+
+      const outputPath = getTenantCoverLetterPdfPath(req.params.id);
+      await mkdir(dirname(outputPath), { recursive: true });
+      await writeFile(outputPath, bytes);
+
+      const updatedJob = await jobsRepo.setJobCoverLetter({
+        id: req.params.id,
+        coverLetterPath: outputPath,
+      });
+      if (!updatedJob) {
+        throw new AppError({
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Job not found",
+        });
+      }
+
+      logger.info("Cover letter PDF replaced", {
+        route: "POST /api/jobs/:id/cover-letter/pdf",
+        jobId: req.params.id,
+      });
+
+      ok(res, await hydrateJobPdfFreshness(updatedJob));
+    } catch (error) {
+      const err = toJobsRouteError(error);
+      logger[err.status >= 500 ? "error" : "warn"](
+        "Cover letter PDF upload failed",
+        {
+          route: "POST /api/jobs/:id/cover-letter/pdf",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
+          details: err.details,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
 
 jobsDocumentsRouter.get(
   "/:id/documents",
