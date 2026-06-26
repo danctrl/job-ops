@@ -440,19 +440,28 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 : "Upload Cover Letter"}
             </Button>
             {!job.coverLetterPath ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void handleGenerateCoverLetter()}
-                disabled={isGeneratingCoverLetter}
+              <TooltipWhenDisabled
+                reason={
+                  job.pdfPath
+                    ? null
+                    : "Tailor this job and generate the resume first."
+                }
+                className="w-auto"
               >
-                {isGeneratingCoverLetter ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                )}
-                Generate Cover Letter
-              </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleGenerateCoverLetter()}
+                  disabled={isGeneratingCoverLetter || !job.pdfPath}
+                >
+                  {isGeneratingCoverLetter ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Generate Cover Letter
+                </Button>
+              </TooltipWhenDisabled>
             ) : null}
           </div>
         </div>

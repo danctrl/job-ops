@@ -793,7 +793,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     )}
                     <DropdownMenuItem
                       onSelect={() => void handleRegenerateCoverLetter()}
-                      disabled={isGeneratingCoverLetter}
+                      disabled={
+                        isGeneratingCoverLetter ||
+                        (!hasResumePdf && !hasCoverLetter)
+                      }
                     >
                       <FileSignature className="mr-2 h-4 w-4" />
                       {hasCoverLetter
@@ -1036,20 +1039,29 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   optional
                   action={
                     hasCoverLetter ? undefined : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => void handleRegenerateCoverLetter()}
-                        disabled={isGeneratingCoverLetter}
+                      <TooltipWhenDisabled
+                        reason={
+                          hasResumePdf
+                            ? null
+                            : "Tailor this job and generate the resume first."
+                        }
+                        className="w-auto"
                       >
-                        {isGeneratingCoverLetter ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="size-3.5" />
-                        )}
-                        Generate Cover Letter
-                      </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => void handleRegenerateCoverLetter()}
+                          disabled={isGeneratingCoverLetter || !hasResumePdf}
+                        >
+                          {isGeneratingCoverLetter ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="size-3.5" />
+                          )}
+                          Generate Cover Letter
+                        </Button>
+                      </TooltipWhenDisabled>
                     )
                   }
                 />
