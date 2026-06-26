@@ -18,6 +18,7 @@ import {
 import { useProfile } from "@client/hooks/useProfile";
 import { useRescoreJob } from "@client/hooks/useRescoreJob";
 import { useSettings } from "@client/hooks/useSettings";
+import { fileToUploadPayload } from "@client/lib/file-upload-payload";
 import { uploadJobPdfFromFile } from "@client/lib/job-pdf-upload";
 import { resolveFilenameLanguage } from "@client/lib/pdf-filename";
 import {
@@ -27,7 +28,12 @@ import {
   PDF_REGENERATING_MESSAGE,
   STALE_PDF_MESSAGE,
 } from "@client/lib/pdf-freshness";
-import { downloadJobPdf, openJobPdf } from "@client/lib/private-pdf";
+import {
+  downloadJobCoverLetter,
+  downloadJobPdf,
+  openJobCoverLetter,
+  openJobPdf,
+} from "@client/lib/private-pdf";
 import type {
   Job,
   JobListItem,
@@ -65,6 +71,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -216,23 +225,34 @@ const KitStatus: React.FC<{
   ready: boolean;
   readyLabel?: string;
   optional?: boolean;
-}> = ({ icon, label, ready, readyLabel = "Ready", optional = false }) => (
+  action?: React.ReactNode;
+}> = ({
+  icon,
+  label,
+  ready,
+  readyLabel = "Ready",
+  optional = false,
+  action,
+}) => (
   <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border/30 px-3 py-2.5 last:border-b-0">
     <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
       <span className="text-muted-foreground/85">{icon}</span>
       <span className="truncate">{label}</span>
     </span>
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide",
-        ready
-          ? "bg-emerald-500/10 text-emerald-300"
-          : optional
-            ? "bg-sky-500/10 text-sky-300"
-            : "bg-amber-500/10 text-amber-300",
-      )}
-    >
-      {ready ? readyLabel : optional ? "Optional" : "Missing"}
+    <span className="flex shrink-0 items-center gap-2">
+      {action}
+      <span
+        className={cn(
+          "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide",
+          ready
+            ? "bg-emerald-500/10 text-emerald-300"
+            : optional
+              ? "bg-sky-500/10 text-sky-300"
+              : "bg-amber-500/10 text-amber-300",
+        )}
+      >
+        {ready ? readyLabel : optional ? "Optional" : "Missing"}
+      </span>
     </span>
   </div>
 );
@@ -252,10 +272,13 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false);
   const [catalog, setCatalog] = useState<ResumeProjectCatalogItem[]>([]);
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
+  const [isUploadingCoverLetter, setIsUploadingCoverLetter] = useState(false);
   const [openedListingJobIds, setOpenedListingJobIds] = useState<Set<string>>(
     () => new Set(),
   );
   const uploadPdfInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
   const previousSelectionKeyRef = useRef<string | null>(null);
   const markAsAppliedMutation = useMarkAsAppliedMutation();
   const skipJobMutation = useSkipJobMutation();
@@ -274,6 +297,13 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         language: filenameLanguage,
       })}.pdf`
     : "resume.pdf";
+  const selectedCoverLetterFilename = selectedJob
+    ? `${safeFilenamePart(personName || "Unknown", {
+        language: filenameLanguage,
+      })}_${safeFilenamePart(selectedJob.employer || "Unknown", {
+        language: filenameLanguage,
+      })}_cover_letter.pdf`
+    : "cover_letter.pdf";
   const selectedProjectIds = useMemo(
     () => selectedJob?.selectedProjectIds?.split(",").filter(Boolean) ?? [],
     [selectedJob?.selectedProjectIds],
@@ -488,6 +518,49 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     });
   }, [selectedJob, selectedPdfFilename]);
 
+  const handleRegenerateCoverLetter = useCallback(async () => {
+    if (!selectedJob) return;
+    const hadCoverLetter = Boolean(selectedJob.coverLetterPath);
+    try {
+      setIsGeneratingCoverLetter(true);
+      await api.generateCoverLetter(selectedJob.id);
+      toast.success(
+        hadCoverLetter ? "Cover letter regenerated" : "Cover letter generated",
+      );
+      await onJobUpdated();
+    } catch (error) {
+      showErrorToast(error, "Failed to generate cover letter");
+    } finally {
+      setIsGeneratingCoverLetter(false);
+    }
+  }, [onJobUpdated, selectedJob]);
+
+  const handleOpenCoverLetter = useCallback(() => {
+    if (!selectedJob || !selectedJob.coverLetterPath) return;
+    void openJobCoverLetter(selectedJob.id).catch((error) => {
+      showErrorToast(error, "Could not open cover letter");
+    });
+  }, [selectedJob]);
+
+  const handleDownloadAll = useCallback(() => {
+    if (!selectedJob) return;
+    if (selectedJob.pdfPath && !isPdfRegenerating(selectedJob)) {
+      void downloadJobPdf(selectedJob.id, selectedPdfFilename).catch(
+        (error) => {
+          showErrorToast(error, "Could not download resume PDF");
+        },
+      );
+    }
+    if (selectedJob.coverLetterPath) {
+      void downloadJobCoverLetter(
+        selectedJob.id,
+        selectedCoverLetterFilename,
+      ).catch((error) => {
+        showErrorToast(error, "Could not download cover letter PDF");
+      });
+    }
+  }, [selectedJob, selectedPdfFilename, selectedCoverLetterFilename]);
+
   const handleUploadPdf = useCallback(
     async (file: File) => {
       if (!selectedJob) return;
@@ -502,6 +575,38 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         setIsUploadingPdf(false);
         if (uploadPdfInputRef.current) {
           uploadPdfInputRef.current.value = "";
+        }
+      }
+    },
+    [onJobUpdated, selectedJob],
+  );
+
+  const handleUploadCoverLetter = useCallback(
+    async (file: File) => {
+      if (!selectedJob) return;
+      try {
+        setIsUploadingCoverLetter(true);
+        const payload = await fileToUploadPayload(
+          file,
+          "PDF file could not be encoded for upload.",
+        );
+        await api.uploadCoverLetterPdf(selectedJob.id, {
+          fileName: payload.fileName,
+          mediaType: payload.mediaType ?? undefined,
+          dataBase64: payload.dataBase64,
+        });
+        toast.success(
+          selectedJob.coverLetterPath
+            ? "Cover letter replaced"
+            : "Cover letter attached",
+        );
+        await onJobUpdated();
+      } catch (error) {
+        showErrorToast(error, "Failed to upload cover letter");
+      } finally {
+        setIsUploadingCoverLetter(false);
+        if (uploadCoverLetterInputRef.current) {
+          uploadCoverLetterInputRef.current.value = "";
         }
       }
     },
@@ -661,51 +766,97 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   {isRescoring ? "Recalculating..." : "Recalculate match"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {canGenerate && (
-                  <DropdownMenuItem
-                    onSelect={() => void handleProcess()}
-                    disabled={isProcessing}
-                  >
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
                     <RefreshCcw
                       className={cn(
                         "mr-2 h-4 w-4",
-                        isProcessing && "animate-spin",
+                        (isProcessing || isGeneratingCoverLetter) &&
+                          "animate-spin",
                       )}
                     />
-                    {selectedJob.status === "ready"
-                      ? "Regenerate PDF"
-                      : "Generate PDF"}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  onSelect={() => uploadPdfInputRef.current?.click()}
-                  disabled={isUploadingPdf}
-                >
-                  <Upload className="mr-2 h-4 w-4" />
-                  {isUploadingPdf
-                    ? "Uploading PDF..."
-                    : selectedJob.pdfPath
-                      ? "Replace PDF"
+                    Regenerate
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {canGenerate && (
+                      <DropdownMenuItem
+                        onSelect={() => void handleProcess()}
+                        disabled={isProcessing}
+                      >
+                        <FileText className="mr-2 h-4 w-4" />
+                        {selectedJob.status === "ready"
+                          ? "Regenerate Resume"
+                          : "Generate Resume"}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      onSelect={() => void handleRegenerateCoverLetter()}
+                      disabled={isGeneratingCoverLetter}
+                    >
+                      <FileSignature className="mr-2 h-4 w-4" />
+                      {hasCoverLetter
+                        ? "Regenerate Cover Letter"
+                        : "Generate Cover Letter"}
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <Upload className="mr-2 h-4 w-4" />
+                    {isUploadingPdf || isUploadingCoverLetter
+                      ? "Uploading..."
                       : "Upload PDF"}
-                </DropdownMenuItem>
-                {selectedJob.pdfPath && (
-                  <>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem
+                      onSelect={() => uploadPdfInputRef.current?.click()}
+                      disabled={isUploadingPdf}
+                    >
+                      <FileText className="mr-2 h-4 w-4" />
+                      {selectedJob.pdfPath ? "Replace Resume" : "Upload Resume"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() =>
+                        uploadCoverLetterInputRef.current?.click()
+                      }
+                      disabled={isUploadingCoverLetter}
+                    >
+                      <FileSignature className="mr-2 h-4 w-4" />
+                      {selectedJob.coverLetterPath
+                        ? "Replace Cover Letter"
+                        : "Upload Cover Letter"}
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    View
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
                     <DropdownMenuItem
                       onSelect={handleOpenPdf}
                       disabled={pdfActionDisabled}
                     >
-                      <ExternalLink className="mr-2 h-4 w-4" />
-                      {pdfLabels.view}
+                      <FileText className="mr-2 h-4 w-4" />
+                      View Resume
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onSelect={handleDownloadPdf}
-                      disabled={pdfActionDisabled}
+                      onSelect={handleOpenCoverLetter}
+                      disabled={!hasCoverLetter}
                     >
-                      <Download className="mr-2 h-4 w-4" />
-                      {pdfLabels.download}
+                      <FileSignature className="mr-2 h-4 w-4" />
+                      View Cover Letter
                     </DropdownMenuItem>
-                  </>
-                )}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuItem
+                  onSelect={handleDownloadAll}
+                  disabled={!hasResumePdf && !hasCoverLetter}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download PDF
+                </DropdownMenuItem>
                 {canSkip && (
                   <>
                     <DropdownMenuSeparator />
@@ -881,6 +1032,24 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   label="Cover Letter PDF"
                   ready={hasCoverLetter}
                   optional
+                  action={
+                    hasCoverLetter ? undefined : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => void handleRegenerateCoverLetter()}
+                        disabled={isGeneratingCoverLetter}
+                      >
+                        {isGeneratingCoverLetter ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="size-3.5" />
+                        )}
+                        Generate Cover Letter
+                      </Button>
+                    )
+                  }
                 />
                 <KitStatus
                   icon={<FolderKanban className="h-4 w-4" />}
@@ -938,6 +1107,18 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             const file = event.currentTarget.files?.[0];
             if (file) {
               void handleUploadPdf(file);
+            }
+          }}
+        />
+        <input
+          ref={uploadCoverLetterInputRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) {
+              void handleUploadCoverLetter(file);
             }
           }}
         />
