@@ -3,6 +3,7 @@ import type { Job, JobDocument } from "@shared/types.js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  ChevronDown,
   Download,
   ExternalLink,
   File as FileIcon,
@@ -50,6 +51,12 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatDateTime } from "@/lib/utils";
 
 type JobDocumentsPanelProps = {
@@ -59,7 +66,6 @@ type JobDocumentsPanelProps = {
   pdfActionsDisabled: boolean;
   pdfRegeneratingReason: string | null;
   pdfViewLabel: string;
-  pdfDownloadLabel: string;
   stalePdfMessage: string;
   onUploadPdf: () => void;
   onViewPdf: () => void;
@@ -243,7 +249,6 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   pdfActionsDisabled,
   pdfRegeneratingReason,
   pdfViewLabel,
-  pdfDownloadLabel,
   stalePdfMessage,
   onUploadPdf,
   onViewPdf,
@@ -398,47 +403,52 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
             Documents
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => uploadDocumentInputRef.current?.click()}
-              disabled={isUploadingDocument}
-            >
-              {isUploadingDocument ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
-              )}
-              Upload document
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onUploadPdf}
-              disabled={isUploadingPdf}
-            >
-              {isUploadingPdf ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
-              )}
-              {isUploadingPdf ? "Uploading Resume" : "Upload Resume"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => coverLetterInputRef.current?.click()}
-              disabled={isUploadingCoverLetter}
-            >
-              {isUploadingCoverLetter ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Upload className="mr-1.5 h-3.5 w-3.5" />
-              )}
-              {isUploadingCoverLetter
-                ? "Uploading Cover Letter"
-                : "Upload Cover Letter"}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={
+                    isUploadingDocument ||
+                    isUploadingPdf ||
+                    isUploadingCoverLetter
+                  }
+                >
+                  {isUploadingDocument ||
+                  isUploadingPdf ||
+                  isUploadingCoverLetter ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Upload
+                  <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => uploadDocumentInputRef.current?.click()}
+                  disabled={isUploadingDocument}
+                >
+                  <FileIcon className="mr-2 h-4 w-4" />
+                  Document
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={onUploadPdf}
+                  disabled={isUploadingPdf}
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Resume
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => coverLetterInputRef.current?.click()}
+                  disabled={isUploadingCoverLetter}
+                >
+                  <FileSignature className="mr-2 h-4 w-4" />
+                  Cover Letter
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {!job.coverLetterPath ? (
               <TooltipWhenDisabled
                 reason={
@@ -518,7 +528,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         disabled={pdfActionsDisabled}
                       >
                         <Download className="mr-1.5 h-3.5 w-3.5" />
-                        {pdfDownloadLabel}
+                        Download
                       </Button>
                     </TooltipWhenDisabled>
                     <Button
@@ -617,7 +627,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       }
                     >
                       <Download className="mr-1.5 h-3.5 w-3.5" />
-                      Download PDF
+                      Download
                     </Button>
                     <Button
                       size="sm"

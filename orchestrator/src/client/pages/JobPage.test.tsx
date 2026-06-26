@@ -520,7 +520,7 @@ describe("JobPage PDF filenames", () => {
     renderJobPage("/job/job-1/documents");
 
     fireEvent.click(
-      await screen.findByRole("button", { name: /download pdf/i }),
+      await screen.findByRole("button", { name: /^download$/i }),
     );
 
     await waitFor(() =>

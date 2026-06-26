@@ -768,7 +768,6 @@ export const JobPage: React.FC = () => {
                   pdfActionsDisabled={pdfActionsDisabled}
                   pdfRegeneratingReason={pdfRegeneratingReason}
                   pdfViewLabel={pdfLabels.view}
-                  pdfDownloadLabel={pdfLabels.download}
                   stalePdfMessage={STALE_PDF_MESSAGE}
                   onUploadPdf={() => uploadPdfInputRef.current?.click()}
                   onViewPdf={() => {
