@@ -88,19 +88,34 @@ function DocumentIcon({
 
 const FRESHNESS_PILL: Record<
   Job["pdfFreshness"],
-  { label: string; className: string }
+  { label: string; className: string; tooltip: string }
 > = {
   current: {
     label: "Up to date",
     className: "bg-emerald-500/10 text-emerald-300",
+    tooltip: "The PDF matches your saved tailored content.",
   },
-  stale: { label: "Out of date", className: "bg-amber-500/10 text-amber-300" },
-  uploaded: { label: "Uploaded", className: "bg-sky-500/10 text-sky-300" },
+  stale: {
+    label: "Out of date",
+    className: "bg-amber-500/10 text-amber-300",
+    tooltip:
+      "Text saved — the PDF rebuilds automatically. Use Update PDF to do it now.",
+  },
+  uploaded: {
+    label: "Uploaded",
+    className: "bg-sky-500/10 text-sky-300",
+    tooltip: "Your uploaded file. It won't be changed automatically.",
+  },
   regenerating: {
     label: "Updating…",
     className: "bg-amber-500/10 text-amber-300",
+    tooltip: "Rebuilding the PDF from your latest changes…",
   },
-  missing: { label: "Missing", className: "bg-amber-500/10 text-amber-300" },
+  missing: {
+    label: "Missing",
+    className: "bg-amber-500/10 text-amber-300",
+    tooltip: "No PDF has been generated yet.",
+  },
 };
 
 const FreshnessPill: React.FC<{ freshness: Job["pdfFreshness"] }> = ({
@@ -108,12 +123,14 @@ const FreshnessPill: React.FC<{ freshness: Job["pdfFreshness"] }> = ({
 }) => {
   const pill = FRESHNESS_PILL[freshness];
   return (
-    <Badge
-      variant="secondary"
-      className={cn("border-0 text-[10px]", pill.className)}
-    >
-      {pill.label}
-    </Badge>
+    <Tip content={pill.tooltip} asChild>
+      <Badge
+        variant="secondary"
+        className={cn("border-0 text-[10px]", pill.className)}
+      >
+        {pill.label}
+      </Badge>
+    </Tip>
   );
 };
 
