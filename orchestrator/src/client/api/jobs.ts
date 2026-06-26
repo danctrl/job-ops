@@ -212,6 +212,12 @@ export async function getJobPdfBlob(id: string): Promise<Blob> {
   );
 }
 
+export async function deleteJobPdf(id: string): Promise<Job> {
+  return fetchApi<Job>(`/jobs/${encodeURIComponent(id)}/pdf`, {
+    method: "DELETE",
+  });
+}
+
 export async function generateCoverLetter(id: string): Promise<Job> {
   return fetchApi<Job>(
     `/jobs/${encodeURIComponent(id)}/generate-cover-letter`,
@@ -232,6 +238,12 @@ export async function uploadCoverLetterPdf(
   return fetchApi<Job>(`/jobs/${encodeURIComponent(id)}/cover-letter/pdf`, {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export async function deleteCoverLetterPdf(id: string): Promise<Job> {
+  return fetchApi<Job>(`/jobs/${encodeURIComponent(id)}/cover-letter/pdf`, {
+    method: "DELETE",
   });
 }
 

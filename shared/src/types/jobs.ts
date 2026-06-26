@@ -554,7 +554,7 @@ export interface UpdateJobInput {
   tailoredHeadline?: string;
   tailoredSkills?: string;
   selectedProjectIds?: string;
-  pdfPath?: string;
+  pdfPath?: string | null;
   pdfSource?: JobPdfSource | null;
   pdfRegenerating?: boolean;
   pdfFingerprint?: string | null;

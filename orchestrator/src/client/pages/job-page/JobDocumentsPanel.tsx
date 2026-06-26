@@ -258,6 +258,10 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   );
   const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
   const [isUploadingCoverLetter, setIsUploadingCoverLetter] = useState(false);
+  const [pendingPdfDelete, setPendingPdfDelete] = useState<
+    "resume" | "cover" | null
+  >(null);
+  const [isDeletingPdf, setIsDeletingPdf] = useState(false);
   const coverLetterInputRef = useRef<HTMLInputElement | null>(null);
 
   const documentsQuery = useQuery({
@@ -351,6 +355,37 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
       showErrorToast(error, "Failed to delete document");
     } finally {
       setDocumentToDelete(null);
+    }
+  };
+
+  const handleConfirmPdfDelete = async () => {
+    const target = pendingPdfDelete;
+    if (!target) return;
+    try {
+      setIsDeletingPdf(true);
+      if (target === "resume") {
+        await api.deleteJobPdf(job.id);
+      } else {
+        await api.deleteCoverLetterPdf(job.id);
+      }
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.jobs.detail(job.id),
+      });
+      toast.success(
+        target === "resume"
+          ? "Uploaded resume deleted"
+          : "Uploaded cover letter deleted",
+      );
+    } catch (error) {
+      showErrorToast(
+        error,
+        target === "resume"
+          ? "Failed to delete resume PDF"
+          : "Failed to delete cover letter PDF",
+      );
+    } finally {
+      setIsDeletingPdf(false);
+      setPendingPdfDelete(null);
     }
   };
 
@@ -486,15 +521,28 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
                       Replace Resume
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={onRegeneratePdf}
-                      disabled={Boolean(pdfRegeneratingReason)}
-                    >
-                      <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
-                      Regenerate
-                    </Button>
+                    {job.pdfSource === "uploaded" ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-500 hover:text-red-600"
+                        onClick={() => setPendingPdfDelete("resume")}
+                        disabled={isDeletingPdf}
+                      >
+                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                        Delete
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={onRegeneratePdf}
+                        disabled={Boolean(pdfRegeneratingReason)}
+                      >
+                        <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                        Regenerate
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <AccordionContent className="p-0">
@@ -575,19 +623,32 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       )}
                       Replace Cover Letter
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void handleGenerateCoverLetter()}
-                      disabled={isGeneratingCoverLetter}
-                    >
-                      {isGeneratingCoverLetter ? (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
-                      )}
-                      Regenerate
-                    </Button>
+                    {job.coverLetterSource === "uploaded" ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-500 hover:text-red-600"
+                        onClick={() => setPendingPdfDelete("cover")}
+                        disabled={isDeletingPdf}
+                      >
+                        <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                        Delete
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void handleGenerateCoverLetter()}
+                        disabled={isGeneratingCoverLetter}
+                      >
+                        {isGeneratingCoverLetter ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        Regenerate
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <AccordionContent className="p-0">
@@ -719,6 +780,22 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
         onConfirm={handleDeleteDocument}
         title="Delete document?"
         description={`This removes ${documentToDelete?.fileName ?? "this document"} from this job.`}
+      />
+
+      <ConfirmDelete
+        isOpen={Boolean(pendingPdfDelete)}
+        onClose={() => setPendingPdfDelete(null)}
+        onConfirm={handleConfirmPdfDelete}
+        title={
+          pendingPdfDelete === "cover"
+            ? "Delete uploaded cover letter?"
+            : "Delete uploaded resume?"
+        }
+        description={
+          pendingPdfDelete === "cover"
+            ? "This removes the uploaded cover letter PDF so you can generate one again."
+            : "This removes the uploaded resume PDF so you can generate one again."
+        }
       />
     </>
   );

@@ -333,6 +333,139 @@ jobsDocumentsRouter.post(
   },
 );
 
+jobsDocumentsRouter.delete("/:id/pdf", async (req: Request, res: Response) => {
+  try {
+    const job = await jobsRepo.getJobById(req.params.id);
+    if (!job) {
+      throw new AppError({
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Job not found",
+      });
+    }
+    if (job.pdfSource !== "uploaded") {
+      throw new AppError({
+        status: 409,
+        code: "CONFLICT",
+        message: "Only an uploaded resume PDF can be deleted.",
+      });
+    }
+
+    const previousPath = job.pdfPath;
+    const updatedJob = await jobsRepo.updateJob(req.params.id, {
+      pdfPath: null,
+      pdfSource: null,
+      pdfRegenerating: false,
+      pdfFingerprint: null,
+      pdfGeneratedAt: null,
+    });
+    if (!updatedJob) {
+      throw new AppError({
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Job not found",
+      });
+    }
+
+    if (previousPath) {
+      await rm(previousPath, { force: true }).catch((cleanupError) => {
+        logger.warn("Failed to delete uploaded resume PDF file", {
+          route: "DELETE /api/jobs/:id/pdf",
+          jobId: req.params.id,
+          cleanupError,
+        });
+      });
+    }
+
+    logger.info("Uploaded resume PDF deleted", {
+      route: "DELETE /api/jobs/:id/pdf",
+      jobId: req.params.id,
+    });
+
+    ok(res, await hydrateJobPdfFreshness(updatedJob));
+  } catch (error) {
+    const err = toJobsRouteError(error);
+    logger[err.status >= 500 ? "error" : "warn"](
+      "Uploaded resume PDF delete failed",
+      {
+        route: "DELETE /api/jobs/:id/pdf",
+        jobId: req.params.id,
+        status: err.status,
+        code: err.code,
+        details: err.details,
+      },
+    );
+    fail(res, err);
+  }
+});
+
+jobsDocumentsRouter.delete(
+  "/:id/cover-letter/pdf",
+  async (req: Request, res: Response) => {
+    try {
+      const job = await jobsRepo.getJobById(req.params.id);
+      if (!job) {
+        throw new AppError({
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Job not found",
+        });
+      }
+      if (job.coverLetterSource !== "uploaded") {
+        throw new AppError({
+          status: 409,
+          code: "CONFLICT",
+          message: "Only an uploaded cover letter PDF can be deleted.",
+        });
+      }
+
+      const previousPath = job.coverLetterPath;
+      const updatedJob = await jobsRepo.updateJob(req.params.id, {
+        coverLetterPath: null,
+        coverLetterSource: null,
+        coverLetterGeneratedAt: null,
+      });
+      if (!updatedJob) {
+        throw new AppError({
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Job not found",
+        });
+      }
+
+      if (previousPath) {
+        await rm(previousPath, { force: true }).catch((cleanupError) => {
+          logger.warn("Failed to delete uploaded cover letter PDF file", {
+            route: "DELETE /api/jobs/:id/cover-letter/pdf",
+            jobId: req.params.id,
+            cleanupError,
+          });
+        });
+      }
+
+      logger.info("Uploaded cover letter PDF deleted", {
+        route: "DELETE /api/jobs/:id/cover-letter/pdf",
+        jobId: req.params.id,
+      });
+
+      ok(res, await hydrateJobPdfFreshness(updatedJob));
+    } catch (error) {
+      const err = toJobsRouteError(error);
+      logger[err.status >= 500 ? "error" : "warn"](
+        "Uploaded cover letter PDF delete failed",
+        {
+          route: "DELETE /api/jobs/:id/cover-letter/pdf",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
+          details: err.details,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
+
 jobsDocumentsRouter.get(
   "/:id/documents",
   async (req: Request, res: Response) => {
