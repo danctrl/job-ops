@@ -153,6 +153,22 @@ describe("generateCoverLetter", () => {
     });
   });
 
+  it("refuses to overwrite an uploaded cover letter", async () => {
+    jobsRepoMocks.getJobById.mockResolvedValue(
+      makeJob({ coverLetterSource: "uploaded" }),
+    );
+
+    const result = await generateCoverLetter("job-1");
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe(
+      "Cover letter generation was superseded by newer job changes.",
+    );
+    expect(callJsonMock).not.toHaveBeenCalled();
+    expect(rendererMocks.renderCoverLetterPdf).not.toHaveBeenCalled();
+    expect(jobsRepoMocks.setJobCoverLetter).not.toHaveBeenCalled();
+  });
+
   it("fails fast when the job does not exist", async () => {
     jobsRepoMocks.getJobById.mockResolvedValue(null);
 

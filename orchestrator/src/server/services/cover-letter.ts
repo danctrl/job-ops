@@ -85,6 +85,15 @@ export async function generateCoverLetter(
     return { success: false, error: "Job not found" };
   }
 
+  // Mirror the resume guard: an uploaded cover letter is user-supplied and must
+  // not be silently overwritten by a regeneration.
+  if (job.coverLetterSource === "uploaded") {
+    return {
+      success: false,
+      error: "Cover letter generation was superseded by newer job changes.",
+    };
+  }
+
   const [model, profile, writingStyle] = await Promise.all([
     resolveLlmModel("tailoring"),
     getProfile(),
