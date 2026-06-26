@@ -65,7 +65,6 @@ type JobDocumentsPanelProps = {
   isUploadingPdf: boolean;
   pdfActionsDisabled: boolean;
   pdfRegeneratingReason: string | null;
-  pdfViewLabel: string;
   stalePdfMessage: string;
   onUploadPdf: () => void;
   onViewPdf: () => void;
@@ -248,7 +247,6 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   isUploadingPdf,
   pdfActionsDisabled,
   pdfRegeneratingReason,
-  pdfViewLabel,
   stalePdfMessage,
   onUploadPdf,
   onViewPdf,
@@ -514,7 +512,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         disabled={pdfActionsDisabled}
                       >
                         <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                        {pdfViewLabel}
+                        Open
                       </Button>
                     </TooltipWhenDisabled>
                     <TooltipWhenDisabled
@@ -538,7 +536,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       disabled={isUploadingPdf}
                     >
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
-                      Replace Resume
+                      Replace
                     </Button>
                     {job.pdfSource === "uploaded" ? (
                       <Button
@@ -609,7 +607,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       }
                     >
                       <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                      View PDF
+                      Open
                     </Button>
                     <Button
                       size="sm"
@@ -640,7 +638,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       ) : (
                         <Upload className="mr-1.5 h-3.5 w-3.5" />
                       )}
-                      Replace Cover Letter
+                      Replace
                     </Button>
                     {job.coverLetterSource === "uploaded" ? (
                       <Button
