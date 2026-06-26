@@ -780,7 +780,7 @@ export const JobPage: React.FC = () => {
                     });
                   }}
                   onDownloadPdf={() => void handleDownloadPdf()}
-                  onRegeneratePdf={() => void handleRegeneratePdf()}
+                  onRegeneratePdf={handleRegeneratePdf}
                 />
 
                 <JobBriefPane job={job} />

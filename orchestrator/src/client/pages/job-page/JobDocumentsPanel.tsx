@@ -12,7 +12,6 @@ import {
   ImageIcon,
   Loader2,
   RefreshCcw,
-  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -69,7 +68,7 @@ type JobDocumentsPanelProps = {
   onUploadPdf: () => void;
   onViewPdf: () => void;
   onDownloadPdf: () => void;
-  onRegeneratePdf: () => void;
+  onRegeneratePdf: () => void | Promise<void>;
 };
 
 function DocumentIcon({
@@ -260,6 +259,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
     null,
   );
   const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
+  const [isRegeneratingResume, setIsRegeneratingResume] = useState(false);
   const [isUploadingCoverLetter, setIsUploadingCoverLetter] = useState(false);
   const [pendingPdfDelete, setPendingPdfDelete] = useState<
     "resume" | "cover" | null
@@ -278,6 +278,15 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
     if (job.coverLetterPath) values.push("cover-letter");
     return values;
   }, [job.pdfPath, job.coverLetterPath]);
+
+  const handleRegenerateResume = async () => {
+    try {
+      setIsRegeneratingResume(true);
+      await onRegeneratePdf();
+    } finally {
+      setIsRegeneratingResume(false);
+    }
+  };
 
   const handleGenerateCoverLetter = async () => {
     try {
@@ -447,49 +456,6 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={
-                    isGeneratingCoverLetter || Boolean(pdfRegeneratingReason)
-                  }
-                >
-                  {isGeneratingCoverLetter || Boolean(pdfRegeneratingReason) ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  Generate
-                  <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={onRegeneratePdf}
-                  disabled={
-                    job.pdfSource === "uploaded" ||
-                    pdfActionsDisabled ||
-                    Boolean(pdfRegeneratingReason)
-                  }
-                >
-                  <FileText className="mr-2 h-4 w-4" />
-                  Resume
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => void handleGenerateCoverLetter()}
-                  disabled={
-                    job.coverLetterSource === "uploaded" ||
-                    isGeneratingCoverLetter ||
-                    !job.pdfPath
-                  }
-                >
-                  <FileSignature className="mr-2 h-4 w-4" />
-                  Cover Letter
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         </div>
 
@@ -572,10 +538,16 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={onRegeneratePdf}
-                        disabled={Boolean(pdfRegeneratingReason)}
+                        onClick={() => void handleRegenerateResume()}
+                        disabled={
+                          isRegeneratingResume || Boolean(pdfRegeneratingReason)
+                        }
                       >
-                        <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                        {isRegeneratingResume || pdfRegeneratingReason ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                        )}
                         Regenerate
                       </Button>
                     )}
