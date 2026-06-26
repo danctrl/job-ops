@@ -610,7 +610,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             ) : (
               <RefreshCcw className="h-4 w-4" />
             )}
-            Tailor All
+            Tailor Sections
           </Button>
           <Button
             onClick={handleGeneratePdf}
