@@ -1059,7 +1059,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                           ) : (
                             <Sparkles className="size-3.5" />
                           )}
-                          Generate Cover Letter
+                          Generate
                         </Button>
                       </TooltipWhenDisabled>
                     )
