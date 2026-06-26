@@ -226,10 +226,10 @@ describe("JobDetailPanel", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /download pdf/i })).toBeEnabled();
     expect(
-      within(getApplyPanel()).queryByRole("button", { name: /view resume/i }),
+      within(getApplyPanel()).queryByRole("button", { name: /open resume/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: /view resume/i }),
+      screen.getByRole("menuitem", { name: /open resume/i }),
     ).toBeEnabled();
   });
 

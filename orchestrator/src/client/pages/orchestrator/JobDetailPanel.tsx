@@ -318,6 +318,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const hasTailoredSkills = Boolean(selectedJob?.tailoredSkills);
   const hasResumePdf = Boolean(selectedJob?.pdfPath);
   const hasCoverLetter = Boolean(selectedJob?.coverLetterPath);
+  // Uploaded PDFs are user-supplied and must never be overwritten by a rebuild.
+  const resumeUploaded = selectedJob?.pdfSource === "uploaded";
+  const coverUploaded = selectedJob?.coverLetterSource === "uploaded";
+  const hasUploadedDoc = resumeUploaded || coverUploaded;
   const hasJobListing = Boolean(jobLink && jobLink !== "#");
   const hasOpenedJobListing = selectedJob
     ? openedListingJobIds.has(selectedJob.id)
@@ -533,6 +537,21 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     });
   }, [selectedJob]);
 
+  // On the orchestrator view the resume and cover letter are treated as one set:
+  // rebuild the resume, then the cover letter when one already exists. Uploaded
+  // PDFs block this entirely (handled by the disabled state below).
+  const handleRegenerateDocs = useCallback(async () => {
+    await handleProcess();
+    if (hasCoverLetter && !coverUploaded) {
+      await handleRegenerateCoverLetter();
+    }
+  }, [
+    handleProcess,
+    handleRegenerateCoverLetter,
+    hasCoverLetter,
+    coverUploaded,
+  ]);
+
   const handleDownloadAll = useCallback(async () => {
     if (!selectedJob) return;
     const hasResume =
@@ -635,7 +654,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     isApplying ||
     isMoving ||
     selectedJob.status === "processing";
-  const canGenerate = ["discovered", "ready"].includes(selectedJob.status);
   const canSkip = ["discovered", "ready"].includes(selectedJob.status);
   const isRegeneratingPdf = isPdfRegenerating(selectedJob);
   // The combined download only has something to fetch when the resume PDF is
@@ -647,6 +665,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     ? PDF_REGENERATING_MESSAGE
     : null;
   const pdfActionDisabled = !selectedJob.pdfPath || isRegeneratingPdf;
+  // Combined resume + cover-letter rebuild. Greyed with a hover reason when an
+  // uploaded PDF is present (can't overwrite it) or no resume exists yet.
+  const regenerateBusy = isProcessing || isGeneratingCoverLetter;
+  const regenerateDocsReason = hasUploadedDoc
+    ? "Delete the uploaded PDF in the job's documents to rebuild from your tailored content."
+    : !hasResumePdf
+      ? "Tailor this job and generate the resume first."
+      : null;
   const tone = statusTone[selectedJob.status];
   const openListingIsPrimary =
     selectedJob.status === "ready" && hasJobListing && !hasOpenedJobListing;
@@ -768,43 +794,34 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   {isRescoring ? "Recalculating..." : "Recalculate match"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
+                <Tip
+                  asChild
+                  content={regenerateDocsReason}
+                  contentClassName="max-w-xs text-center"
+                >
+                  <DropdownMenuItem
+                    onSelect={(event) => {
+                      if (regenerateDocsReason || regenerateBusy) {
+                        event.preventDefault();
+                        return;
+                      }
+                      void handleRegenerateDocs();
+                    }}
+                    aria-disabled={Boolean(regenerateDocsReason)}
+                    className={cn(
+                      regenerateDocsReason &&
+                        "cursor-not-allowed opacity-50 focus:bg-transparent",
+                    )}
+                  >
                     <RefreshCcw
                       className={cn(
                         "mr-2 h-4 w-4",
-                        (isProcessing || isGeneratingCoverLetter) &&
-                          "animate-spin",
+                        regenerateBusy && "animate-spin",
                       )}
                     />
                     Regenerate
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {canGenerate && (
-                      <DropdownMenuItem
-                        onSelect={() => void handleProcess()}
-                        disabled={isProcessing}
-                      >
-                        <FileText className="mr-2 h-4 w-4" />
-                        {selectedJob.status === "ready"
-                          ? "Regenerate Resume"
-                          : "Generate Resume"}
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      onSelect={() => void handleRegenerateCoverLetter()}
-                      disabled={
-                        isGeneratingCoverLetter ||
-                        (!hasResumePdf && !hasCoverLetter)
-                      }
-                    >
-                      <FileSignature className="mr-2 h-4 w-4" />
-                      {hasCoverLetter
-                        ? "Regenerate Cover Letter"
-                        : "Generate Cover Letter"}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                  </DropdownMenuItem>
+                </Tip>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Upload className="mr-2 h-4 w-4" />
@@ -836,7 +853,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <ExternalLink className="mr-2 h-4 w-4" />
-                    View
+                    Open PDF
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
                     <DropdownMenuItem
@@ -844,14 +861,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                       disabled={pdfActionDisabled}
                     >
                       <FileText className="mr-2 h-4 w-4" />
-                      View Resume
+                      Open Resume
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={handleOpenCoverLetter}
                       disabled={!hasCoverLetter}
                     >
                       <FileSignature className="mr-2 h-4 w-4" />
-                      View Cover Letter
+                      Open Cover Letter
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
@@ -1014,7 +1031,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
             <div>
               <div className="mb-2 text-lg font-semibold tracking-normal text-foreground/90">
-                Application kit
+                Application Kit
               </div>
               <div className="overflow-hidden rounded-md border border-border/45 bg-muted/5">
                 <KitStatus

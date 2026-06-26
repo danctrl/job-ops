@@ -31,6 +31,7 @@ import {
   isNull,
   lt,
   ne,
+  or,
   sql,
 } from "drizzle-orm";
 import { db, schema } from "../db/index";
@@ -686,7 +687,14 @@ export async function finalizeGeneratedPdfIfCurrent(input: {
   ];
 
   if (input.requireGeneratedSource) {
-    conditions.push(eq(jobs.pdfSource, "generated"));
+    // Protect only an uploaded PDF from being overwritten by regeneration.
+    // A null source (e.g. after deleting an uploaded PDF) must still commit,
+    // otherwise the first generation on a ready job fails as "superseded".
+    const sourceAllowsCommit = or(
+      isNull(jobs.pdfSource),
+      eq(jobs.pdfSource, "generated"),
+    );
+    if (sourceAllowsCommit) conditions.push(sourceAllowsCommit);
   }
 
   const result = await db

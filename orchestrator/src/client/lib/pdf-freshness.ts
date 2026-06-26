@@ -31,11 +31,11 @@ export function getPdfActionLabels(
 ) {
   return isPdfStale(job)
     ? {
-        view: "View old PDF",
+        view: "Open old PDF",
         download: "Download old PDF",
       }
     : {
-        view: "View PDF",
+        view: "Open PDF",
         download: "Download PDF",
       };
 }

@@ -886,29 +886,14 @@ export const JobPage: React.FC = () => {
               isInProgress={Boolean(isInProgress)}
               canLogEvents={canLogEvents}
               isBusy={isBusy}
-              isUploadingPdf={isUploadingPdf}
               pdfActionsDisabled={pdfActionsDisabled}
-              pdfRegeneratingReason={pdfRegeneratingReason}
-              pdfViewLabel={pdfLabels.view}
               pdfDownloadLabel={pdfLabels.download}
               onStartTailoring={() => navigate(`/jobs/discovered/${job.id}`)}
               onMarkApplied={() => void handleMarkApplied()}
               onMoveToInProgress={() => void handleMoveToInProgress()}
               onOpenLogEvent={() => setIsLogModalOpen(true)}
               onEditTailoring={() => navigate(`/jobs/ready/${job.id}`)}
-              onViewPdf={() => {
-                if (pdfActionsDisabled) return;
-                void openJobPdf(job.id).catch((error) => {
-                  toast.error(
-                    error instanceof Error
-                      ? error.message
-                      : "Could not open PDF",
-                  );
-                });
-              }}
               onDownloadPdf={() => void handleDownloadPdf()}
-              onUploadPdf={() => uploadPdfInputRef.current?.click()}
-              onRegeneratePdf={() => void handleRegeneratePdf()}
               onSkip={() => void handleSkip()}
               onOpenEditDetails={openEditDetails}
               onViewJobDescription={handleViewJobDescription}

@@ -125,7 +125,7 @@ const FreshnessPill: React.FC<{ freshness: Job["pdfFreshness"] }> = ({
   return (
     <Tip content={pill.tooltip} asChild>
       <Badge
-        variant="secondary"
+        variant="outline"
         className={cn("border-0 text-[10px]", pill.className)}
       >
         {pill.label}
@@ -477,7 +477,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                   ) : (
                     <Upload className="mr-1.5 h-3.5 w-3.5" />
                   )}
-                  Upload
+                  Upload PDF
                   <ChevronDown className="ml-1 h-3.5 w-3.5 opacity-70" />
                 </Button>
               </DropdownMenuTrigger>
