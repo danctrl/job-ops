@@ -19,6 +19,7 @@ import { useProfile } from "@client/hooks/useProfile";
 import { useRescoreJob } from "@client/hooks/useRescoreJob";
 import { useSettings } from "@client/hooks/useSettings";
 import { fileToUploadPayload } from "@client/lib/file-upload-payload";
+import { uploadJobDocumentFromFile } from "@client/lib/job-document-upload";
 import { uploadJobPdfFromFile } from "@client/lib/job-pdf-upload";
 import {
   buildPdfFilenames,
@@ -42,7 +43,7 @@ import type {
   JobListItem,
   ResumeProjectCatalogItem,
 } from "@shared/types.js";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRight,
@@ -274,12 +275,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [isGeneratingCoverLetter, setIsGeneratingCoverLetter] = useState(false);
   const [isUploadingCoverLetter, setIsUploadingCoverLetter] = useState(false);
+  const [isUploadingDocument, setIsUploadingDocument] = useState(false);
   const [openedListingJobIds, setOpenedListingJobIds] = useState<Set<string>>(
     () => new Set(),
   );
   const uploadPdfInputRef = useRef<HTMLInputElement | null>(null);
   const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadDocumentInputRef = useRef<HTMLInputElement | null>(null);
   const previousSelectionKeyRef = useRef<string | null>(null);
+  const queryClient = useQueryClient();
   const markAsAppliedMutation = useMarkAsAppliedMutation();
   const skipJobMutation = useSkipJobMutation();
   const { isRescoring, rescoreJob } = useRescoreJob(onJobUpdated);
@@ -633,6 +637,28 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     [onJobUpdated, selectedJob],
   );
 
+  const handleUploadDocument = useCallback(
+    async (file: File) => {
+      if (!selectedJob) return;
+      try {
+        setIsUploadingDocument(true);
+        await uploadJobDocumentFromFile(selectedJob.id, file);
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.jobs.documents(selectedJob.id),
+        });
+        toast.success("Document uploaded");
+      } catch (error) {
+        showErrorToast(error, "Failed to upload document");
+      } finally {
+        setIsUploadingDocument(false);
+        if (uploadDocumentInputRef.current) {
+          uploadDocumentInputRef.current.value = "";
+        }
+      }
+    },
+    [queryClient, selectedJob],
+  );
+
   if (!selectedJob) {
     return (
       <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -827,11 +853,20 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <Upload className="mr-2 h-4 w-4" />
-                    {isUploadingPdf || isUploadingCoverLetter
+                    {isUploadingPdf ||
+                    isUploadingCoverLetter ||
+                    isUploadingDocument
                       ? "Uploading..."
                       : "Upload PDF"}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
+                    <DropdownMenuItem
+                      onSelect={() => uploadDocumentInputRef.current?.click()}
+                      disabled={isUploadingDocument}
+                    >
+                      <Paperclip className="mr-2 h-4 w-4" />
+                      Upload document
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() => uploadPdfInputRef.current?.click()}
                       disabled={isUploadingPdf}
@@ -1159,6 +1194,17 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             const file = event.currentTarget.files?.[0];
             if (file) {
               void handleUploadCoverLetter(file);
+            }
+          }}
+        />
+        <input
+          ref={uploadDocumentInputRef}
+          type="file"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) {
+              void handleUploadDocument(file);
             }
           }}
         />
