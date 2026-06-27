@@ -116,16 +116,19 @@ const isValidJobPageBackTarget = (value: unknown): value is string =>
   !value.startsWith("/job/");
 
 const getFallbackBackTarget = (job: Job | null): string => {
-  if (job?.status === "ready" || job?.status === "discovered") {
-    return `/jobs/${job.status}`;
+  if (!job) return "/jobs/all";
+  // Include the job id so the orchestrator list re-selects this job instead of
+  // defaulting to the first entry (route: /jobs/:tab/:jobId).
+  if (job.status === "ready" || job.status === "discovered") {
+    return `/jobs/${job.status}/${job.id}`;
   }
-  if (job?.status === "applied") {
-    return "/jobs/applied";
+  if (job.status === "applied") {
+    return `/jobs/applied/${job.id}`;
   }
-  if (job?.status === "in_progress") {
+  if (job.status === "in_progress") {
     return "/applications/in-progress";
   }
-  return "/jobs/all";
+  return `/jobs/all/${job.id}`;
 };
 
 const sortNotesByUpdatedAtDesc = (notes: JobNote[]) =>
