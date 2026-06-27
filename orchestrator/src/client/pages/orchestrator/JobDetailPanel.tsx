@@ -1085,11 +1085,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   icon={<FileText className="h-4 w-4" />}
                   label="Resume"
                   ready={hasResumePdf}
+                  readyLabel={
+                    selectedJob.pdfSource === "uploaded" ? "Uploaded" : "Ready"
+                  }
                 />
                 <KitStatus
                   icon={<FileSignature className="h-4 w-4" />}
                   label="Cover letter"
                   ready={hasCoverLetter}
+                  readyLabel={
+                    selectedJob.coverLetterSource === "uploaded"
+                      ? "Uploaded"
+                      : "Ready"
+                  }
                   optional
                   action={
                     hasCoverLetter ? undefined : (
