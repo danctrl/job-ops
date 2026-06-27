@@ -524,7 +524,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileText className="h-3.5 w-3.5 text-sky-400/80" />
-                        Resume PDF
+                        Resume
                         <FreshnessPill freshness={job.pdfFreshness} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
@@ -631,7 +631,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
-                        Cover Letter PDF
+                        Cover Letter
                         <FreshnessPill freshness={job.coverLetterFreshness} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">

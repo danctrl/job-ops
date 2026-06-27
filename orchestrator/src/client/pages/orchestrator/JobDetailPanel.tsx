@@ -36,11 +36,13 @@ import {
   openJobCoverLetter,
   openJobPdf,
 } from "@client/lib/private-pdf";
+import { queryKeys } from "@client/lib/queryKeys";
 import type {
   Job,
   JobListItem,
   ResumeProjectCatalogItem,
 } from "@shared/types.js";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRight,
@@ -56,6 +58,7 @@ import {
   Link2,
   Loader2,
   MoreHorizontal,
+  Paperclip,
   RefreshCcw,
   Sparkles,
   Star,
@@ -307,6 +310,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         .filter(Boolean),
     [catalog, selectedProjectIds],
   );
+  const additionalDocumentsQuery = useQuery({
+    queryKey: queryKeys.jobs.documents(selectedJob?.id ?? "none"),
+    queryFn: () => api.getJobDocuments(selectedJob?.id ?? ""),
+    enabled: Boolean(selectedJob),
+  });
+  const additionalDocumentsCount = additionalDocumentsQuery.data?.length ?? 0;
   const hasTailoredSummary = Boolean(selectedJob?.tailoredSummary);
   const hasTailoredSkills = Boolean(selectedJob?.tailoredSkills);
   const hasResumePdf = Boolean(selectedJob?.pdfPath);
@@ -1039,12 +1048,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 />
                 <KitStatus
                   icon={<FileText className="h-4 w-4" />}
-                  label="Resume PDF"
+                  label="Resume"
                   ready={hasResumePdf}
                 />
                 <KitStatus
                   icon={<FileSignature className="h-4 w-4" />}
-                  label="Cover Letter PDF"
+                  label="Cover Letter"
                   ready={hasCoverLetter}
                   optional
                   action={
@@ -1074,6 +1083,13 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                       </TooltipWhenDisabled>
                     )
                   }
+                />
+                <KitStatus
+                  icon={<Paperclip className="h-4 w-4" />}
+                  label="Additional Documents"
+                  ready={additionalDocumentsCount > 0}
+                  readyLabel={`${additionalDocumentsCount} included`}
+                  optional
                 />
                 <KitStatus
                   icon={<FolderKanban className="h-4 w-4" />}
