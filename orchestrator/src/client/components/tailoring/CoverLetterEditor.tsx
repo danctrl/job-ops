@@ -5,6 +5,7 @@ import { Check, FileText, Loader2, Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { TooltipWhenDisabled } from "@/client/components/TooltipWhenDisabled";
 import {
   AccordionContent,
   AccordionItem,
@@ -171,6 +172,10 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
 
   const isUploaded = job.coverLetterSource === "uploaded";
   const hasContent = Boolean(job.coverLetterPath) || body.trim().length > 0;
+  // PDF already matches the saved details (fingerprint current) — nothing to
+  // rebuild, so disable the build button to avoid pointless clicks. Editing a
+  // field flips freshness to "stale" via autosave, re-enabling it.
+  const coverLetterUpToDate = job.coverLetterFreshness === "current";
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>
@@ -204,18 +209,26 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 )}
                 Write letter
               </Button>
-              <Button
-                size="sm"
-                onClick={() => void handleUpdatePdf()}
-                disabled={isRerendering || !hasContent}
+              <TooltipWhenDisabled
+                reason={
+                  coverLetterUpToDate && !isRerendering
+                    ? "Cover letter PDF is already up to date."
+                    : null
+                }
               >
-                {isRerendering ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <FileText className="mr-1.5 h-3.5 w-3.5" />
-                )}
-                Generate cover letter
-              </Button>
+                <Button
+                  size="sm"
+                  onClick={() => void handleUpdatePdf()}
+                  disabled={isRerendering || !hasContent || coverLetterUpToDate}
+                >
+                  {isRerendering ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  Generate cover letter
+                </Button>
+              </TooltipWhenDisabled>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

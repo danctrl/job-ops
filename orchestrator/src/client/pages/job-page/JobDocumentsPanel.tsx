@@ -617,7 +617,12 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         <span>{stalePdfMessage}</span>
                       </div>
                     ) : null}
-                    <ResumePdfPreview jobId={job.id} />
+                    {/* Remount on each PDF change so the preview refetches the
+                        new file (the object URL is keyed only on jobId). */}
+                    <ResumePdfPreview
+                      key={job.pdfGeneratedAt ?? job.pdfPath ?? "none"}
+                      jobId={job.id}
+                    />
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -712,7 +717,14 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </div>
                 <AccordionContent className="p-0">
                   <div className="space-y-3 bg-background/20 p-4">
-                    <CoverLetterPdfPreview jobId={job.id} />
+                    <CoverLetterPdfPreview
+                      key={
+                        job.coverLetterGeneratedAt ??
+                        job.coverLetterPath ??
+                        "none"
+                      }
+                      jobId={job.id}
+                    />
                   </div>
                 </AccordionContent>
               </AccordionItem>

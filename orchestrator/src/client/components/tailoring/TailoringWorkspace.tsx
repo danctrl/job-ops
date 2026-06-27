@@ -464,6 +464,13 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
     props.job.pdfSource === "uploaded"
       ? "You uploaded a custom resume. Delete it in Documents to generate one from your tailored content."
       : null;
+  // PDF already matches the saved tailored content (fingerprint current), so
+  // there is nothing to rebuild — disable to avoid pointless clicks. Editing a
+  // section flips freshness to "stale" via autosave and re-enables it.
+  const resumeUpToDate = props.job.pdfFreshness === "current";
+  const generateResumeDisabledReason =
+    generateResumeReason ??
+    (resumeUpToDate ? "Resume PDF is already up to date." : null);
 
   const tailoringSectionsProps = useMemo<TailoringSectionsProps>(
     () => ({
@@ -615,9 +622,12 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
-            Write sections
+            Write all sections
           </Button>
-          <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
+          <TooltipWhenDisabled
+            reason={generateResumeDisabledReason}
+            className="w-full"
+          >
             <Button
               onClick={handleGeneratePdf}
               className="w-full"
@@ -629,7 +639,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
                 Boolean(generateTarget) ||
                 isGeneratingPdf ||
                 !isDraftReady ||
-                Boolean(generateResumeReason)
+                Boolean(generateResumeReason) ||
+                resumeUpToDate
               }
               size="sm"
             >
