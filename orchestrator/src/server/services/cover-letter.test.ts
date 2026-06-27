@@ -145,12 +145,30 @@ describe("generateCoverLetter", () => {
     const renderArgs = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
     expect(renderArgs?.paragraphs).toHaveLength(3);
     expect(renderArgs?.name).toBe("Jane Doe");
+    // no stored settings -> registry defaults
+    expect(renderArgs?.renderer).toBe("typst");
+    expect(renderArgs?.theme).toBe("classic");
 
     expect(jobsRepoMocks.setJobCoverLetter).toHaveBeenCalledWith({
       id: "job-1",
       coverLetterPath: "/tmp/cover_letter_job-1.pdf",
       source: "generated",
     });
+  });
+
+  it("passes the configured renderer + theme to the PDF renderer", async () => {
+    settingsMocks.getSetting.mockImplementation((key: string) => {
+      if (key === "coverLetterRenderer") return Promise.resolve("latex");
+      if (key === "coverLetterTheme") return Promise.resolve("classic");
+      return Promise.resolve(null);
+    });
+
+    const result = await generateCoverLetter("job-1");
+
+    expect(result.success).toBe(true);
+    const renderArgs = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
+    expect(renderArgs?.renderer).toBe("latex");
+    expect(renderArgs?.theme).toBe("classic");
   });
 
   it("refuses to overwrite an uploaded cover letter", async () => {

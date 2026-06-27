@@ -1,4 +1,8 @@
 import {
+  COVER_LETTER_THEME_LABELS,
+  COVER_LETTER_THEME_VALUES,
+} from "../generated/cover-letter-themes";
+import {
   TYPST_THEME_LABELS,
   TYPST_THEME_VALUES,
 } from "../generated/typst-themes";
@@ -8,6 +12,7 @@ import type {
 } from "../location-preferences";
 
 export { TYPST_THEME_LABELS, TYPST_THEME_VALUES };
+export { COVER_LETTER_THEME_LABELS, COVER_LETTER_THEME_VALUES };
 
 export interface ResumeProjectCatalogItem {
   id: string;
@@ -66,6 +71,16 @@ export const PDF_RENDERER_LABELS: Record<PdfRenderer, string> = {
 };
 
 export type TypstTheme = (typeof TYPST_THEME_VALUES)[number];
+
+export const COVER_LETTER_RENDERER_VALUES = ["typst", "latex"] as const;
+export type CoverLetterRenderer = (typeof COVER_LETTER_RENDERER_VALUES)[number];
+export const COVER_LETTER_RENDERER_LABELS: Record<CoverLetterRenderer, string> =
+  {
+    typst: "Local Typst",
+    latex: "Local LaTeX",
+  };
+
+export type CoverLetterTheme = (typeof COVER_LETTER_THEME_VALUES)[number];
 
 export const CHAT_STYLE_LANGUAGE_MODE_VALUES = [
   "manual",
@@ -243,6 +258,8 @@ export interface AppSettings {
   resumeProjects: Resolved<ResumeProjectsSettings>;
   pdfRenderer: Resolved<PdfRenderer>;
   typstTheme: Resolved<TypstTheme>;
+  coverLetterRenderer: Resolved<CoverLetterRenderer>;
+  coverLetterTheme: Resolved<CoverLetterTheme>;
   ukvisajobsMaxJobs: Resolved<number>;
   adzunaMaxJobsPerTerm: Resolved<number>;
   gradcrackerMaxJobsPerTerm: Resolved<number>;

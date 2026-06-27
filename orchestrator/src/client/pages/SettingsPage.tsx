@@ -20,6 +20,7 @@ import {
 } from "@client/lib/rxresume-config";
 import { BackupSettingsSection } from "@client/pages/settings/components/BackupSettingsSection";
 import { ChatSettingsSection } from "@client/pages/settings/components/ChatSettingsSection";
+import { CoverLetterSection } from "@client/pages/settings/components/CoverLetterSection";
 import { DangerZoneSection } from "@client/pages/settings/components/DangerZoneSection";
 import { DisplaySettingsSection } from "@client/pages/settings/components/DisplaySettingsSection";
 import { EnvironmentSettingsSection } from "@client/pages/settings/components/EnvironmentSettingsSection";
@@ -133,6 +134,7 @@ type SettingsSectionId =
   | "prompt-templates"
   | "scoring"
   | "reactive-resume"
+  | "cover-letter"
   | "webhooks"
   | "tracer-links"
   | "environment"
@@ -219,6 +221,12 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
         label: "Reactive Resume",
         description: "Resume sync, templates, and project selection.",
         searchTerms: ["rxresume", "resume", "projects", "template"],
+      },
+      {
+        id: "cover-letter",
+        label: "Cover letter",
+        description: "Renderer and template for generated cover letters.",
+        searchTerms: ["cover letter", "typst", "latex", "template", "renderer"],
       },
       {
         id: "webhooks",
@@ -327,6 +335,7 @@ const SECTION_FIELD_MAP: Record<
     "rxresumeUrl",
     "resumeProjects",
   ],
+  "cover-letter": ["coverLetterRenderer", "coverLetterTheme"],
   webhooks: ["pipelineWebhookUrl", "jobCompleteWebhookUrl", "webhookSecret"],
   "tracer-links": [],
   environment: [
@@ -1630,6 +1639,15 @@ export const SettingsPage: React.FC = () => {
           lockedCount={lockedCount}
           maxProjectsTotal={effectiveMaxProjectsTotal}
           isProjectsLoading={isFetchingRxResumeProjects}
+          isLoading={isLoading}
+          isSaving={isSaving}
+          layoutMode="panel"
+        />
+      );
+      break;
+    case "cover-letter":
+      activeSectionContent = (
+        <CoverLetterSection
           isLoading={isLoading}
           isSaving={isSaving}
           layoutMode="panel"

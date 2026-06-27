@@ -6,7 +6,13 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { logger } from "@infra/logger";
 import * as jobsRepo from "@server/repositories/jobs";
-import type { ResumeProfile } from "@shared/types";
+import { getSetting } from "@server/repositories/settings";
+import { settingsRegistry } from "@shared/settings-registry";
+import type {
+  CoverLetterRenderer,
+  CoverLetterTheme,
+  ResumeProfile,
+} from "@shared/types";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -71,6 +77,22 @@ function buildRecentExperience(profile: ResumeProfile): string {
       return `- ${header}${summary}`;
     })
     .join("\n");
+}
+
+async function resolveCoverLetterRenderer(): Promise<CoverLetterRenderer> {
+  const storedValue = await getSetting("coverLetterRenderer");
+  return (
+    settingsRegistry.coverLetterRenderer.parse(storedValue ?? undefined) ??
+    settingsRegistry.coverLetterRenderer.default()
+  );
+}
+
+async function resolveCoverLetterTheme(): Promise<CoverLetterTheme> {
+  const storedValue = await getSetting("coverLetterTheme");
+  return (
+    settingsRegistry.coverLetterTheme.parse(storedValue ?? undefined) ??
+    settingsRegistry.coverLetterTheme.default()
+  );
 }
 
 /**
@@ -172,8 +194,15 @@ export async function generateCoverLetter(
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });
 
+  const [renderer, theme] = await Promise.all([
+    resolveCoverLetterRenderer(),
+    resolveCoverLetterTheme(),
+  ]);
+
   try {
     await renderCoverLetterPdf({
+      renderer,
+      theme,
       name: personName,
       contactLine: buildContactLine(profile),
       date,

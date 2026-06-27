@@ -173,6 +173,16 @@ export const createAppSettings = (
     default: "classic",
     override: null,
   },
+  coverLetterRenderer: {
+    value: "typst",
+    default: "typst",
+    override: null,
+  },
+  coverLetterTheme: {
+    value: "classic",
+    default: "classic",
+    override: null,
+  },
   rxresumeBaseResumeId: null,
   ukvisajobsMaxJobs: { value: 50, default: 50, override: null },
   adzunaMaxJobsPerTerm: { value: 50, default: 50, override: null },

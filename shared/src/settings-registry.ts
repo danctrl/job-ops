@@ -9,6 +9,10 @@ import {
   CHAT_STYLE_MANUAL_LANGUAGE_VALUES,
   type ChatStyleLanguageMode,
   type ChatStyleManualLanguage,
+  COVER_LETTER_RENDERER_VALUES,
+  COVER_LETTER_THEME_VALUES,
+  type CoverLetterRenderer,
+  type CoverLetterTheme,
   LLM_PROVIDER_VALUES,
   LLM_PURPOSE_VALUES,
   type LlmProviderId,
@@ -182,6 +186,10 @@ const parseChatStyleManualLanguageOrNull = createEnumParser(
 );
 const parsePdfRendererOrNull = createEnumParser(PDF_RENDERER_VALUES);
 const parseTypstThemeOrNull = createEnumParser(TYPST_THEME_VALUES);
+const parseCoverLetterRendererOrNull = createEnumParser(
+  COVER_LETTER_RENDERER_VALUES,
+);
+const parseCoverLetterThemeOrNull = createEnumParser(COVER_LETTER_THEME_VALUES);
 
 const llmPurposeOverrideSchema = z.object({
   provider: z.preprocess(
@@ -423,6 +431,22 @@ export const settingsRegistry = {
     default: (): TypstTheme => "classic",
     parse: parseTypstThemeOrNull,
     serialize: (value: TypstTheme | null | undefined): string | null =>
+      value ?? null,
+  },
+  coverLetterRenderer: {
+    kind: "typed" as const,
+    schema: z.enum(COVER_LETTER_RENDERER_VALUES),
+    default: (): CoverLetterRenderer => "typst",
+    parse: parseCoverLetterRendererOrNull,
+    serialize: (value: CoverLetterRenderer | null | undefined): string | null =>
+      value ?? null,
+  },
+  coverLetterTheme: {
+    kind: "typed" as const,
+    schema: z.enum(COVER_LETTER_THEME_VALUES),
+    default: (): CoverLetterTheme => "classic",
+    parse: parseCoverLetterThemeOrNull,
+    serialize: (value: CoverLetterTheme | null | undefined): string | null =>
       value ?? null,
   },
   ukvisajobsMaxJobs: {
