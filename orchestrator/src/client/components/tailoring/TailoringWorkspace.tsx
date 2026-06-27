@@ -456,7 +456,12 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
     );
   }, [aiBaseline.skillsJson, setSkillsDraft]);
 
-  const disableInputs = Boolean(generateTarget) || isGeneratingPdf;
+  // A custom-uploaded resume makes the tailored sections moot (they only feed a
+  // generated PDF), so make them read-only until the upload is deleted.
+  const disableInputs =
+    Boolean(generateTarget) ||
+    isGeneratingPdf ||
+    props.job.pdfSource === "uploaded";
   const isDraftReady = textHasValue(summary) && textHasValue(headline);
   // A custom-uploaded resume must not be overwritten by a generated PDF (the
   // server refuses it), so block the action with a clear reason instead.

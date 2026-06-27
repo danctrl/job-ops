@@ -585,7 +585,11 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       </Button>
                     ) : (
                       <Tip
-                        content="Update the PDF with your saved tailored content."
+                        content={
+                          job.pdfFreshness === "current"
+                            ? "Resume PDF is already up-to-date."
+                            : "Update the PDF with your saved tailored content."
+                        }
                         asChild
                         clickBehavior="none"
                       >
@@ -595,7 +599,8 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           onClick={() => void handleRegenerateResume()}
                           disabled={
                             isRegeneratingResume ||
-                            Boolean(pdfRegeneratingReason)
+                            Boolean(pdfRegeneratingReason) ||
+                            job.pdfFreshness === "current"
                           }
                         >
                           {isRegeneratingResume || pdfRegeneratingReason ? (
@@ -703,7 +708,10 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         size="sm"
                         variant="ghost"
                         onClick={() => void handleGenerateCoverLetter()}
-                        disabled={isGeneratingCoverLetter}
+                        disabled={
+                          isGeneratingCoverLetter ||
+                          job.coverLetterFreshness === "current"
+                        }
                       >
                         {isGeneratingCoverLetter ? (
                           <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
