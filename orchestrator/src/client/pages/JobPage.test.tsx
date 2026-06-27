@@ -519,14 +519,12 @@ describe("JobPage PDF filenames", () => {
 
     renderJobPage("/job/job-1/documents");
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /^download$/i }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^download$/i }));
 
     await waitFor(() =>
       expect(privatePdf.downloadJobPdf).toHaveBeenCalledWith(
         "job-1",
-        "Mueller_Buero-Strasse_Plattform-resume.pdf",
+        "Resume_Mueller_Buero_resume.pdf",
       ),
     );
   });

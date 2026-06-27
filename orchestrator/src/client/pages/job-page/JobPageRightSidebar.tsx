@@ -160,13 +160,13 @@ export const JobPageRightSidebar: React.FC<JobPageRightSidebarProps> = ({
           </Button>
         )}
 
-        {job.pdfPath && (
+        {(job.pdfPath || job.coverLetterPath) && (
           <Button
             size="sm"
             variant="outline"
             className="h-9 w-full justify-start"
             onClick={onDownloadPdf}
-            disabled={pdfActionsDisabled}
+            disabled={pdfActionsDisabled && !job.coverLetterPath}
           >
             <Download className="mr-1.5 h-3.5 w-3.5" />
             {pdfDownloadLabel}

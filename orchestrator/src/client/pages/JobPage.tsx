@@ -46,7 +46,10 @@ import { showErrorToast } from "@/client/lib/error-toast";
 import { uploadJobPdfFromFile } from "@/client/lib/job-pdf-upload";
 import { getRenderableJobDescription } from "@/client/lib/jobDescription";
 import { logJobStageEvent } from "@/client/lib/logJobStageEvent";
-import { resolveFilenameLanguage } from "@/client/lib/pdf-filename";
+import {
+  buildPdfFilenames,
+  resolveFilenameLanguage,
+} from "@/client/lib/pdf-filename";
 import {
   getPdfActionLabels,
   isPdfRegenerating,
@@ -54,7 +57,11 @@ import {
   PDF_REGENERATING_MESSAGE,
   STALE_PDF_MESSAGE,
 } from "@/client/lib/pdf-freshness";
-import { downloadJobPdf, openJobPdf } from "@/client/lib/private-pdf";
+import {
+  downloadJobCoverLetter,
+  downloadJobPdf,
+  openJobPdf,
+} from "@/client/lib/private-pdf";
 import { queryKeys } from "@/client/lib/queryKeys";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,7 +71,6 @@ import {
   formatJobForWebhook,
   formatJobSourceLabel,
   formatTimestamp,
-  safeFilenamePart,
   sourceLabel as sourceLabels,
 } from "@/lib/utils";
 import * as api from "../api";
@@ -153,7 +159,7 @@ export const JobPage: React.FC = () => {
   const pendingEventRef = React.useRef<StageEvent | null>(null);
   const uploadPdfInputRef = React.useRef<HTMLInputElement | null>(null);
   const { settings } = useSettings();
-  const { profile } = useProfile();
+  const { personName, profile } = useProfile();
   const filenameLanguage = resolveFilenameLanguage({ settings, profile });
   const openEditDetails = React.useCallback(() => {
     window.setTimeout(() => setIsEditDetailsOpen(true), 0);
@@ -467,15 +473,28 @@ export const JobPage: React.FC = () => {
   };
 
   const handleDownloadPdf = async () => {
-    if (!job || !job.pdfPath || pdfActionsDisabled) return;
-    const filename = `${safeFilenamePart(job.employer, {
+    if (!job) return;
+    const filenames = buildPdfFilenames({
+      personName,
+      employer: job.employer,
       language: filenameLanguage,
-    })}-${safeFilenamePart(job.title, {
-      language: filenameLanguage,
-    })}-resume.pdf`;
-    await downloadJobPdf(job.id, filename).catch((error) => {
-      showErrorToast(error, "Could not download PDF");
     });
+    // Sequential: two anchor clicks in the same tick get collapsed into one
+    // download by most browsers, so a single click would only save one file.
+    if (job.pdfPath && !pdfActionsDisabled) {
+      try {
+        await downloadJobPdf(job.id, filenames.resume);
+      } catch (error) {
+        showErrorToast(error, "Could not download resume PDF");
+      }
+    }
+    if (job.coverLetterPath) {
+      try {
+        await downloadJobCoverLetter(job.id, filenames.coverLetter);
+      } catch (error) {
+        showErrorToast(error, "Could not download cover letter PDF");
+      }
+    }
   };
 
   const handleViewJobDescription = () => {

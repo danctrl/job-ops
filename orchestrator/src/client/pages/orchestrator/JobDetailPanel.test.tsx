@@ -303,7 +303,7 @@ describe("JobDetailPanel", () => {
     await waitFor(() =>
       expect(privatePdf.downloadJobPdf).toHaveBeenCalledWith(
         "job-1",
-        "Mueller_Buero_Strasse.pdf",
+        "Mueller_Buero_Strasse_resume.pdf",
       ),
     );
   });

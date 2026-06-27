@@ -20,7 +20,10 @@ import { useRescoreJob } from "@client/hooks/useRescoreJob";
 import { useSettings } from "@client/hooks/useSettings";
 import { fileToUploadPayload } from "@client/lib/file-upload-payload";
 import { uploadJobPdfFromFile } from "@client/lib/job-pdf-upload";
-import { resolveFilenameLanguage } from "@client/lib/pdf-filename";
+import {
+  buildPdfFilenames,
+  resolveFilenameLanguage,
+} from "@client/lib/pdf-filename";
 import {
   isPdfRegenerating,
   isPdfStale,
@@ -77,12 +80,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trackProductEvent } from "@/lib/analytics";
-import {
-  cn,
-  copyTextToClipboard,
-  formatJobForWebhook,
-  safeFilenamePart,
-} from "@/lib/utils";
+import { cn, copyTextToClipboard, formatJobForWebhook } from "@/lib/utils";
 import type { FilterTab } from "./constants";
 
 interface JobDetailPanelProps {
@@ -289,19 +287,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const jobLink = selectedJob
     ? selectedJob.applicationLink || selectedJob.jobUrl
     : "#";
-  const selectedPdfFilename = selectedJob
-    ? `${safeFilenamePart(personName || "Unknown", {
-        language: filenameLanguage,
-      })}_${safeFilenamePart(selectedJob.employer || "Unknown", {
-        language: filenameLanguage,
-      })}.pdf`
-    : "resume.pdf";
+  const pdfFilenames = buildPdfFilenames({
+    personName,
+    employer: selectedJob?.employer,
+    language: filenameLanguage,
+  });
+  const selectedPdfFilename = selectedJob ? pdfFilenames.resume : "resume.pdf";
   const selectedCoverLetterFilename = selectedJob
-    ? `${safeFilenamePart(personName || "Unknown", {
-        language: filenameLanguage,
-      })}_${safeFilenamePart(selectedJob.employer || "Unknown", {
-        language: filenameLanguage,
-      })}_cover_letter.pdf`
+    ? pdfFilenames.coverLetter
     : "cover_letter.pdf";
   const selectedProjectIds = useMemo(
     () => selectedJob?.selectedProjectIds?.split(",").filter(Boolean) ?? [],
