@@ -470,7 +470,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
   const resumeUpToDate = props.job.pdfFreshness === "current";
   const generateResumeDisabledReason =
     generateResumeReason ??
-    (resumeUpToDate ? "Resume PDF is already up to date." : null);
+    (resumeUpToDate ? "PDF is already up-to-date." : null);
 
   const tailoringSectionsProps = useMemo<TailoringSectionsProps>(
     () => ({
@@ -622,7 +622,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             ) : (
               <Sparkles className="h-4 w-4" />
             )}
-            Write all sections
+            Generate
           </Button>
           <TooltipWhenDisabled
             reason={generateResumeDisabledReason}
@@ -649,7 +649,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
               ) : (
                 <FileText className="h-4 w-4" />
               )}
-              Generate resume
+              {props.job.pdfPath ? "Update PDF" : "Create PDF"}
             </Button>
           </TooltipWhenDisabled>
         </div>

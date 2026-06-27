@@ -176,6 +176,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   // rebuild, so disable the build button to avoid pointless clicks. Editing a
   // field flips freshness to "stale" via autosave, re-enabling it.
   const coverLetterUpToDate = job.coverLetterFreshness === "current";
+  const pdfLabel = job.coverLetterPath ? "Update PDF" : "Create PDF";
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>
@@ -207,12 +208,12 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 ) : (
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                Write letter
+                Generate
               </Button>
               <TooltipWhenDisabled
                 reason={
                   coverLetterUpToDate && !isRerendering
-                    ? "Cover letter PDF is already up to date."
+                    ? "PDF is already up-to-date."
                     : null
                 }
               >
@@ -226,7 +227,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                   ) : (
                     <FileText className="mr-1.5 h-3.5 w-3.5" />
                   )}
-                  Generate cover letter
+                  {pdfLabel}
                 </Button>
               </TooltipWhenDisabled>
             </div>
@@ -251,10 +252,10 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
             </div>
             <Field label="Address">
               <textarea
-                className={`${inputClass} min-h-[60px]`}
+                className={`${inputClass} min-h-[80px]`}
                 value={addressText}
                 onChange={(e) => setAddressText(e.target.value)}
-                placeholder={"Street\nPostcode City"}
+                placeholder={"Street\nPostcode City\nCountry"}
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
