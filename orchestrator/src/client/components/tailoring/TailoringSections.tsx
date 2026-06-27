@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { ProjectSelector } from "../discovered-panel/ProjectSelector";
 import type { EditableSkillGroup } from "../tailoring-utils";
 import { CoverLetterEditor } from "./CoverLetterEditor";
+import { SavedTick } from "./SavedTick";
 
 interface TailoringSectionsProps {
   catalog: ResumeProjectCatalogItem[];
@@ -79,6 +80,7 @@ interface TailoringSectionsProps {
   onTracerLinksEnabledChange: (value: boolean) => void;
   job: Job;
   onCoverLetterUpdate?: (job: Job) => void | Promise<void>;
+  showSavedTick?: boolean;
 }
 
 type SectionState =
@@ -366,6 +368,7 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
   onTracerLinksEnabledChange,
   job,
   onCoverLetterUpdate,
+  showSavedTick = false,
 }) => {
   const [keywordDrafts, setKeywordDrafts] = useState<Record<string, string>>(
     {},
@@ -397,7 +400,9 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
           <SectionTriggerLabel
             title="Summary"
             state={sectionStateForText(summary)}
-          />
+          >
+            {showSavedTick ? <SavedTick /> : null}
+          </SectionTriggerLabel>
         </AccordionTrigger>
         <AccordionContent className="px-3 pb-3 pt-3">
           <div className="mb-2 flex justify-end gap-1">
@@ -468,7 +473,9 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
           <SectionTriggerLabel
             title="Headline"
             state={sectionStateForText(headline)}
-          />
+          >
+            {showSavedTick ? <SavedTick /> : null}
+          </SectionTriggerLabel>
         </AccordionTrigger>
         <AccordionContent className="px-3 pb-3 pt-3">
           <div className="mb-2 flex justify-end gap-1">
@@ -541,7 +548,9 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
             title="Tailored Skills"
             state={skillsState}
             count={skillsDraft.length > 0 ? skillsDraft.length : undefined}
-          />
+          >
+            {showSavedTick ? <SavedTick /> : null}
+          </SectionTriggerLabel>
         </AccordionTrigger>
         <AccordionContent className="px-3 pb-3 pt-3">
           <div className="flex flex-wrap items-center justify-end gap-2 pb-2">

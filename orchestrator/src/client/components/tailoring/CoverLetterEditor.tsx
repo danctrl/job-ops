@@ -129,6 +129,14 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     };
   }, [detailsKey, details, job.id, onUpdate]);
 
+  // Keep the green "Saved" confirmation visible briefly, then fade back to idle
+  // so it reads as a transient acknowledgement rather than a permanent state.
+  useEffect(() => {
+    if (saveState !== "saved") return;
+    const timer = setTimeout(() => setSaveState("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [saveState]);
+
   // Replace local editor state from a server job (e.g. after AI writes a new
   // body). The reseed effect above only fires on job-id changes, so staying on
   // the same job needs an explicit reseed or the new body shows only on reload.
@@ -149,6 +157,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
       setIsRerendering(true);
       const updated = await api.rerenderCoverLetter(job.id);
       await onUpdate?.(updated);
+      setSaveState("saved");
       toast.success("Cover letter generated");
     } catch (error) {
       showErrorToast(error, "Failed to update cover letter PDF");
