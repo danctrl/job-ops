@@ -216,7 +216,7 @@ export async function getJobListItems(
       status: row.status as JobStatus,
       pdfSource: row.pdfSource as JobPdfSource | null,
       pdfRegenerating: row.pdfRegenerating ?? false,
-      pdfFreshness: row.pdfRegenerating
+      resumeFreshness: row.pdfRegenerating
         ? "regenerating"
         : row.pdfSource === "uploaded"
           ? "uploaded"
@@ -928,7 +928,7 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     pdfPath: row.pdfPath,
     pdfSource: row.pdfSource ?? null,
     pdfRegenerating: row.pdfRegenerating ?? false,
-    pdfFreshness: row.pdfRegenerating
+    resumeFreshness: row.pdfRegenerating
       ? "regenerating"
       : row.pdfSource === "uploaded"
         ? "uploaded"

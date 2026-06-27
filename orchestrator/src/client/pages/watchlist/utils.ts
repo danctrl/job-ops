@@ -131,7 +131,7 @@ export function toJobListItem(job: WatchlistJobResult): JobListItem {
     jobType: null,
     jobFunction: null,
     pdfRegenerating: false,
-    pdfFreshness: "missing",
+    resumeFreshness: "missing",
     salaryMinAmount: null,
     salaryMaxAmount: null,
     salaryCurrency: null,

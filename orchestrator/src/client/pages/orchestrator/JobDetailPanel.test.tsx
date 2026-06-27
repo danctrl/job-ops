@@ -206,7 +206,7 @@ describe("JobDetailPanel", () => {
       status: "ready",
       pdfPath: "data/pdfs/job-1.pdf",
       pdfSource: "generated",
-      pdfFreshness: "stale",
+      resumeFreshness: "stale",
     });
 
     await renderJobDetailPanel({
@@ -314,7 +314,7 @@ describe("JobDetailPanel", () => {
       pdfPath: "data/pdfs/job-1.pdf",
       pdfSource: "generated",
       pdfRegenerating: true,
-      pdfFreshness: "regenerating",
+      resumeFreshness: "regenerating",
     });
 
     await renderJobDetailPanel({

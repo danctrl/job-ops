@@ -222,7 +222,7 @@ export interface Job {
   pdfPath: string | null; // Path to generated PDF
   pdfSource: JobPdfSource | null; // Whether PDF was system-generated or user-uploaded
   pdfRegenerating: boolean; // Whether a PDF generation/regeneration is currently in progress for this job
-  pdfFreshness: JobPdfFreshness; // Derived freshness state for the current PDF artifact
+  resumeFreshness: JobPdfFreshness; // Derived freshness state for the current PDF artifact
   pdfFingerprint: string | null; // Stable hash of inputs that produced the current generated PDF
   pdfGeneratedAt: string | null; // Timestamp of the latest generated/uploaded PDF artifact
   coverLetterPath: string | null; // Path to generated/uploaded cover letter PDF
@@ -293,7 +293,7 @@ export type JobListItem = Pick<
   | "jobType"
   | "jobFunction"
   | "pdfRegenerating"
-  | "pdfFreshness"
+  | "resumeFreshness"
   | "salaryMinAmount"
   | "salaryMaxAmount"
   | "salaryCurrency"

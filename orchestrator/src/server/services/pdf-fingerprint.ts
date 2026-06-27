@@ -105,16 +105,16 @@ export function getJobPdfFreshness(
 export function applyJobPdfFreshness<T extends JobPdfFreshnessInput>(
   job: T,
   context: PdfFingerprintContext,
-): T & { pdfFreshness: JobPdfFreshness } {
+): T & { resumeFreshness: JobPdfFreshness } {
   return {
     ...job,
-    pdfFreshness: getJobPdfFreshness(job, context),
+    resumeFreshness: getJobPdfFreshness(job, context),
   };
 }
 
 export function applyJobsPdfFreshness<T extends JobPdfFreshnessInput>(
   jobs: T[],
   context: PdfFingerprintContext,
-): Array<T & { pdfFreshness: JobPdfFreshness }> {
+): Array<T & { resumeFreshness: JobPdfFreshness }> {
   return jobs.map((job) => applyJobPdfFreshness(job, context));
 }

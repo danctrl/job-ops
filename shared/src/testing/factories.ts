@@ -41,7 +41,7 @@ export const createJob = (overrides: Partial<Job> = {}): Job => ({
   pdfPath: null,
   pdfSource: null,
   pdfRegenerating: false,
-  pdfFreshness: "missing",
+  resumeFreshness: "missing",
   pdfFingerprint: null,
   pdfGeneratedAt: null,
   coverLetterPath: null,

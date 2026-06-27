@@ -88,7 +88,7 @@ export function toJobListItem(
     jobType: job.jobType,
     jobFunction: job.jobFunction,
     pdfRegenerating: job.pdfRegenerating,
-    pdfFreshness: job.pdfFreshness,
+    resumeFreshness: job.resumeFreshness,
     salaryMinAmount: job.salaryMinAmount,
     salaryMaxAmount: job.salaryMaxAmount,
     salaryCurrency: job.salaryCurrency,

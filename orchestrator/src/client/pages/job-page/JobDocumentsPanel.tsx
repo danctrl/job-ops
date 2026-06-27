@@ -87,7 +87,7 @@ function DocumentIcon({
 }
 
 const FRESHNESS_PILL: Record<
-  Job["pdfFreshness"],
+  Job["resumeFreshness"],
   { label: string; className: string; tooltip: string }
 > = {
   current: {
@@ -119,7 +119,7 @@ const FRESHNESS_PILL: Record<
 };
 
 const FreshnessPill: React.FC<{
-  freshness: Job["pdfFreshness"];
+  freshness: Job["resumeFreshness"];
   tooltip?: string;
 }> = ({ freshness, tooltip }) => {
   const pill = FRESHNESS_PILL[freshness];
@@ -527,7 +527,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileText className="h-3.5 w-3.5 text-sky-400/80" />
                         Resume
-                        <FreshnessPill freshness={job.pdfFreshness} />
+                        <FreshnessPill freshness={job.resumeFreshness} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
                         Generated or uploaded application material for this job.
@@ -586,7 +586,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     ) : (
                       <Tip
                         content={
-                          job.pdfFreshness === "current"
+                          job.resumeFreshness === "current"
                             ? "Resume PDF is already up-to-date."
                             : "Update the PDF with your saved tailored content."
                         }
@@ -600,7 +600,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           disabled={
                             isRegeneratingResume ||
                             Boolean(pdfRegeneratingReason) ||
-                            job.pdfFreshness === "current"
+                            job.resumeFreshness === "current"
                           }
                         >
                           {isRegeneratingResume || pdfRegeneratingReason ? (

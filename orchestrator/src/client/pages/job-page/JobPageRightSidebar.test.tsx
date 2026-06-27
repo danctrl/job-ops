@@ -34,7 +34,7 @@ function renderRightSidebar(overrides: Parameters<typeof createJob>[0] = {}) {
   const job = createJob({
     status: "ready",
     pdfPath: "data/pdfs/resume_job-1.pdf",
-    pdfFreshness: "stale",
+    resumeFreshness: "stale",
     ...overrides,
   });
 
@@ -94,7 +94,7 @@ describe("JobPageRightSidebar actions", () => {
   });
 
   it("hides the PDF download shortcut when the job has no resume PDF", () => {
-    renderRightSidebar({ pdfPath: null, pdfFreshness: "missing" });
+    renderRightSidebar({ pdfPath: null, resumeFreshness: "missing" });
 
     expect(screen.queryByRole("button", { name: /download/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /upload pdf/i })).toBeNull();

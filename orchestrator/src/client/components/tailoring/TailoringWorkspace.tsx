@@ -474,7 +474,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
   // PDF already matches the saved tailored content (fingerprint current), so
   // there is nothing to rebuild — disable to avoid pointless clicks. Editing a
   // section flips freshness to "stale" via autosave and re-enables it.
-  const resumeUpToDate = props.job.pdfFreshness === "current";
+  const resumeUpToDate = props.job.resumeFreshness === "current";
   const generateResumeDisabledReason =
     generateResumeReason ??
     (resumeUpToDate ? "PDF is already up-to-date." : null);
