@@ -460,9 +460,11 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
   const isDraftReady = textHasValue(summary) && textHasValue(headline);
   // A custom-uploaded resume must not be overwritten by a generated PDF (the
   // server refuses it), so block the action with a clear reason instead.
+  // A custom-uploaded resume can't be overwritten, so both tailoring (AI) and
+  // PDF generation are pointless until it's deleted — block both with one reason.
   const generateResumeReason =
     props.job.pdfSource === "uploaded"
-      ? "You uploaded a custom resume. Delete it in Documents to generate one from your tailored content."
+      ? "You uploaded a custom resume. Delete it in Documents to tailor and generate from your content."
       : null;
   // PDF already matches the saved tailored content (fingerprint current), so
   // there is nothing to rebuild — disable to avoid pointless clicks. Editing a
@@ -611,19 +613,26 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-          <Button
-            onClick={handleSummarizeEditor}
-            disabled={Boolean(generateTarget) || isGeneratingPdf}
-            variant="outline"
-            size="sm"
-          >
-            {generateTarget === "all" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            Generate
-          </Button>
+          <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
+            <Button
+              onClick={handleSummarizeEditor}
+              className="w-full"
+              disabled={
+                Boolean(generateTarget) ||
+                isGeneratingPdf ||
+                Boolean(generateResumeReason)
+              }
+              variant="outline"
+              size="sm"
+            >
+              {generateTarget === "all" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              Generate
+            </Button>
+          </TooltipWhenDisabled>
           <TooltipWhenDisabled
             reason={generateResumeDisabledReason}
             className="w-full"
