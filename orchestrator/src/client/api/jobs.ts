@@ -229,6 +229,21 @@ export async function generateCoverLetter(id: string): Promise<Job> {
   );
 }
 
+export interface CoverLetterAddressSuggestion {
+  companyName: string;
+  contactPerson: string;
+  addressLines: string[];
+}
+
+export async function generateCoverLetterAddress(
+  id: string,
+): Promise<CoverLetterAddressSuggestion> {
+  return fetchApi<CoverLetterAddressSuggestion>(
+    `/jobs/${encodeURIComponent(id)}/cover-letter/address`,
+    { method: "POST" },
+  );
+}
+
 export async function uploadCoverLetterPdf(
   id: string,
   input: {

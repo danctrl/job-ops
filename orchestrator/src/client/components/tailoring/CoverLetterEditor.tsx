@@ -58,6 +58,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [isRerendering, setIsRerendering] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [isGeneratingAddress, setIsGeneratingAddress] = useState(false);
 
   const lastJobIdRef = useRef(job.id);
   const savedKeyRef = useRef<string>("");
@@ -156,6 +157,27 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     }
   };
 
+  const handleGenerateAddress = async () => {
+    try {
+      setIsGeneratingAddress(true);
+      const suggestion = await api.generateCoverLetterAddress(job.id);
+      if (suggestion.addressLines.length > 0) {
+        setAddressText(suggestion.addressLines.join("\n"));
+      }
+      if (suggestion.companyName && !companyName.trim()) {
+        setCompanyName(suggestion.companyName);
+      }
+      if (suggestion.contactPerson && !contactPerson.trim()) {
+        setContactPerson(suggestion.contactPerson);
+      }
+      toast.success("Address drafted — verify before sending");
+    } catch (error) {
+      showErrorToast(error, "Failed to generate address");
+    } finally {
+      setIsGeneratingAddress(false);
+    }
+  };
+
   const handleRegenerate = async () => {
     try {
       setIsRegenerating(true);
@@ -250,7 +272,26 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 />
               </Field>
             </div>
-            <Field label="Address">
+            <Field
+              label="Address"
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => void handleGenerateAddress()}
+                  disabled={isGeneratingAddress}
+                >
+                  {isGeneratingAddress ? (
+                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="mr-1 h-3 w-3" />
+                  )}
+                  Generate
+                </Button>
+              }
+            >
               <textarea
                 className={`${inputClass} min-h-[80px]`}
                 value={addressText}
@@ -291,12 +332,16 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   );
 };
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
-  label,
-  children,
-}) => (
+const Field: React.FC<{
+  label: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ label, action, children }) => (
   <div className="space-y-1.5">
-    <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="flex min-h-6 items-center justify-between gap-2">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      {action}
+    </div>
     {children}
   </div>
 );

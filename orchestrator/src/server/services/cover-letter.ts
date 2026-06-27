@@ -332,6 +332,101 @@ export async function generateCoverLetter(
   return { success: true, text: paragraphs.join("\n\n"), path: outputPath };
 }
 
+/** JSON schema for an on-demand recipient address suggestion. */
+const COVER_LETTER_ADDRESS_SCHEMA: JsonSchemaDefinition = {
+  name: "cover_letter_address",
+  schema: {
+    type: "object",
+    properties: {
+      companyName: {
+        type: "string",
+        description: "Official company name for the recipient block",
+      },
+      contactPerson: {
+        type: "string",
+        description: "Named hiring contact if genuinely known, else empty",
+      },
+      addressLines: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Postal address lines: street (if known), then 'postcode city', then country. Omit lines you are not confident about; never invent a street or postcode.",
+      },
+    },
+    required: ["companyName", "addressLines"],
+    additionalProperties: false,
+  },
+};
+
+export interface CoverLetterAddressSuggestion {
+  companyName: string;
+  contactPerson: string;
+  addressLines: string[];
+}
+
+/**
+ * Draft a recipient postal address for the cover letter from the job's company
+ * details using the LLM. Not persisted — the editor fills the fields and the
+ * usual autosave stores them. The model is told not to invent a precise street
+ * when unsure, but output should still be verified before sending.
+ */
+export async function generateCoverLetterAddress(
+  jobId: string,
+): Promise<CoverLetterAddressSuggestion> {
+  const job = await jobsRepo.getJobById(jobId);
+  if (!job) throw new Error("Job not found");
+
+  const [model, llm] = await Promise.all([
+    resolveLlmModel("tailoring"),
+    createConfiguredLlmService("tailoring"),
+  ]);
+
+  const context = [
+    `Company: ${job.employer}`,
+    job.location?.trim() ? `Location: ${job.location.trim()}` : "",
+    job.companyUrlDirect?.trim()
+      ? `Website: ${job.companyUrlDirect.trim()}`
+      : "",
+    job.companyDescription?.trim()
+      ? `About: ${job.companyDescription.trim().slice(0, 500)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const prompt = `You provide the postal mailing address for the recipient block of a job application cover letter.
+
+${context}
+
+Return the company's official name and its postal address as address lines: street (if known), then "postcode city", then country. Use the job location to infer the city and country. If you do not reliably know the exact street and postcode, return only the lines you are confident about (for example city and country) instead of inventing a street or postcode. Leave contactPerson empty unless a specific hiring contact is genuinely known. Output at most 4 address lines.`;
+
+  const result = await llm.callJson<{
+    companyName: string;
+    contactPerson?: string;
+    addressLines: string[];
+  }>({
+    model,
+    messages: [{ role: "user", content: prompt }],
+    jsonSchema: COVER_LETTER_ADDRESS_SCHEMA,
+    jobId,
+  });
+
+  if (!result.success) {
+    throw new Error(result.error);
+  }
+
+  const addressLines = (result.data.addressLines ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  return {
+    companyName: (result.data.companyName || job.employer || "").trim(),
+    contactPerson: (result.data.contactPerson || "").trim(),
+    addressLines,
+  };
+}
+
 /**
  * Re-render the stored cover letter PDF from the job's edited details, without
  * calling the LLM. Used after the user personalizes the letter.

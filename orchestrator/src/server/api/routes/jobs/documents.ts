@@ -11,6 +11,7 @@ import * as jobDocumentsRepo from "@server/repositories/job-documents";
 import * as jobsRepo from "@server/repositories/jobs";
 import {
   generateCoverLetter,
+  generateCoverLetterAddress,
   rerenderCoverLetter,
 } from "@server/services/cover-letter";
 import {
@@ -276,6 +277,31 @@ jobsDocumentsRouter.post(
           status: err.status,
           code: err.code,
           details: err.details,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
+
+jobsDocumentsRouter.post(
+  "/:id/cover-letter/address",
+  async (req: Request, res: Response) => {
+    try {
+      await requireJob(req.params.id);
+      const suggestion = await generateCoverLetterAddress(req.params.id);
+      ok(res, suggestion);
+    } catch (error) {
+      const err = toJobsRouteError(error, {
+        invalidRequestFallbackMessage: "Failed to generate address",
+      });
+      logger[err.status >= 500 ? "error" : "warn"](
+        "Cover letter address generation failed",
+        {
+          route: "POST /api/jobs/:id/cover-letter/address",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
         },
       );
       fail(res, err);
