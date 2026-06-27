@@ -28,6 +28,7 @@ import {
   serializeTailoredSkills,
   toEditableSkillGroups,
 } from "../tailoring-utils";
+import { CoverLetterEditor } from "./CoverLetterEditor";
 import { TailoringSections } from "./TailoringSections";
 import {
   getTailoringSavePayloadKey,
@@ -647,6 +648,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       </div>
 
       <TailoringSections {...tailoringSectionsProps} />
+
+      <CoverLetterEditor job={props.job} onUpdate={props.onUpdate} />
     </div>
   );
 };

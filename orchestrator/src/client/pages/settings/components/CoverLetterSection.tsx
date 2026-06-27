@@ -1,3 +1,5 @@
+import { createCoverLetterSamplePreviewObjectUrl } from "@client/lib/private-pdf";
+import { useObjectUrl } from "@client/lib/useObjectUrl";
 import { SettingsSectionFrame } from "@client/pages/settings/components/SettingsSectionFrame";
 import type { UpdateSettingsInput } from "@shared/settings-schema.js";
 import {
@@ -8,7 +10,9 @@ import {
   type CoverLetterRenderer,
   type CoverLetterTheme,
 } from "@shared/types.js";
+import { Loader2 } from "lucide-react";
 import type React from "react";
+import { useCallback } from "react";
 import {
   type Path,
   type PathValue,
@@ -51,6 +55,17 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
     field: TField,
     value: PathValue<UpdateSettingsInput, TField>,
   ) => setValue(field, value, { shouldDirty: true, shouldTouch: true });
+
+  const loadPreview = useCallback(
+    () =>
+      createCoverLetterSamplePreviewObjectUrl({
+        renderer: rendererValue,
+        theme: themeValue,
+      }),
+    [rendererValue, themeValue],
+  );
+  const { objectUrl: previewUrl, error: previewError } =
+    useObjectUrl(loadPreview);
 
   return (
     <SettingsSectionFrame
@@ -123,6 +138,29 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
             </p>
           </div>
         ) : null}
+
+        <div className="space-y-1.5">
+          <span className="text-sm font-medium">Preview</span>
+          {previewError ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+              {previewError}
+            </div>
+          ) : previewUrl ? (
+            <iframe
+              title="Cover letter sample preview"
+              src={previewUrl}
+              className="h-[520px] w-full rounded-md border border-border/50 bg-background"
+            />
+          ) : (
+            <div className="flex h-[520px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Rendering sample preview
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Sample content rendered with the selected renderer and template.
+          </p>
+        </div>
       </div>
     </SettingsSectionFrame>
   );

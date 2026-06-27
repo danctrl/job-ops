@@ -9,7 +9,11 @@ import { resolveRequestOrigin } from "@server/infra/request-origin";
 import { generateFinalPdf, summarizeJob } from "@server/pipeline/index";
 import * as jobDocumentsRepo from "@server/repositories/job-documents";
 import * as jobsRepo from "@server/repositories/jobs";
-import { generateCoverLetter } from "@server/services/cover-letter";
+import {
+  generateCoverLetter,
+  renderCoverLetterPreview,
+  rerenderCoverLetter,
+} from "@server/services/cover-letter";
 import {
   simulateGeneratePdf,
   simulateSummarizeJob,
@@ -25,6 +29,7 @@ import { getSafeInlineJobDocumentMediaType } from "@shared/job-document-classifi
 import { type Request, type Response, Router } from "express";
 import {
   appErrorFromPipelineFailure,
+  coverLetterDetailsSchema,
   hydrateJobPdfFreshness,
   queueTailoringAutoPdfRegenerationIfNeeded,
   requireJob,
@@ -273,6 +278,69 @@ jobsDocumentsRouter.post(
           status: err.status,
           code: err.code,
           details: err.details,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
+
+jobsDocumentsRouter.post(
+  "/:id/cover-letter/render",
+  async (req: Request, res: Response) => {
+    try {
+      await requireJob(req.params.id);
+      const result = await rerenderCoverLetter(req.params.id);
+      if (!result.success) {
+        throw badRequest(result.error ?? "Failed to update cover letter PDF");
+      }
+      const updatedJob = await jobsRepo.getJobById(req.params.id);
+      if (!updatedJob) {
+        throw new AppError({
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Job not found",
+        });
+      }
+      ok(res, await hydrateJobPdfFreshness(updatedJob));
+    } catch (error) {
+      const err = toJobsRouteError(error);
+      logger[err.status >= 500 ? "error" : "warn"](
+        "Cover letter re-render failed",
+        {
+          route: "POST /api/jobs/:id/cover-letter/render",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
+        },
+      );
+      fail(res, err);
+    }
+  },
+);
+
+jobsDocumentsRouter.post(
+  "/:id/cover-letter/preview",
+  async (req: Request, res: Response) => {
+    try {
+      const details = coverLetterDetailsSchema.parse(req.body ?? {});
+      await requireJob(req.params.id);
+      const pdf = await renderCoverLetterPreview(req.params.id, details);
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.type("application/pdf");
+      res.send(pdf);
+    } catch (error) {
+      const err = toJobsRouteError(error, {
+        invalidRequestFallbackMessage: "Invalid cover letter preview request",
+      });
+      logger[err.status >= 500 ? "error" : "warn"](
+        "Cover letter preview failed",
+        {
+          route: "POST /api/jobs/:id/cover-letter/preview",
+          jobId: req.params.id,
+          status: err.status,
+          code: err.code,
         },
       );
       fail(res, err);

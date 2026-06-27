@@ -151,6 +151,18 @@ export type JobPdfFreshness =
   | "stale"
   | "regenerating";
 
+// Editable, per-job cover letter content. Stored as a JSON blob so the letter
+// can be personalized (recipient, address, salutation, closing) and the body
+// edited after generation, rather than being regenerated from scratch each time.
+export interface CoverLetterDetails {
+  body?: string; // letter body; paragraphs separated by blank lines
+  contactPerson?: string; // recipient name, e.g. "Jane Doe"
+  companyName?: string; // overrides the employer recipient line
+  addressLines?: string[]; // company address lines
+  salutation?: string; // overrides the default "Dear Hiring Manager,"
+  closing?: string; // overrides the default "Sincerely,"
+}
+
 export interface AppliedDuplicateMatch {
   jobId: string;
   title: string;
@@ -217,6 +229,7 @@ export interface Job {
   coverLetterGeneratedAt: string | null; // Timestamp of the latest cover letter
   coverLetterSource: JobPdfSource | null; // Whether cover letter was generated or uploaded
   coverLetterFreshness: JobPdfFreshness; // Derived freshness state for the cover letter
+  coverLetterDetails: CoverLetterDetails | null; // Editable per-job cover letter content
   tracerLinksEnabled: boolean; // Rewrite outbound resume links to tracer links on next PDF generation
   sponsorMatchScore: number | null; // 0-100 fuzzy match score with visa sponsors
   sponsorMatchNames: string | null; // JSON array of matched sponsor names (when 100% matches or top match)
@@ -562,6 +575,7 @@ export interface UpdateJobInput {
   coverLetterPath?: string | null;
   coverLetterGeneratedAt?: string | null;
   coverLetterSource?: JobPdfSource | null;
+  coverLetterDetails?: CoverLetterDetails | null;
   tracerLinksEnabled?: boolean;
   readyAt?: string;
   appliedAt?: string;

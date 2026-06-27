@@ -44,6 +44,24 @@ export async function createJobCoverLetterObjectUrl(
   return createObjectUrlFromBlob(() => api.getJobCoverLetterBlob(jobId));
 }
 
+export async function createJobCoverLetterPreviewObjectUrl(
+  jobId: string,
+  details: import("@shared/types").CoverLetterDetails,
+): Promise<string> {
+  return createObjectUrlFromBlob(() =>
+    api.getJobCoverLetterPreviewBlob(jobId, details),
+  );
+}
+
+export async function createCoverLetterSamplePreviewObjectUrl(override?: {
+  renderer?: import("@shared/types").CoverLetterRenderer;
+  theme?: import("@shared/types").CoverLetterTheme;
+}): Promise<string> {
+  return createObjectUrlFromBlob(() =>
+    api.getCoverLetterSamplePreviewBlob(override),
+  );
+}
+
 export async function openJobCoverLetter(jobId: string): Promise<void> {
   openBlob(await api.getJobCoverLetterBlob(jobId));
 }

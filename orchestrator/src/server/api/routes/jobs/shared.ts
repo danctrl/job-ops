@@ -114,6 +114,17 @@ export function queueTailoringAutoPdfRegenerationIfNeeded(
   });
 }
 
+export const coverLetterDetailsSchema = z
+  .object({
+    body: z.string().max(20000).optional(),
+    contactPerson: z.string().max(200).optional(),
+    companyName: z.string().max(200).optional(),
+    addressLines: z.array(z.string().max(200)).max(10).optional(),
+    salutation: z.string().max(200).optional(),
+    closing: z.string().max(200).optional(),
+  })
+  .strict();
+
 export const updateJobSchema = z.object({
   title: z.string().trim().min(1).max(500).optional(),
   employer: z.string().trim().min(1).max(500).optional(),
@@ -171,6 +182,7 @@ export const updateJobSchema = z.object({
     }),
   selectedProjectIds: z.string().optional(),
   pdfPath: z.string().optional(),
+  coverLetterDetails: coverLetterDetailsSchema.nullable().optional(),
   tracerLinksEnabled: z.boolean().optional(),
   sponsorMatchScore: z.number().min(0).max(100).optional(),
   sponsorMatchNames: z.string().optional(),

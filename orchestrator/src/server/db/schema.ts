@@ -250,6 +250,7 @@ export const jobs = sqliteTable(
     coverLetterSource: text("cover_letter_source", {
       enum: ["generated", "uploaded"],
     }),
+    coverLetterDetails: text("cover_letter_details"),
     tracerLinksEnabled: integer("tracer_links_enabled", { mode: "boolean" })
       .notNull()
       .default(false),

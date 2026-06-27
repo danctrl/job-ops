@@ -1,6 +1,9 @@
 import type {
   ApplicationStage,
   ApplicationTask,
+  CoverLetterDetails,
+  CoverLetterRenderer,
+  CoverLetterTheme,
   Job,
   JobActionRequest,
   JobActionResponse,
@@ -257,6 +260,36 @@ export async function getJobCoverLetterBlob(id: string): Promise<Blob> {
       cache: "no-store",
     },
   );
+}
+
+export async function rerenderCoverLetter(id: string): Promise<Job> {
+  return fetchApi<Job>(`/jobs/${encodeURIComponent(id)}/cover-letter/render`, {
+    method: "POST",
+  });
+}
+
+export async function getJobCoverLetterPreviewBlob(
+  id: string,
+  details: CoverLetterDetails,
+): Promise<Blob> {
+  return fetchBlobApi(`/jobs/${encodeURIComponent(id)}/cover-letter/preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(details),
+    cache: "no-store",
+  });
+}
+
+export async function getCoverLetterSamplePreviewBlob(override?: {
+  renderer?: CoverLetterRenderer;
+  theme?: CoverLetterTheme;
+}): Promise<Blob> {
+  return fetchBlobApi("/cover-letter/preview-sample", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(override ?? {}),
+    cache: "no-store",
+  });
 }
 
 export async function getTracerAnalytics(options?: {

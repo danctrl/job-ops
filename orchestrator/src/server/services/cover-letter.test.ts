@@ -50,7 +50,7 @@ vi.mock("./writing-style", async (importOriginal) => {
   return { ...actual, getWritingStyle: vi.fn() };
 });
 
-import { generateCoverLetter } from "./cover-letter";
+import { generateCoverLetter, rerenderCoverLetter } from "./cover-letter";
 import { getWritingStyle } from "./writing-style";
 
 function makeJob(overrides: Partial<Job> = {}): Job {
@@ -149,11 +149,17 @@ describe("generateCoverLetter", () => {
     expect(renderArgs?.renderer).toBe("typst");
     expect(renderArgs?.theme).toBe("classic");
 
-    expect(jobsRepoMocks.setJobCoverLetter).toHaveBeenCalledWith({
-      id: "job-1",
-      coverLetterPath: "/tmp/cover_letter_job-1.pdf",
-      source: "generated",
-    });
+    expect(jobsRepoMocks.setJobCoverLetter).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "job-1",
+        coverLetterPath: "/tmp/cover_letter_job-1.pdf",
+        source: "generated",
+      }),
+    );
+    // The generated body is persisted into the editable details blob.
+    const savedDetails =
+      jobsRepoMocks.setJobCoverLetter.mock.calls[0]?.[0]?.details;
+    expect(savedDetails?.body).toContain("Para one about fit.");
   });
 
   it("passes the configured renderer + theme to the PDF renderer", async () => {
@@ -169,6 +175,26 @@ describe("generateCoverLetter", () => {
     const renderArgs = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
     expect(renderArgs?.renderer).toBe("latex");
     expect(renderArgs?.theme).toBe("classic");
+  });
+
+  it("re-renders from saved details without calling the LLM", async () => {
+    jobsRepoMocks.getJobById.mockResolvedValue(
+      makeJob({
+        coverLetterSource: "generated",
+        coverLetterDetails: {
+          body: "Edited body paragraph.",
+          contactPerson: "Jane Doe",
+        },
+      }),
+    );
+
+    const result = await rerenderCoverLetter("job-1");
+
+    expect(result.success).toBe(true);
+    expect(callJsonMock).not.toHaveBeenCalled();
+    const args = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
+    expect(args?.salutation).toBe("Dear Jane Doe,");
+    expect(args?.paragraphs).toEqual(["Edited body paragraph."]);
   });
 
   it("refuses to overwrite an uploaded cover letter", async () => {

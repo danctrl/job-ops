@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { buildLocationEvidence } from "@shared/location-domain.js";
 import type {
+  CoverLetterDetails,
   CreateJobInput,
   CreateJobNoteInput,
   Job,
@@ -104,6 +105,28 @@ function serializeLocationEvidence(
 ): string | null {
   if (!evidence) return null;
   return JSON.stringify(buildLocationEvidence(evidence));
+}
+
+function parseCoverLetterDetails(
+  raw: string | null | undefined,
+): CoverLetterDetails | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as CoverLetterDetails;
+  } catch {
+    return null;
+  }
+}
+
+function serializeCoverLetterDetails(
+  details: CoverLetterDetails | null | undefined,
+): string | null {
+  if (!details) return null;
+  return JSON.stringify(details);
 }
 
 /**
@@ -636,7 +659,7 @@ export async function updateJob(
       throw new Error("UNIQUE constraint failed: jobs.job_url");
     }
   }
-  const { locationEvidence, ...updateFields } = input;
+  const { locationEvidence, coverLetterDetails, ...updateFields } = input;
   const clearsBriefForDescriptionEdit =
     input.jobDescription !== undefined && input.jobBrief === undefined;
   const readyAtUpdate =
@@ -659,6 +682,11 @@ export async function updateJob(
       ...(clearsBriefForDescriptionEdit ? { jobBrief: null } : {}),
       ...(locationEvidence !== undefined
         ? { locationEvidence: serializeLocationEvidence(locationEvidence) }
+        : {}),
+      ...(coverLetterDetails !== undefined
+        ? {
+            coverLetterDetails: serializeCoverLetterDetails(coverLetterDetails),
+          }
         : {}),
       updatedAt: now,
       ...(input.status === "processing" ? { processedAt: now } : {}),
@@ -720,6 +748,7 @@ export async function setJobCoverLetter(input: {
   id: string;
   coverLetterPath: string;
   source: JobPdfSource;
+  details?: CoverLetterDetails | null;
 }): Promise<Job | null> {
   const now = new Date().toISOString();
   await db
@@ -729,6 +758,9 @@ export async function setJobCoverLetter(input: {
       coverLetterGeneratedAt: now,
       coverLetterSource: input.source,
       updatedAt: now,
+      ...(input.details !== undefined
+        ? { coverLetterDetails: serializeCoverLetterDetails(input.details) }
+        : {}),
     })
     .where(and(jobsScopeFilter(), eq(jobs.id, input.id)));
   return getJobById(input.id);
@@ -904,6 +936,7 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     coverLetterPath: row.coverLetterPath ?? null,
     coverLetterGeneratedAt: row.coverLetterGeneratedAt ?? null,
     coverLetterSource: row.coverLetterSource ?? null,
+    coverLetterDetails: parseCoverLetterDetails(row.coverLetterDetails),
     // Generated cover letters do not auto-regenerate and no content fingerprint
     // is tracked, so they stay "current" until the user regenerates. Keying
     // staleness off updatedAt flagged unrelated job edits as stale.

@@ -2,15 +2,18 @@
  * Service for generating a tailored cover letter (text + PDF) for a job.
  */
 
-import { mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { logger } from "@infra/logger";
 import * as jobsRepo from "@server/repositories/jobs";
 import { getSetting } from "@server/repositories/settings";
 import { settingsRegistry } from "@shared/settings-registry";
 import type {
+  CoverLetterDetails,
   CoverLetterRenderer,
   CoverLetterTheme,
+  Job,
   ResumeProfile,
 } from "@shared/types";
 import type { JsonSchemaDefinition } from "./llm/types";
@@ -25,6 +28,7 @@ import {
   getEffectivePromptTemplate,
   renderPromptTemplate,
 } from "./prompt-templates";
+import type { RenderCoverLetterPdfArgs } from "./resume-renderer/cover-letter";
 import { renderCoverLetterPdf } from "./resume-renderer/cover-letter";
 import { getWritingStyle } from "./writing-style";
 
@@ -77,6 +81,91 @@ function buildRecentExperience(profile: ResumeProfile): string {
       return `- ${header}${summary}`;
     })
     .join("\n");
+}
+
+function formatTodayDate(): string {
+  return new Date().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function splitBodyParagraphs(body: string): string[] {
+  return body
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean);
+}
+
+function buildRecipientLines(
+  details: CoverLetterDetails,
+  job: Pick<Job, "employer" | "location">,
+): string[] {
+  const contactPerson = details.contactPerson?.trim();
+  const companyName = details.companyName?.trim();
+  const addressLines = (details.addressLines ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  // When any recipient detail is personalized, build from it; otherwise fall
+  // back to the previous default of employer + location.
+  if (contactPerson || companyName || addressLines.length > 0) {
+    return [contactPerson, companyName ?? job.employer, ...addressLines].filter(
+      (line): line is string => Boolean(line?.trim()),
+    );
+  }
+  return [job.employer, job.location ?? ""];
+}
+
+/**
+ * Resolve the render arguments from a job's editable cover letter details,
+ * applying the historical defaults when a field is left blank.
+ */
+function buildCoverLetterRenderArgs(args: {
+  job: Job;
+  profile: ResumeProfile;
+  details: CoverLetterDetails;
+  renderer: CoverLetterRenderer;
+  theme: CoverLetterTheme;
+  outputPath: string;
+}): RenderCoverLetterPdfArgs {
+  const { job, profile, details, renderer, theme, outputPath } = args;
+  const personName = profile.basics?.name?.trim() || "Applicant";
+  const salutation =
+    details.salutation?.trim() ||
+    (details.contactPerson?.trim()
+      ? `Dear ${details.contactPerson.trim()},`
+      : "Dear Hiring Manager,");
+  const closing = details.closing?.trim() || "Sincerely,";
+
+  return {
+    renderer,
+    theme,
+    name: personName,
+    contactLine: buildContactLine(profile),
+    date: formatTodayDate(),
+    recipientLines: buildRecipientLines(details, job),
+    salutation,
+    paragraphs: splitBodyParagraphs(details.body ?? ""),
+    closing,
+    outputPath,
+    jobId: job.id,
+  };
+}
+
+/** Render a cover letter to a throwaway temp file and return the PDF bytes. */
+async function renderCoverLetterToBuffer(
+  args: Omit<RenderCoverLetterPdfArgs, "outputPath">,
+): Promise<Buffer> {
+  const tempDir = await mkdtemp(join(tmpdir(), "job-ops-cl-preview-"));
+  const outputPath = join(tempDir, "preview.pdf");
+  try {
+    await renderCoverLetterPdf({ ...args, outputPath });
+    return await readFile(outputPath);
+  } finally {
+    await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 async function resolveCoverLetterRenderer(): Promise<CoverLetterRenderer> {
@@ -186,11 +275,13 @@ export async function generateCoverLetter(
     return { success: false, error: "Cover letter body was empty" };
   }
 
-  const date = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  // Preserve any personalization (recipient, salutation, closing) the user
+  // already set; only the body is replaced by the fresh LLM output.
+  const details: CoverLetterDetails = {
+    ...(job.coverLetterDetails ?? {}),
+    body: paragraphs.join("\n\n"),
+  };
+
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });
 
@@ -200,19 +291,16 @@ export async function generateCoverLetter(
   ]);
 
   try {
-    await renderCoverLetterPdf({
-      renderer,
-      theme,
-      name: personName,
-      contactLine: buildContactLine(profile),
-      date,
-      recipientLines: [job.employer, job.location ?? ""],
-      salutation: "Dear Hiring Manager,",
-      paragraphs,
-      closing: "Sincerely,",
-      outputPath,
-      jobId,
-    });
+    await renderCoverLetterPdf(
+      buildCoverLetterRenderArgs({
+        job,
+        profile,
+        details,
+        renderer,
+        theme,
+        outputPath,
+      }),
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     return {
@@ -225,8 +313,144 @@ export async function generateCoverLetter(
     id: jobId,
     coverLetterPath: outputPath,
     source: "generated",
+    details,
   });
 
   logger.info("Cover letter generated", { jobId, outputPath });
   return { success: true, text: paragraphs.join("\n\n"), path: outputPath };
+}
+
+/**
+ * Re-render the stored cover letter PDF from the job's edited details, without
+ * calling the LLM. Used after the user personalizes the letter.
+ */
+export async function rerenderCoverLetter(
+  jobId: string,
+): Promise<CoverLetterResult> {
+  const job = await jobsRepo.getJobById(jobId);
+  if (!job) return { success: false, error: "Job not found" };
+  if (job.coverLetterSource === "uploaded") {
+    return {
+      success: false,
+      error: "Uploaded cover letter can't be re-rendered. Delete it first.",
+    };
+  }
+  const details = job.coverLetterDetails;
+  if (!details?.body?.trim()) {
+    return {
+      success: false,
+      error: "Generate a cover letter before updating the PDF.",
+    };
+  }
+
+  const [profile, renderer, theme] = await Promise.all([
+    getProfile(),
+    resolveCoverLetterRenderer(),
+    resolveCoverLetterTheme(),
+  ]);
+
+  const outputPath = getTenantCoverLetterPdfPath(jobId);
+  await mkdir(dirname(outputPath), { recursive: true });
+
+  try {
+    await renderCoverLetterPdf(
+      buildCoverLetterRenderArgs({
+        job,
+        profile,
+        details,
+        renderer,
+        theme,
+        outputPath,
+      }),
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return {
+      success: false,
+      error: `Failed to render cover letter PDF: ${message}`,
+    };
+  }
+
+  await jobsRepo.setJobCoverLetter({
+    id: jobId,
+    coverLetterPath: outputPath,
+    source: "generated",
+    details,
+  });
+  logger.info("Cover letter re-rendered", { jobId, outputPath });
+  return { success: true, text: details.body, path: outputPath };
+}
+
+/**
+ * Render a transient preview PDF (not persisted) from the job's details merged
+ * with any unsaved overrides the editor is currently showing.
+ */
+export async function renderCoverLetterPreview(
+  jobId: string,
+  overrideDetails: CoverLetterDetails,
+): Promise<Buffer> {
+  const job = await jobsRepo.getJobById(jobId);
+  if (!job) throw new Error("Job not found");
+
+  const [profile, renderer, theme] = await Promise.all([
+    getProfile(),
+    resolveCoverLetterRenderer(),
+    resolveCoverLetterTheme(),
+  ]);
+
+  const details: CoverLetterDetails = {
+    ...(job.coverLetterDetails ?? {}),
+    ...overrideDetails,
+  };
+
+  const args = buildCoverLetterRenderArgs({
+    job,
+    profile,
+    details,
+    renderer,
+    theme,
+    outputPath: "",
+  });
+  const { outputPath: _drop, ...rest } = args;
+  return renderCoverLetterToBuffer(rest);
+}
+
+const SAMPLE_PREVIEW_DETAILS: CoverLetterDetails = {
+  contactPerson: "Jane Doe",
+  companyName: "Acme Corporation",
+  addressLines: ["123 Example Street", "10115 Berlin"],
+  salutation: "Dear Jane Doe,",
+  closing: "Kind regards,",
+  body: [
+    "This is a sample cover letter used to preview how the selected renderer and template look.",
+    "The second paragraph shows paragraph spacing and justification so you can judge the overall layout before applying a template.",
+    "Replace this with a generated, personalized cover letter from a job's Tailoring tab.",
+  ].join("\n\n"),
+};
+
+/** Render a fixed sample cover letter with the given (or configured) renderer/theme. */
+export async function renderCoverLetterSamplePreview(override?: {
+  renderer?: CoverLetterRenderer;
+  theme?: CoverLetterTheme;
+}): Promise<Buffer> {
+  const [renderer, theme] = await Promise.all([
+    override?.renderer ?? resolveCoverLetterRenderer(),
+    override?.theme ?? resolveCoverLetterTheme(),
+  ]);
+
+  return renderCoverLetterToBuffer({
+    renderer,
+    theme,
+    name: "Alex Applicant",
+    contactLine: "alex@example.com  |  +49 30 0000000  |  example.com",
+    date: formatTodayDate(),
+    recipientLines: buildRecipientLines(SAMPLE_PREVIEW_DETAILS, {
+      employer: "Acme Corporation",
+      location: "Berlin",
+    }),
+    salutation: SAMPLE_PREVIEW_DETAILS.salutation ?? "Dear Hiring Manager,",
+    paragraphs: splitBodyParagraphs(SAMPLE_PREVIEW_DETAILS.body ?? ""),
+    closing: SAMPLE_PREVIEW_DETAILS.closing ?? "Sincerely,",
+    jobId: "sample-preview",
+  });
 }
