@@ -15,6 +15,7 @@ import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Tip } from "@/client/components/Tip";
+import { TooltipWhenDisabled } from "@/client/components/TooltipWhenDisabled";
 import { formatUserFacingError } from "@/client/lib/error-format";
 import { showErrorToast } from "@/client/lib/error-toast";
 import { Button } from "@/components/ui/button";
@@ -463,6 +464,12 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
 
   const disableInputs = Boolean(generateTarget) || isGeneratingPdf;
   const isDraftReady = textHasValue(summary) && textHasValue(headline);
+  // A custom-uploaded resume must not be overwritten by a generated PDF (the
+  // server refuses it), so block the action with a clear reason instead.
+  const generateResumeReason =
+    props.job.pdfSource === "uploaded"
+      ? "You uploaded a custom resume. Delete it in Documents to generate one from your tailored content."
+      : null;
 
   const tailoringSectionsProps = useMemo<TailoringSectionsProps>(
     () => ({
@@ -610,22 +617,27 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             ) : (
               <RefreshCcw className="h-4 w-4" />
             )}
-            Tailor Sections
+            Tailor sections
           </Button>
-          <Button
-            onClick={handleGeneratePdf}
-            disabled={
-              Boolean(generateTarget) || isGeneratingPdf || !isDraftReady
-            }
-            size="sm"
-          >
-            {isGeneratingPdf ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileText className="h-4 w-4" />
-            )}
-            Generate Resume
-          </Button>
+          <TooltipWhenDisabled reason={generateResumeReason}>
+            <Button
+              onClick={handleGeneratePdf}
+              disabled={
+                Boolean(generateTarget) ||
+                isGeneratingPdf ||
+                !isDraftReady ||
+                Boolean(generateResumeReason)
+              }
+              size="sm"
+            >
+              {isGeneratingPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="h-4 w-4" />
+              )}
+              Generate resume
+            </Button>
+          </TooltipWhenDisabled>
         </div>
       </div>
 
