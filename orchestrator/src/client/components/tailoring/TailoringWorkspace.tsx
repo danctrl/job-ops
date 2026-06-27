@@ -622,6 +622,10 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
           <TooltipWhenDisabled reason={generateResumeReason}>
             <Button
               onClick={handleGeneratePdf}
+              // A custom upload permanently blocks generation, so drop the solid
+              // primary (which renders as a muddy disabled orange) for a neutral
+              // outline that reads as intentionally unavailable.
+              variant={generateResumeReason ? "outline" : "default"}
               disabled={
                 Boolean(generateTarget) ||
                 isGeneratingPdf ||
