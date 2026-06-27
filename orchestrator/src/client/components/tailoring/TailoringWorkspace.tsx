@@ -619,9 +619,10 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             )}
             Tailor sections
           </Button>
-          <TooltipWhenDisabled reason={generateResumeReason}>
+          <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
             <Button
               onClick={handleGeneratePdf}
+              className="w-full"
               // A custom upload permanently blocks generation, so drop the solid
               // primary (which renders as a muddy disabled orange) for a neutral
               // outline that reads as intentionally unavailable.
