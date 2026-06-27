@@ -230,7 +230,15 @@ jobsDocumentsRouter.post(
   "/:id/generate-cover-letter",
   async (req: Request, res: Response) => {
     try {
-      await requireJob(req.params.id);
+      const job = await requireJob(req.params.id);
+      if (job.coverLetterSource === "uploaded") {
+        throw new AppError({
+          status: 409,
+          code: "CONFLICT",
+          message:
+            "Uploaded cover letter can't be overwritten. Delete it first to regenerate.",
+        });
+      }
       const result = await generateCoverLetter(req.params.id);
       if (!result.success) {
         throw new AppError({

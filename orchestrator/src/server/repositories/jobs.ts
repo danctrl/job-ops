@@ -904,14 +904,14 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     coverLetterPath: row.coverLetterPath ?? null,
     coverLetterGeneratedAt: row.coverLetterGeneratedAt ?? null,
     coverLetterSource: row.coverLetterSource ?? null,
+    // Generated cover letters do not auto-regenerate and no content fingerprint
+    // is tracked, so they stay "current" until the user regenerates. Keying
+    // staleness off updatedAt flagged unrelated job edits as stale.
     coverLetterFreshness: !row.coverLetterPath
       ? "missing"
       : row.coverLetterSource === "uploaded"
         ? "uploaded"
-        : row.coverLetterGeneratedAt &&
-            row.coverLetterGeneratedAt < row.updatedAt
-          ? "stale"
-          : "current",
+        : "current",
     tracerLinksEnabled: row.tracerLinksEnabled ?? false,
     sponsorMatchScore: row.sponsorMatchScore ?? null,
     sponsorMatchNames: row.sponsorMatchNames ?? null,

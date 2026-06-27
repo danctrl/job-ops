@@ -162,7 +162,7 @@ describe("generateCoverLetter", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toBe(
-      "Cover letter generation was superseded by newer job changes.",
+      "Uploaded cover letter can't be overwritten. Delete it first to regenerate.",
     );
     expect(callJsonMock).not.toHaveBeenCalled();
     expect(rendererMocks.renderCoverLetterPdf).not.toHaveBeenCalled();

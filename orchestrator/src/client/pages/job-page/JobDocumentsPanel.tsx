@@ -36,7 +36,6 @@ import {
   createJobCoverLetterObjectUrl,
   createJobDocumentObjectUrl,
   createJobPdfObjectUrl,
-  downloadJobCoverLetter,
   downloadJobDocument,
   openJobCoverLetter,
   openJobDocument,
@@ -69,6 +68,7 @@ type JobDocumentsPanelProps = {
   onUploadPdf: () => void;
   onViewPdf: () => void;
   onDownloadPdf: () => void;
+  onDownloadCoverLetter: () => void;
   onRegeneratePdf: () => void | Promise<void>;
 };
 
@@ -118,12 +118,13 @@ const FRESHNESS_PILL: Record<
   },
 };
 
-const FreshnessPill: React.FC<{ freshness: Job["pdfFreshness"] }> = ({
-  freshness,
-}) => {
+const FreshnessPill: React.FC<{
+  freshness: Job["pdfFreshness"];
+  tooltip?: string;
+}> = ({ freshness, tooltip }) => {
   const pill = FRESHNESS_PILL[freshness];
   return (
-    <Tip content={pill.tooltip} asChild>
+    <Tip content={tooltip ?? pill.tooltip} asChild>
       <Badge
         variant="outline"
         className={cn("border-0 text-[10px]", pill.className)}
@@ -299,6 +300,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   onUploadPdf,
   onViewPdf,
   onDownloadPdf,
+  onDownloadCoverLetter,
   onRegeneratePdf,
 }) => {
   const queryClient = useQueryClient();
@@ -632,7 +634,14 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
                         Cover Letter
-                        <FreshnessPill freshness={job.coverLetterFreshness} />
+                        <FreshnessPill
+                          freshness={job.coverLetterFreshness}
+                          tooltip={
+                            job.coverLetterFreshness === "stale"
+                              ? "This cover letter predates your latest changes. Use Regenerate to refresh it."
+                              : undefined
+                          }
+                        />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground/65">
                         AI-generated or uploaded cover letter for this job.
@@ -655,17 +664,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() =>
-                        void downloadJobCoverLetter(
-                          job.id,
-                          `Cover_Letter_${job.employer}.pdf`,
-                        ).catch((error) =>
-                          showErrorToast(
-                            error,
-                            "Could not download cover letter",
-                          ),
-                        )
-                      }
+                      onClick={onDownloadCoverLetter}
                     >
                       <Download className="mr-1.5 h-3.5 w-3.5" />
                       Download
@@ -713,15 +712,6 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </div>
                 <AccordionContent className="p-0">
                   <div className="space-y-3 bg-background/20 p-4">
-                    {job.coverLetterFreshness === "stale" ? (
-                      <div className="flex items-start gap-2 rounded-md border border-amber-200/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-100">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>
-                          This cover letter predates your latest changes to the
-                          job. Regenerate to refresh it.
-                        </span>
-                      </div>
-                    ) : null}
                     <CoverLetterPdfPreview jobId={job.id} />
                   </div>
                 </AccordionContent>

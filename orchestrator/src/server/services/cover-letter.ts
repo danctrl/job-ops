@@ -90,7 +90,8 @@ export async function generateCoverLetter(
   if (job.coverLetterSource === "uploaded") {
     return {
       success: false,
-      error: "Cover letter generation was superseded by newer job changes.",
+      error:
+        "Uploaded cover letter can't be overwritten. Delete it first to regenerate.",
     };
   }
 

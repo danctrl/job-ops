@@ -802,6 +802,21 @@ export const JobPage: React.FC = () => {
                     });
                   }}
                   onDownloadPdf={() => void handleDownloadPdf()}
+                  onDownloadCoverLetter={() =>
+                    void downloadJobCoverLetter(
+                      job.id,
+                      buildPdfFilenames({
+                        personName,
+                        employer: job.employer,
+                        language: filenameLanguage,
+                      }).coverLetter,
+                    ).catch((error) =>
+                      showErrorToast(
+                        error,
+                        "Could not download cover letter PDF",
+                      ),
+                    )
+                  }
                   onRegeneratePdf={handleRegeneratePdf}
                 />
 
