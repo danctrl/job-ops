@@ -199,6 +199,11 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   // field flips freshness to "stale" via autosave, re-enabling it.
   const coverLetterUpToDate = job.coverLetterFreshness === "current";
   const pdfLabel = job.coverLetterPath ? "Update PDF" : "Create PDF";
+  // A custom-uploaded cover letter can't be overwritten, so the editor is shown
+  // read-only (greyed) rather than hidden, mirroring the resume behavior.
+  const uploadedReason = isUploaded
+    ? "You uploaded a custom cover letter. Delete it in Documents to edit or generate one from your content."
+    : null;
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>
@@ -211,19 +216,14 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
         </SectionTriggerLabel>
       </AccordionTrigger>
       <AccordionContent className="px-3 pb-3 pt-3">
-        {isUploaded ? (
-          <p className="text-sm text-muted-foreground">
-            This cover letter was uploaded. Delete it in Documents to edit or
-            generate one from your content.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <TooltipWhenDisabled reason={uploadedReason}>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => void handleRegenerate()}
-                disabled={isRegenerating}
+                disabled={isRegenerating || isUploaded}
               >
                 {isRegenerating ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -232,101 +232,113 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 )}
                 Generate
               </Button>
-              <TooltipWhenDisabled
-                reason={
-                  coverLetterUpToDate && !isRerendering
-                    ? "PDF is already up-to-date."
-                    : null
-                }
-              >
-                <Button
-                  size="sm"
-                  onClick={() => void handleUpdatePdf()}
-                  disabled={isRerendering || !hasContent || coverLetterUpToDate}
-                >
-                  {isRerendering ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <FileText className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  {pdfLabel}
-                </Button>
-              </TooltipWhenDisabled>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Contact person">
-                <input
-                  className={inputClass}
-                  value={contactPerson}
-                  onChange={(e) => setContactPerson(e.target.value)}
-                  placeholder="Hiring manager name"
-                />
-              </Field>
-              <Field label="Company">
-                <input
-                  className={inputClass}
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder={job.employer}
-                />
-              </Field>
-            </div>
-            <Field
-              label="Address"
-              action={
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => void handleGenerateAddress()}
-                  disabled={isGeneratingAddress}
-                >
-                  {isGeneratingAddress ? (
-                    <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="mr-1 h-3 w-3" />
-                  )}
-                  Generate
-                </Button>
+            </TooltipWhenDisabled>
+            <TooltipWhenDisabled
+              reason={
+                uploadedReason ??
+                (coverLetterUpToDate && !isRerendering
+                  ? "PDF is already up-to-date."
+                  : null)
               }
             >
-              <textarea
-                className={`${inputClass} min-h-[80px]`}
-                value={addressText}
-                onChange={(e) => setAddressText(e.target.value)}
-                placeholder={"Street\nPostcode City\nCountry"}
+              <Button
+                size="sm"
+                onClick={() => void handleUpdatePdf()}
+                disabled={
+                  isRerendering ||
+                  !hasContent ||
+                  coverLetterUpToDate ||
+                  isUploaded
+                }
+              >
+                {isRerendering ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FileText className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                {pdfLabel}
+              </Button>
+            </TooltipWhenDisabled>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Contact person">
+              <input
+                className={inputClass}
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+                disabled={isUploaded}
+                placeholder="Hiring manager name"
               />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Salutation">
-                <input
-                  className={inputClass}
-                  value={salutation}
-                  onChange={(e) => setSalutation(e.target.value)}
-                  placeholder="Dear Hiring Manager,"
-                />
-              </Field>
-              <Field label="Closing">
-                <input
-                  className={inputClass}
-                  value={closing}
-                  onChange={(e) => setClosing(e.target.value)}
-                  placeholder="Sincerely,"
-                />
-              </Field>
-            </div>
-            <Field label="Body">
-              <textarea
-                className={`${inputClass} min-h-[260px] font-mono text-xs leading-5`}
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Generate a cover letter, then personalize the text here. Separate paragraphs with a blank line."
+            <Field label="Company">
+              <input
+                className={inputClass}
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                disabled={isUploaded}
+                placeholder={job.employer}
               />
             </Field>
           </div>
-        )}
+          <Field
+            label="Address"
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-6 px-2 text-xs"
+                onClick={() => void handleGenerateAddress()}
+                disabled={isGeneratingAddress || isUploaded}
+              >
+                {isGeneratingAddress ? (
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-1 h-3 w-3" />
+                )}
+                Generate
+              </Button>
+            }
+          >
+            <textarea
+              className={`${inputClass} min-h-[80px]`}
+              value={addressText}
+              onChange={(e) => setAddressText(e.target.value)}
+              disabled={isUploaded}
+              placeholder={"Street\nPostcode City\nCountry"}
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Salutation">
+              <input
+                className={inputClass}
+                value={salutation}
+                onChange={(e) => setSalutation(e.target.value)}
+                disabled={isUploaded}
+                placeholder="Dear Hiring Manager,"
+              />
+            </Field>
+            <Field label="Closing">
+              <input
+                className={inputClass}
+                value={closing}
+                onChange={(e) => setClosing(e.target.value)}
+                disabled={isUploaded}
+                placeholder="Sincerely,"
+              />
+            </Field>
+          </div>
+          <Field label="Body">
+            <textarea
+              className={`${inputClass} min-h-[260px] font-mono text-xs leading-5`}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              disabled={isUploaded}
+              placeholder="Generate a cover letter, then personalize the text here. Separate paragraphs with a blank line."
+            />
+          </Field>
+        </div>
       </AccordionContent>
     </AccordionItem>
   );
