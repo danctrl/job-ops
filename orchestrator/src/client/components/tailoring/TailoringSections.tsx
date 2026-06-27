@@ -1,5 +1,6 @@
 import { TokenizedInput } from "@client/pages/orchestrator/TokenizedInput";
 import type {
+  Job,
   ResumeProjectCatalogItem,
   ResumeProjectsSettings,
 } from "@shared/types.js";
@@ -28,6 +29,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { ProjectSelector } from "../discovered-panel/ProjectSelector";
 import type { EditableSkillGroup } from "../tailoring-utils";
+import { CoverLetterEditor } from "./CoverLetterEditor";
 
 interface TailoringSectionsProps {
   catalog: ResumeProjectCatalogItem[];
@@ -75,6 +77,8 @@ interface TailoringSectionsProps {
   onRemoveSkillGroup: (id: string) => void;
   onToggleProject: (id: string) => void;
   onTracerLinksEnabledChange: (value: boolean) => void;
+  job: Job;
+  onCoverLetterUpdate?: (job: Job) => void | Promise<void>;
 }
 
 type SectionState =
@@ -101,9 +105,9 @@ type NoSelectedProjectsInfoCopy = {
   description: string;
 };
 
-const sectionClass =
+export const sectionClass =
   "overflow-hidden rounded-md border border-border/55 bg-background/25 px-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]";
-const triggerClass =
+export const triggerClass =
   "min-h-11 px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted/20 hover:no-underline data-[state=open]:border-b data-[state=open]:border-border/45";
 const inputClass =
   "w-full rounded-md border border-border/60 bg-background/65 px-3 py-2 text-sm leading-6 ring-offset-background placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
@@ -255,7 +259,7 @@ export function getNoSelectedProjectsInfo(args: {
   };
 }
 
-const SectionTriggerLabel: React.FC<{
+export const SectionTriggerLabel: React.FC<{
   title: string;
   state: SectionState;
   badgeLabel?: string;
@@ -360,6 +364,8 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
   onRemoveSkillGroup,
   onToggleProject,
   onTracerLinksEnabledChange,
+  job,
+  onCoverLetterUpdate,
 }) => {
   const [keywordDrafts, setKeywordDrafts] = useState<Record<string, string>>(
     {},
@@ -795,6 +801,8 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
           />
         </AccordionContent>
       </AccordionItem>
+
+      <CoverLetterEditor job={job} onUpdate={onCoverLetterUpdate} />
     </Accordion>
   );
 };

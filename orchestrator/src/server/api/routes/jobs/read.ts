@@ -3,6 +3,10 @@ import { fail, ok } from "@infra/http";
 import { logger } from "@infra/logger";
 import * as jobsRepo from "@server/repositories/jobs";
 import { attachAppliedDuplicateMatches } from "@server/services/applied-duplicate-matching";
+import {
+  applyCoverLettersFreshness,
+  resolveCoverLetterFingerprintContext,
+} from "@server/services/cover-letter-fingerprint";
 import { getPdfPath, pdfExists } from "@server/services/pdf";
 import {
   applyJobsPdfFreshness,
@@ -72,9 +76,12 @@ jobsReadRouter.get("/", async (req: Request, res: Response) => {
             await jobsRepo.getJobListItems(statuses),
             pdfFingerprintContext,
           ).map(toJobListItem)
-        : applyJobsPdfFreshness(
-            await jobsRepo.getAllJobs(statuses),
-            pdfFingerprintContext,
+        : applyCoverLettersFreshness(
+            applyJobsPdfFreshness(
+              await jobsRepo.getAllJobs(statuses),
+              pdfFingerprintContext,
+            ),
+            await resolveCoverLetterFingerprintContext(),
           );
     primaryQueryMs = performance.now() - primaryQueryStart;
     const candidateCount = 0;

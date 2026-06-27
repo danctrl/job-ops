@@ -1,13 +1,21 @@
 import * as api from "@client/api";
 import { showErrorToast } from "@client/lib/error-toast";
-import { createJobCoverLetterPreviewObjectUrl } from "@client/lib/private-pdf";
-import { useObjectUrl } from "@client/lib/useObjectUrl";
 import type { CoverLetterDetails, Job } from "@shared/types.js";
-import { Check, Loader2, RefreshCcw, Sparkles } from "lucide-react";
+import { Check, FileText, Loader2, Sparkles } from "lucide-react";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import {
+  SectionTriggerLabel,
+  sectionClass,
+  triggerClass,
+} from "./TailoringSections";
 
 type CoverLetterEditorProps = {
   job: Job;
@@ -17,7 +25,6 @@ type CoverLetterEditorProps = {
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const AUTOSAVE_DELAY_MS = 800;
-const PREVIEW_DEBOUNCE_MS = 600;
 
 const inputClass =
   "w-full rounded-md border border-border/60 bg-background/60 px-3 py-2 text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring disabled:opacity-60";
@@ -120,32 +127,27 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     };
   }, [detailsKey, details, job.id, onUpdate]);
 
-  // Debounced preview key so the iframe only refreshes when typing pauses.
-  const [previewKey, setPreviewKey] = useState(detailsKey);
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setPreviewKey(detailsKey),
-      PREVIEW_DEBOUNCE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [detailsKey]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: preview refreshes on the debounced previewKey, not on every body/details keystroke.
-  const loadPreview = useCallback(
-    () =>
-      job.coverLetterPath || body.trim()
-        ? createJobCoverLetterPreviewObjectUrl(job.id, details)
-        : null,
-    [job.id, job.coverLetterPath, previewKey],
-  );
-  const { objectUrl, error: previewError } = useObjectUrl(loadPreview);
+  // Replace local editor state from a server job (e.g. after AI writes a new
+  // body). The reseed effect above only fires on job-id changes, so staying on
+  // the same job needs an explicit reseed or the new body shows only on reload.
+  const reseedFromJob = (next: Job) => {
+    const seeded = detailsFromJob(next);
+    setBody(seeded.body);
+    setContactPerson(seeded.contactPerson);
+    setCompanyName(seeded.companyName);
+    setAddressText(seeded.addressLines.join("\n"));
+    setSalutation(seeded.salutation);
+    setClosing(seeded.closing);
+    savedKeyRef.current = JSON.stringify(seeded);
+    setSaveState("saved");
+  };
 
   const handleUpdatePdf = async () => {
     try {
       setIsRerendering(true);
       const updated = await api.rerenderCoverLetter(job.id);
       await onUpdate?.(updated);
-      toast.success("Cover letter PDF updated");
+      toast.success("Cover letter generated");
     } catch (error) {
       showErrorToast(error, "Failed to update cover letter PDF");
     } finally {
@@ -157,8 +159,9 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     try {
       setIsRegenerating(true);
       const updated = await api.generateCoverLetter(job.id);
+      reseedFromJob(updated);
       await onUpdate?.(updated);
-      toast.success("Cover letter regenerated");
+      toast.success("Cover letter written");
     } catch (error) {
       showErrorToast(error, "Failed to regenerate cover letter");
     } finally {
@@ -170,49 +173,51 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   const hasContent = Boolean(job.coverLetterPath) || body.trim().length > 0;
 
   return (
-    <section className="rounded-xl border border-border/50 bg-card/75">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 px-4 py-3">
-        <div className="flex items-center gap-2 text-base font-semibold">
-          Cover letter
+    <AccordionItem value="cover-letter" className={sectionClass}>
+      <AccordionTrigger className={triggerClass} aria-label="Cover letter">
+        <SectionTriggerLabel
+          title="Cover letter"
+          state={hasContent ? "ready" : "optional"}
+        >
           <SaveIndicator state={saveState} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void handleUpdatePdf()}
-            disabled={isUploaded || isRerendering || !hasContent}
-          >
-            {isRerendering ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            Update PDF
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => void handleRegenerate()}
-            disabled={isUploaded || isRegenerating}
-          >
-            {isRegenerating ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            Regenerate
-          </Button>
-        </div>
-      </div>
-
-      {isUploaded ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">
-          This cover letter was uploaded. Delete it in Documents to edit or
-          generate one from your content.
-        </p>
-      ) : (
-        <div className="grid gap-4 p-4 lg:grid-cols-2">
+        </SectionTriggerLabel>
+      </AccordionTrigger>
+      <AccordionContent className="px-3 pb-3 pt-3">
+        {isUploaded ? (
+          <p className="text-sm text-muted-foreground">
+            This cover letter was uploaded. Delete it in Documents to edit or
+            generate one from your content.
+          </p>
+        ) : (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleRegenerate()}
+                disabled={isRegenerating}
+              >
+                {isRegenerating ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                Write letter
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => void handleUpdatePdf()}
+                disabled={isRerendering || !hasContent}
+              >
+                {isRerendering ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FileText className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                Generate cover letter
+              </Button>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <Field label="Contact person">
                 <input
@@ -266,32 +271,9 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
               />
             </Field>
           </div>
-
-          <div className="min-h-[420px]">
-            {previewError ? (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                {previewError}
-              </div>
-            ) : objectUrl ? (
-              <iframe
-                title="Cover letter preview"
-                src={objectUrl}
-                className="h-[560px] w-full rounded-md border border-border/50 bg-background"
-              />
-            ) : hasContent ? (
-              <div className="flex h-[560px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Rendering preview
-              </div>
-            ) : (
-              <div className="flex h-[560px] items-center justify-center rounded-md border border-dashed border-border/60 bg-background/25 p-6 text-center text-sm text-muted-foreground">
-                Generate a cover letter to preview and personalize it.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </section>
+        )}
+      </AccordionContent>
+    </AccordionItem>
   );
 };
 

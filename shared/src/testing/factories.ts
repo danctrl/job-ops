@@ -48,6 +48,7 @@ export const createJob = (overrides: Partial<Job> = {}): Job => ({
   coverLetterGeneratedAt: null,
   coverLetterSource: null,
   coverLetterFreshness: "missing",
+  coverLetterFingerprint: null,
   coverLetterDetails: null,
   tracerLinksEnabled: false,
   sponsorMatchScore: null,

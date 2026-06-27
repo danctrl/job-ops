@@ -3,13 +3,7 @@ import { useProfile } from "@client/hooks/useProfile";
 import { useSettings } from "@client/hooks/useSettings";
 import { useTracerReadiness } from "@client/hooks/useTracerReadiness";
 import type { Job } from "@shared/types.js";
-import {
-  Check,
-  CircleAlert,
-  FileText,
-  Loader2,
-  RefreshCcw,
-} from "lucide-react";
+import { Check, CircleAlert, FileText, Loader2, Sparkles } from "lucide-react";
 import type React from "react";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +22,6 @@ import {
   serializeTailoredSkills,
   toEditableSkillGroups,
 } from "../tailoring-utils";
-import { CoverLetterEditor } from "./CoverLetterEditor";
 import { TailoringSections } from "./TailoringSections";
 import {
   getTailoringSavePayloadKey,
@@ -525,6 +518,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       onRemoveSkillGroup: handleRemoveSkillGroup,
       onToggleProject: handleToggleProject,
       onTracerLinksEnabledChange: setTracerLinksEnabled,
+      job: props.job,
+      onCoverLetterUpdate: props.onUpdate,
     }),
     [
       catalog,
@@ -565,6 +560,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       handleRemoveSkillGroup,
       handleToggleProject,
       setTracerLinksEnabled,
+      props.job,
+      props.onUpdate,
     ],
   );
 
@@ -616,9 +613,9 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
             {generateTarget === "all" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCcw className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" />
             )}
-            Tailor sections
+            Write sections
           </Button>
           <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
             <Button
@@ -648,8 +645,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       </div>
 
       <TailoringSections {...tailoringSectionsProps} />
-
-      <CoverLetterEditor job={props.job} onUpdate={props.onUpdate} />
     </div>
   );
 };

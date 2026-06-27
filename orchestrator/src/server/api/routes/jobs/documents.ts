@@ -11,7 +11,6 @@ import * as jobDocumentsRepo from "@server/repositories/job-documents";
 import * as jobsRepo from "@server/repositories/jobs";
 import {
   generateCoverLetter,
-  renderCoverLetterPreview,
   rerenderCoverLetter,
 } from "@server/services/cover-letter";
 import {
@@ -29,7 +28,6 @@ import { getSafeInlineJobDocumentMediaType } from "@shared/job-document-classifi
 import { type Request, type Response, Router } from "express";
 import {
   appErrorFromPipelineFailure,
-  coverLetterDetailsSchema,
   hydrateJobPdfFreshness,
   queueTailoringAutoPdfRegenerationIfNeeded,
   requireJob,
@@ -309,35 +307,6 @@ jobsDocumentsRouter.post(
         "Cover letter re-render failed",
         {
           route: "POST /api/jobs/:id/cover-letter/render",
-          jobId: req.params.id,
-          status: err.status,
-          code: err.code,
-        },
-      );
-      fail(res, err);
-    }
-  },
-);
-
-jobsDocumentsRouter.post(
-  "/:id/cover-letter/preview",
-  async (req: Request, res: Response) => {
-    try {
-      const details = coverLetterDetailsSchema.parse(req.body ?? {});
-      await requireJob(req.params.id);
-      const pdf = await renderCoverLetterPreview(req.params.id, details);
-      res.setHeader("Cache-Control", "no-store");
-      res.setHeader("X-Content-Type-Options", "nosniff");
-      res.type("application/pdf");
-      res.send(pdf);
-    } catch (error) {
-      const err = toJobsRouteError(error, {
-        invalidRequestFallbackMessage: "Invalid cover letter preview request",
-      });
-      logger[err.status >= 500 ? "error" : "warn"](
-        "Cover letter preview failed",
-        {
-          route: "POST /api/jobs/:id/cover-letter/preview",
           jobId: req.params.id,
           status: err.status,
           code: err.code,

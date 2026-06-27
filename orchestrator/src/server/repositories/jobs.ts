@@ -749,6 +749,7 @@ export async function setJobCoverLetter(input: {
   coverLetterPath: string;
   source: JobPdfSource;
   details?: CoverLetterDetails | null;
+  fingerprint?: string | null;
 }): Promise<Job | null> {
   const now = new Date().toISOString();
   await db
@@ -760,6 +761,9 @@ export async function setJobCoverLetter(input: {
       updatedAt: now,
       ...(input.details !== undefined
         ? { coverLetterDetails: serializeCoverLetterDetails(input.details) }
+        : {}),
+      ...(input.fingerprint !== undefined
+        ? { coverLetterFingerprint: input.fingerprint }
         : {}),
     })
     .where(and(jobsScopeFilter(), eq(jobs.id, input.id)));
@@ -937,14 +941,16 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     coverLetterGeneratedAt: row.coverLetterGeneratedAt ?? null,
     coverLetterSource: row.coverLetterSource ?? null,
     coverLetterDetails: parseCoverLetterDetails(row.coverLetterDetails),
-    // Generated cover letters do not auto-regenerate and no content fingerprint
-    // is tracked, so they stay "current" until the user regenerates. Keying
-    // staleness off updatedAt flagged unrelated job edits as stale.
+    coverLetterFingerprint: row.coverLetterFingerprint ?? null,
+    // Placeholder freshness: the authoritative "current" vs "stale" decision needs
+    // the render context (renderer/theme/profile), resolved at the API layer via
+    // applyCoverLetterFreshness. Default generated letters to "stale" so any
+    // un-refined read is conservative rather than falsely "current".
     coverLetterFreshness: !row.coverLetterPath
       ? "missing"
       : row.coverLetterSource === "uploaded"
         ? "uploaded"
-        : "current",
+        : "stale",
     tracerLinksEnabled: row.tracerLinksEnabled ?? false,
     sponsorMatchScore: row.sponsorMatchScore ?? null,
     sponsorMatchNames: row.sponsorMatchNames ?? null,

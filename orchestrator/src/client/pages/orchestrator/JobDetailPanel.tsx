@@ -1099,33 +1099,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                       : "Ready"
                   }
                   optional
-                  action={
-                    hasCoverLetter ? undefined : (
-                      <TooltipWhenDisabled
-                        reason={
-                          hasResumePdf
-                            ? null
-                            : "Tailor this job and generate the resume first."
-                        }
-                        className="w-auto"
-                      >
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2 text-xs"
-                          onClick={() => void handleRegenerateCoverLetter()}
-                          disabled={isGeneratingCoverLetter || !hasResumePdf}
-                        >
-                          {isGeneratingCoverLetter ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : (
-                            <Sparkles className="size-3.5" />
-                          )}
-                          Generate
-                        </Button>
-                      </TooltipWhenDisabled>
-                    )
-                  }
                 />
                 <KitStatus
                   icon={<Paperclip className="h-4 w-4" />}

@@ -229,6 +229,7 @@ export interface Job {
   coverLetterGeneratedAt: string | null; // Timestamp of the latest cover letter
   coverLetterSource: JobPdfSource | null; // Whether cover letter was generated or uploaded
   coverLetterFreshness: JobPdfFreshness; // Derived freshness state for the cover letter
+  coverLetterFingerprint: string | null; // Fingerprint of the inputs used to render the cover letter PDF
   coverLetterDetails: CoverLetterDetails | null; // Editable per-job cover letter content
   tracerLinksEnabled: boolean; // Rewrite outbound resume links to tracer links on next PDF generation
   sponsorMatchScore: number | null; // 0-100 fuzzy match score with visa sponsors

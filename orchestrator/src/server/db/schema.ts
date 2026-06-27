@@ -251,6 +251,7 @@ export const jobs = sqliteTable(
       enum: ["generated", "uploaded"],
     }),
     coverLetterDetails: text("cover_letter_details"),
+    coverLetterFingerprint: text("cover_letter_fingerprint"),
     tracerLinksEnabled: integer("tracer_links_enabled", { mode: "boolean" })
       .notNull()
       .default(false),

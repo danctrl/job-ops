@@ -44,15 +44,6 @@ export async function createJobCoverLetterObjectUrl(
   return createObjectUrlFromBlob(() => api.getJobCoverLetterBlob(jobId));
 }
 
-export async function createJobCoverLetterPreviewObjectUrl(
-  jobId: string,
-  details: import("@shared/types").CoverLetterDetails,
-): Promise<string> {
-  return createObjectUrlFromBlob(() =>
-    api.getJobCoverLetterPreviewBlob(jobId, details),
-  );
-}
-
 export async function createCoverLetterSamplePreviewObjectUrl(override?: {
   renderer?: import("@shared/types").CoverLetterRenderer;
   theme?: import("@shared/types").CoverLetterTheme;

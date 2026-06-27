@@ -14,6 +14,10 @@ import {
   shouldEnqueueTailoringAutoPdfRegeneration,
 } from "@server/services/auto-pdf-regeneration";
 import {
+  applyCoverLetterFreshness,
+  resolveCoverLetterFingerprintContext,
+} from "@server/services/cover-letter-fingerprint";
+import {
   applyJobPdfFreshness,
   type PdfFingerprintContext,
   resolvePdfFingerprintContext,
@@ -44,8 +48,14 @@ export const jobNoteSchema = z.object({
 export async function hydrateJobPdfFreshness<T extends Job>(
   job: T,
 ): Promise<T> {
-  const context = await resolvePdfFingerprintContext();
-  return applyJobPdfFreshness(job, context);
+  const [context, coverLetterContext] = await Promise.all([
+    resolvePdfFingerprintContext(),
+    resolveCoverLetterFingerprintContext(),
+  ]);
+  return applyCoverLetterFreshness(
+    applyJobPdfFreshness(job, context),
+    coverLetterContext,
+  );
 }
 
 export function hydrateJobPdfFreshnessWithContext<T extends Job>(

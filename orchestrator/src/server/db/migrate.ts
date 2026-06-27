@@ -280,6 +280,7 @@ const migrations = [
     cover_letter_generated_at TEXT,
     cover_letter_source TEXT,
     cover_letter_details TEXT,
+    cover_letter_fingerprint TEXT,
     tracer_links_enabled INTEGER NOT NULL DEFAULT 0,
     discovered_at TEXT NOT NULL DEFAULT (datetime('now')),
     processed_at TEXT,
@@ -794,6 +795,7 @@ const migrations = [
   `ALTER TABLE jobs ADD COLUMN cover_letter_generated_at TEXT`,
   `ALTER TABLE jobs ADD COLUMN cover_letter_source TEXT`,
   `ALTER TABLE jobs ADD COLUMN cover_letter_details TEXT`,
+  `ALTER TABLE jobs ADD COLUMN cover_letter_fingerprint TEXT`,
 
   // Add sponsor match columns for visa sponsor matching feature
   `ALTER TABLE jobs ADD COLUMN sponsor_match_score REAL`,
@@ -930,6 +932,7 @@ const migrations = [
     cover_letter_generated_at TEXT,
     cover_letter_source TEXT,
     cover_letter_details TEXT,
+    cover_letter_fingerprint TEXT,
     tracer_links_enabled INTEGER NOT NULL DEFAULT 0,
     sponsor_match_score REAL,
     sponsor_match_names TEXT,

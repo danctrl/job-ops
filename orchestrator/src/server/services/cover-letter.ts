@@ -16,6 +16,10 @@ import type {
   Job,
   ResumeProfile,
 } from "@shared/types";
+import {
+  buildCoverLetterFingerprintContext,
+  createCoverLetterFingerprint,
+} from "./cover-letter-fingerprint";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -314,6 +318,14 @@ export async function generateCoverLetter(
     coverLetterPath: outputPath,
     source: "generated",
     details,
+    fingerprint: createCoverLetterFingerprint(
+      {
+        coverLetterDetails: details,
+        employer: job.employer,
+        location: job.location,
+      },
+      buildCoverLetterFingerprintContext(profile, renderer, theme),
+    ),
   });
 
   logger.info("Cover letter generated", { jobId, outputPath });
@@ -376,43 +388,17 @@ export async function rerenderCoverLetter(
     coverLetterPath: outputPath,
     source: "generated",
     details,
+    fingerprint: createCoverLetterFingerprint(
+      {
+        coverLetterDetails: details,
+        employer: job.employer,
+        location: job.location,
+      },
+      buildCoverLetterFingerprintContext(profile, renderer, theme),
+    ),
   });
   logger.info("Cover letter re-rendered", { jobId, outputPath });
   return { success: true, text: details.body, path: outputPath };
-}
-
-/**
- * Render a transient preview PDF (not persisted) from the job's details merged
- * with any unsaved overrides the editor is currently showing.
- */
-export async function renderCoverLetterPreview(
-  jobId: string,
-  overrideDetails: CoverLetterDetails,
-): Promise<Buffer> {
-  const job = await jobsRepo.getJobById(jobId);
-  if (!job) throw new Error("Job not found");
-
-  const [profile, renderer, theme] = await Promise.all([
-    getProfile(),
-    resolveCoverLetterRenderer(),
-    resolveCoverLetterTheme(),
-  ]);
-
-  const details: CoverLetterDetails = {
-    ...(job.coverLetterDetails ?? {}),
-    ...overrideDetails,
-  };
-
-  const args = buildCoverLetterRenderArgs({
-    job,
-    profile,
-    details,
-    renderer,
-    theme,
-    outputPath: "",
-  });
-  const { outputPath: _drop, ...rest } = args;
-  return renderCoverLetterToBuffer(rest);
 }
 
 const SAMPLE_PREVIEW_DETAILS: CoverLetterDetails = {
@@ -433,16 +419,24 @@ export async function renderCoverLetterSamplePreview(override?: {
   renderer?: CoverLetterRenderer;
   theme?: CoverLetterTheme;
 }): Promise<Buffer> {
-  const [renderer, theme] = await Promise.all([
+  const [renderer, theme, profile] = await Promise.all([
     override?.renderer ?? resolveCoverLetterRenderer(),
     override?.theme ?? resolveCoverLetterTheme(),
+    getProfile(),
   ]);
+
+  // Use the real applicant identity so the sample reflects the actual header;
+  // the body stays generic placeholder copy to showcase the template layout.
+  const name = profile.basics?.name?.trim() || "Alex Applicant";
+  const contactLine =
+    buildContactLine(profile) ||
+    "alex@example.com  |  +49 30 0000000  |  example.com";
 
   return renderCoverLetterToBuffer({
     renderer,
     theme,
-    name: "Alex Applicant",
-    contactLine: "alex@example.com  |  +49 30 0000000  |  example.com",
+    name,
+    contactLine,
     date: formatTodayDate(),
     recipientLines: buildRecipientLines(SAMPLE_PREVIEW_DETAILS, {
       employer: "Acme Corporation",
