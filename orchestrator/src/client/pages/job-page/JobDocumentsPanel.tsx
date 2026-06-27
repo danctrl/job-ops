@@ -99,7 +99,7 @@ const FRESHNESS_PILL: Record<
     label: "Out of date",
     className: "bg-amber-500/10 text-amber-300",
     tooltip:
-      "Text saved — the PDF rebuilds automatically. Use Update PDF to do it now.",
+      "Text saved — the PDF rebuilds automatically. Use Regenerate to do it now.",
   },
   uploaded: {
     label: "Uploaded",
@@ -603,7 +603,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           ) : (
                             <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
                           )}
-                          Update PDF
+                          Regenerate
                         </Button>
                       </Tip>
                     )}
