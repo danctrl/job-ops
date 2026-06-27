@@ -283,7 +283,7 @@ const CoverLetterPdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
 
   return (
     <iframe
-      title="Cover Letter PDF"
+      title="Cover letter PDF"
       src={objectUrl}
       className="h-[560px] w-full rounded-md border border-border/50 bg-background"
     />
@@ -503,7 +503,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                   disabled={isUploadingCoverLetter}
                 >
                   <FileSignature className="mr-2 h-4 w-4" />
-                  Cover Letter
+                  Cover letter
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -633,7 +633,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                         <FileSignature className="h-3.5 w-3.5 text-violet-400/80" />
-                        Cover Letter
+                        Cover letter
                         <FreshnessPill
                           freshness={job.coverLetterFreshness}
                           tooltip={

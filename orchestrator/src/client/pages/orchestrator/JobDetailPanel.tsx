@@ -837,7 +837,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                       disabled={isUploadingPdf}
                     >
                       <FileText className="mr-2 h-4 w-4" />
-                      {selectedJob.pdfPath ? "Replace Resume" : "Upload Resume"}
+                      {selectedJob.pdfPath ? "Replace resume" : "Upload resume"}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() =>
@@ -847,8 +847,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     >
                       <FileSignature className="mr-2 h-4 w-4" />
                       {selectedJob.coverLetterPath
-                        ? "Replace Cover Letter"
-                        : "Upload Cover Letter"}
+                        ? "Replace cover letter"
+                        : "Upload cover letter"}
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
@@ -863,14 +863,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                       disabled={pdfActionDisabled}
                     >
                       <FileText className="mr-2 h-4 w-4" />
-                      Open Resume
+                      Open resume
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={handleOpenCoverLetter}
                       disabled={!hasCoverLetter}
                     >
                       <FileSignature className="mr-2 h-4 w-4" />
-                      Open Cover Letter
+                      Open cover letter
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
@@ -1053,7 +1053,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 />
                 <KitStatus
                   icon={<FileSignature className="h-4 w-4" />}
-                  label="Cover Letter"
+                  label="Cover letter"
                   ready={hasCoverLetter}
                   optional
                   action={
@@ -1086,7 +1086,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 />
                 <KitStatus
                   icon={<Paperclip className="h-4 w-4" />}
-                  label="Additional Documents"
+                  label="Additional documents"
                   ready={additionalDocumentsCount > 0}
                   readyLabel={`${additionalDocumentsCount} included`}
                   optional
