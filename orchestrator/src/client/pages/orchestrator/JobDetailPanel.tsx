@@ -1318,10 +1318,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 reason={
                   canDownloadAnyPdf ? null : "Build or upload a PDF to view it."
                 }
+                className="w-full"
               >
                 <Button
                   variant="outline"
                   size="sm"
+                  className="w-full"
                   onClick={() => openJobPage("documents")}
                   disabled={!canDownloadAnyPdf}
                 >
