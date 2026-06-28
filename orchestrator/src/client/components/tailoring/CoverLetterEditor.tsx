@@ -21,6 +21,9 @@ import {
 type CoverLetterEditorProps = {
   job: Job;
   onUpdate?: (job: Job) => void | Promise<void>;
+  // When set true (e.g. from the Final-check "Add cover letter" prompt),
+  // generate the body and build the PDF once the section is open.
+  autoGenerate?: boolean;
 };
 
 const AUTOSAVE_DELAY_MS = 800;
@@ -43,6 +46,7 @@ function detailsFromJob(job: Job): Required<CoverLetterDetails> {
 export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   job,
   onUpdate,
+  autoGenerate = false,
 }) => {
   const seed = useMemo(() => detailsFromJob(job), [job]);
 
@@ -200,6 +204,22 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
       ? "This job is already applied — the cover letter is locked."
       : null;
   const isLocked = Boolean(lockReason);
+
+  // Auto-generate + build once when requested via the Final-check prompt, but
+  // only if there's nothing yet and the editor isn't locked. Runs a single
+  // time. Handlers are read through a ref so they don't need to be deps.
+  const autoGenRanRef = useRef(false);
+  const autoRunRef = useRef<() => Promise<void>>(async () => {});
+  autoRunRef.current = async () => {
+    await handleRegenerate();
+    await handleUpdatePdf();
+  };
+  useEffect(() => {
+    if (!autoGenerate || autoGenRanRef.current) return;
+    if (isLocked || job.coverLetterPath || body.trim().length > 0) return;
+    autoGenRanRef.current = true;
+    void autoRunRef.current();
+  }, [autoGenerate, isLocked, body, job.coverLetterPath]);
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>

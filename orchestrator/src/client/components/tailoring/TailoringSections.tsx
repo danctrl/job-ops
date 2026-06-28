@@ -827,7 +827,11 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
         </AccordionContent>
       </AccordionItem>
 
-      <CoverLetterEditor job={job} onUpdate={onCoverLetterUpdate} />
+      <CoverLetterEditor
+        job={job}
+        onUpdate={onCoverLetterUpdate}
+        autoGenerate={focusCoverLetter}
+      />
     </Accordion>
   );
 };
