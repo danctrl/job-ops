@@ -793,8 +793,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     showKbd: boolean;
     // null = use the status tone; otherwise a step-colored button class.
     colorClass: string | null;
-    // On hover, the next step's color wipes in from the right.
-    hoverColorClass: string | null;
   } = (() => {
     const busyIcon = <Loader2 className="h-3.5 w-3.5 animate-spin" />;
     // Step colors so the flow reads left-to-right: Brief blue → Tailoring
@@ -810,8 +808,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         reason: null,
         showKbd: false,
         colorClass: tailoringColor,
-        // Hover wipes in the next step's (ready) green.
-        hoverColorClass: "bg-emerald-600",
       };
     }
     if (isPreApplication && inspectorTab === "tailoring") {
@@ -821,9 +817,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         label: hasResumePdf ? "Final check" : "Finish tailoring",
         icon: primaryBusy ? (
           busyIcon
-        ) : hasResumePdf ? (
-          <ArrowRight className="h-3.5 w-3.5" />
-        ) : (
+        ) : hasResumePdf ? null : (
           <AlertTriangle className="h-3.5 w-3.5" />
         ),
         onClick: requestFinalCheck,
@@ -831,7 +825,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         reason: hasResumePdf ? null : "Build your resume PDF first.",
         showKbd: false,
         colorClass: hasResumePdf ? applyColor : tailoringColor,
-        hoverColorClass: null,
       };
     }
     if (isPreApplication) {
@@ -847,7 +840,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           : "Build your resume PDF before marking as applied.",
         showKbd: selectedJob.status === "ready" && applyPhase === "idle",
         colorClass: applyColor,
-        hoverColorClass: null,
       };
     }
     // Applied / in_progress / processing / skipped / expired: status action.
@@ -859,7 +851,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       reason: null,
       showKbd: false,
       colorClass: null,
-      hoverColorClass: null,
     };
   })();
 
@@ -937,19 +928,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 onClick={() => void primaryStep.onClick()}
                 disabled={primaryStep.disabled}
                 className={cn(
-                  "group/cta relative col-start-1 row-start-2 w-full min-w-0 justify-start overflow-hidden sm:w-auto sm:justify-center",
+                  "col-start-1 row-start-2 w-full min-w-0 justify-start sm:w-auto sm:justify-center",
                   primaryStep.colorClass ?? tone.button,
                 )}
               >
-                {primaryStep.hoverColorClass ? (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute inset-0 z-0 translate-x-full transition-transform duration-300 ease-out group-hover/cta:translate-x-0",
-                      primaryStep.hoverColorClass,
-                    )}
-                  />
-                ) : null}
                 <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
                   {primaryStep.icon}
                   {primaryStep.label}
