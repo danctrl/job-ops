@@ -636,10 +636,13 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
 
         {/* Single full-width Generate. Build PDF lives in the inspector header
             CTA now, so the second footer button would be redundant. */}
-        <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
+        <TooltipWhenDisabled
+          reason={generateResumeReason}
+          className="h-full w-full"
+        >
           <Button
             onClick={handleSummarizeEditor}
-            className="h-11 w-full text-sm"
+            className="h-full min-h-11 w-full text-sm"
             disabled={
               Boolean(generateTarget) ||
               isGeneratingPdf ||
