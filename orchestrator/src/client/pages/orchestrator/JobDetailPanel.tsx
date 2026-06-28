@@ -71,6 +71,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { parseJobBrief } from "@/client/components/JobBriefPane";
 import { showErrorToast } from "@/client/lib/error-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -187,11 +197,10 @@ const getPrimaryAction = (job: Job): string => {
   return "Review Job";
 };
 
+// Always open a freshly selected job on Brief so the user reads the role first;
+// they switch to Tailoring/Apply manually.
 const getDefaultInspectorTab = (job: Job | null): InspectorTab => {
   if (!job) return "brief";
-  // Ready jobs land on Tailoring so the user can verify/tweak before applying;
-  // everything else (discovered, applied, …) opens on Brief to read first.
-  if (job.status === "ready") return "tailoring";
   return "brief";
 };
 
@@ -268,6 +277,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("brief");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
+  const [applyPrompt, setApplyPrompt] = useState<"confirm" | "no-cover" | null>(
+    null,
+  );
+  const [focusCoverLetter, setFocusCoverLetter] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false);
   const [catalog, setCatalog] = useState<ResumeProjectCatalogItem[]>([]);
@@ -428,8 +441,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     }
   }, [handleJobMoved, onJobUpdated, selectedJob]);
 
-  const handleMarkApplied = useCallback(async () => {
+  const confirmMarkApplied = useCallback(async () => {
     if (!selectedJob || selectedJob.status !== "ready") return;
+    setApplyPrompt(null);
     try {
       setIsApplying(true);
       await markAsAppliedMutation.mutateAsync(selectedJob.id);
@@ -451,6 +465,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     }
   }, [handleJobMoved, markAsAppliedMutation, onJobUpdated, selectedJob]);
 
+  // Gate applying: a resume PDF is required, then confirm. With no cover letter
+  // we offer to add one first; when everything is ready we just confirm.
+  const handleCoverLetterFocusConsumed = useCallback(
+    () => setFocusCoverLetter(false),
+    [],
+  );
+
+  const requestMarkApplied = useCallback(() => {
+    if (!selectedJob || selectedJob.status !== "ready") return;
+    if (!hasResumePdf) return;
+    setApplyPrompt(hasCoverLetter ? "confirm" : "no-cover");
+  }, [selectedJob, hasResumePdf, hasCoverLetter]);
+
   const handlePrimaryAction = useCallback(async () => {
     if (!selectedJob) return;
     if (selectedJob.status === "discovered") {
@@ -458,7 +485,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       return;
     }
     if (selectedJob.status === "ready") {
-      await handleMarkApplied();
+      requestMarkApplied();
       return;
     }
     if (selectedJob.status === "applied") {
@@ -481,7 +508,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       return;
     }
     setInspectorTab("brief");
-  }, [handleMarkApplied, onJobUpdated, selectedJob]);
+  }, [requestMarkApplied, onJobUpdated, selectedJob]);
 
   const handleJobListingOpened = useCallback(() => {
     if (!selectedJob) return;
@@ -765,7 +792,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             <Button
               size="sm"
               onClick={() => void handlePrimaryAction()}
-              disabled={primaryBusy || selectedJob.status === "processing"}
+              disabled={
+                primaryBusy ||
+                selectedJob.status === "processing" ||
+                (selectedJob.status === "ready" && !hasResumePdf)
+              }
               className={cn(
                 "col-start-1 row-start-2 w-full min-w-0 justify-start sm:w-auto sm:justify-center",
                 tone.button,
@@ -964,6 +995,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             job={selectedJob}
             onUpdate={onJobUpdated}
             onDirtyChange={onPauseRefreshChange}
+            focusCoverLetter={focusCoverLetter}
+            onCoverLetterFocusConsumed={handleCoverLetterFocusConsumed}
           />
         </TabsContent>
 
@@ -1052,21 +1085,35 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 disabled={!hasJobListing}
                 onClick={handleJobListingOpened}
               />
-              <Button
-                variant={markAppliedIsPrimary ? "default" : "outline"}
-                className={cn(markAppliedIsPrimary && activeApplyCtaClassName)}
-                size="sm"
-                onClick={() => void handleMarkApplied()}
-                disabled={selectedJob.status !== "ready" || primaryBusy}
+              <TooltipWhenDisabled
+                reason={
+                  selectedJob.status === "ready" && !hasResumePdf
+                    ? "Build or upload a resume PDF before marking this job as applied."
+                    : null
+                }
               >
-                {isApplying ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="size-3.5" />
-                )}
-                Mark Applied
-                <KbdHint shortcut="a" className="ml-auto" />
-              </Button>
+                <Button
+                  variant={markAppliedIsPrimary ? "default" : "outline"}
+                  className={cn(
+                    markAppliedIsPrimary && activeApplyCtaClassName,
+                  )}
+                  size="sm"
+                  onClick={requestMarkApplied}
+                  disabled={
+                    selectedJob.status !== "ready" ||
+                    primaryBusy ||
+                    !hasResumePdf
+                  }
+                >
+                  {isApplying ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="size-3.5" />
+                  )}
+                  Mark Applied
+                  <KbdHint shortcut="a" className="ml-auto" />
+                </Button>
+              </TooltipWhenDisabled>
             </div>
 
             <div>
@@ -1193,6 +1240,46 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           }}
         />
       </div>
+
+      <AlertDialog
+        open={applyPrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setApplyPrompt(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {applyPrompt === "no-cover"
+                ? "Apply without a cover letter?"
+                : "Mark this job as applied?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {applyPrompt === "no-cover"
+                ? "No cover letter has been generated for this job. You can add one first, or apply with just your resume."
+                : "Your resume and cover letter are ready. Applying locks tailoring and documents — afterwards you can only monitor the job and ask the assistant."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            {applyPrompt === "no-cover" && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setApplyPrompt(null);
+                  setInspectorTab("tailoring");
+                  setFocusCoverLetter(true);
+                }}
+              >
+                Add cover letter
+              </Button>
+            )}
+            <AlertDialogAction onClick={() => void confirmMarkApplied()}>
+              {applyPrompt === "no-cover" ? "Apply anyway" : "Mark applied"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   );
 };

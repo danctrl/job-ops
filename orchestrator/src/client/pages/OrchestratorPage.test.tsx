@@ -93,6 +93,7 @@ const jobFixture = createJob({
   location: "London",
   jobDescription: "Build APIs",
   status: "ready",
+  resumeFreshness: "current",
 });
 
 const job2 = createJob({

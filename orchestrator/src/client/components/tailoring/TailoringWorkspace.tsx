@@ -32,6 +32,10 @@ import {
 interface TailoringWorkspaceBaseProps {
   job: Job;
   onDirtyChange?: (isDirty: boolean) => void;
+  // When true, open the cover-letter accordion section (e.g. from the apply
+  // prompt), then call onCoverLetterFocusConsumed to clear the request.
+  focusCoverLetter?: boolean;
+  onCoverLetterFocusConsumed?: () => void;
 }
 
 interface TailoringWorkspaceEditorProps extends TailoringWorkspaceBaseProps {
@@ -541,6 +545,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       onTracerLinksEnabledChange: setTracerLinksEnabled,
       job: props.job,
       onCoverLetterUpdate: props.onUpdate,
+      focusCoverLetter: props.focusCoverLetter,
+      onCoverLetterFocusConsumed: props.onCoverLetterFocusConsumed,
     }),
     [
       catalog,
@@ -583,6 +589,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       setTracerLinksEnabled,
       props.job,
       props.onUpdate,
+      props.focusCoverLetter,
+      props.onCoverLetterFocusConsumed,
     ],
   );
 

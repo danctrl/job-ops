@@ -495,7 +495,10 @@ describe("JobDetailPanel", () => {
     await renderJobDetailPanel({
       activeTab: "all",
       activeJobs: [],
-      selectedJob: createJob({ status: "ready" }),
+      selectedJob: createJob({
+        status: "ready",
+        pdfPath: "data/pdfs/job-1.pdf",
+      }),
       onSelectJobId: vi.fn(),
       onJobUpdated,
     });
@@ -503,6 +506,11 @@ describe("JobDetailPanel", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
     fireEvent.click(
       within(getApplyPanel()).getByRole("button", { name: /mark applied/i }),
+    );
+
+    // No cover letter → confirm the apply-anyway prompt.
+    fireEvent.click(
+      await screen.findByRole("button", { name: /apply anyway/i }),
     );
 
     await waitFor(() =>

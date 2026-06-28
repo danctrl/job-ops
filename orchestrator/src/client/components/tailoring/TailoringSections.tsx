@@ -16,7 +16,7 @@ import {
   Undo2,
 } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Tip } from "@/client/components/Tip";
 import {
   Accordion,
@@ -79,6 +79,10 @@ interface TailoringSectionsProps {
   onTracerLinksEnabledChange: (value: boolean) => void;
   job: Job;
   onCoverLetterUpdate?: (job: Job) => void | Promise<void>;
+  // When true, open the cover-letter accordion (e.g. from the "Add cover
+  // letter" apply prompt), then call onCoverLetterFocusConsumed to clear it.
+  focusCoverLetter?: boolean;
+  onCoverLetterFocusConsumed?: () => void;
 }
 
 type SectionState =
@@ -366,10 +370,26 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
   onTracerLinksEnabledChange,
   job,
   onCoverLetterUpdate,
+  focusCoverLetter = false,
+  onCoverLetterFocusConsumed,
 }) => {
   const [keywordDrafts, setKeywordDrafts] = useState<Record<string, string>>(
     {},
   );
+  // Controlled accordion so the cover-letter section can be opened on demand.
+  // Seed open on mount (the tab unmounts when inactive, so a request that
+  // arrives via tab-switch is only visible as the initial prop value).
+  const [openSections, setOpenSections] = useState<string[]>(() =>
+    focusCoverLetter ? ["cover-letter"] : [],
+  );
+  // Also handle the already-mounted case, then clear the one-shot request.
+  useEffect(() => {
+    if (!focusCoverLetter) return;
+    setOpenSections((prev) =>
+      prev.includes("cover-letter") ? prev : [...prev, "cover-letter"],
+    );
+    onCoverLetterFocusConsumed?.();
+  }, [focusCoverLetter, onCoverLetterFocusConsumed]);
   const tracerToggleDisabled =
     disableInputs || (!tracerLinksEnabled && tracerEnableBlocked);
   const generateTooltip = "Generate";
@@ -391,7 +411,12 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
   });
 
   return (
-    <Accordion type="multiple" className="space-y-2">
+    <Accordion
+      type="multiple"
+      className="space-y-2"
+      value={openSections}
+      onValueChange={setOpenSections}
+    >
       <AccordionItem value="summary" className={sectionClass}>
         <AccordionTrigger className={triggerClass} aria-label="Summary">
           <SectionTriggerLabel
