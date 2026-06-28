@@ -535,13 +535,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
   // Open the standalone Job Page, remembering where to return — including the
   // current inspector tab — so Back lands exactly where the user left.
-  const openJobPage = useCallback(() => {
-    if (!selectedJob) return;
-    const params = new URLSearchParams(location.search);
-    params.set("inspector", inspectorTab);
-    const backTo = `${location.pathname}?${params.toString()}`;
-    navigate(`/job/${selectedJob.id}`, { state: { jobPageBackTo: backTo } });
-  }, [selectedJob, location.pathname, location.search, inspectorTab, navigate]);
+  const openJobPage = useCallback(
+    (view?: "timeline" | "documents" | "ghostwriter" | "notes") => {
+      if (!selectedJob) return;
+      const params = new URLSearchParams(location.search);
+      params.set("inspector", inspectorTab);
+      const backTo = `${location.pathname}?${params.toString()}`;
+      const suffix = view ? `/${view}` : "";
+      navigate(`/job/${selectedJob.id}${suffix}`, {
+        state: { jobPageBackTo: backTo },
+      });
+    },
+    [selectedJob, location.pathname, location.search, inspectorTab, navigate],
+  );
 
   // Final check (tailoring → apply): needs a resume PDF. The cover-letter
   // question lives here now — if none is generated, ask before moving on.
@@ -891,7 +897,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         colorClass: null,
       };
     }
-    // in_progress / processing / skipped / expired: plain status action.
+    if (selectedJob.status === "in_progress") {
+      // In-progress jobs are monitored on the Job Page timeline.
+      return {
+        label: "View Timeline",
+        icon: <ArrowRight className="h-3.5 w-3.5" />,
+        onClick: () => openJobPage("timeline"),
+        disabled: false,
+        reason: null,
+        showKbd: false,
+        colorClass: null,
+      };
+    }
+    // processing / skipped / expired: plain status action.
     return {
       label: getPrimaryAction(selectedJob),
       icon: primaryBusy ? busyIcon : <CheckCircle2 className="h-3.5 w-3.5" />,
@@ -1007,7 +1025,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   <Edit2 className="mr-2 h-4 w-4" />
                   Edit details
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={openJobPage}>
+                <DropdownMenuItem onSelect={() => openJobPage()}>
                   <ExternalLink className="mr-2 h-4 w-4" />
                   Open Job Page
                 </DropdownMenuItem>
@@ -1245,7 +1263,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   <Button
                     variant="outline"
                     className="w-full justify-center sm:w-auto sm:shrink-0"
-                    onClick={openJobPage}
+                    onClick={() => openJobPage()}
                   >
                     Open Job Page
                     <ArrowRight />
