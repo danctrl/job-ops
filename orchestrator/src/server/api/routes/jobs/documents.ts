@@ -243,7 +243,10 @@ jobsDocumentsRouter.post(
             "Uploaded cover letter can't be overwritten. Delete it first to regenerate.",
         });
       }
-      const result = await generateCoverLetter(req.params.id);
+      // Default to rendering; the tailoring "Generate" passes render:false to
+      // write the body only (resume-style) so the user can edit before building.
+      const render = req.body?.render !== false;
+      const result = await generateCoverLetter(req.params.id, { render });
       if (!result.success) {
         throw new AppError({
           status: 502,

@@ -173,7 +173,9 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   const handleRegenerate = async () => {
     try {
       setIsRegenerating(true);
-      const updated = await api.generateCoverLetter(job.id);
+      // Write the body only (no PDF) so the user can review/edit before building,
+      // mirroring the resume "Generate" → "Build PDF" flow.
+      const updated = await api.generateCoverLetter(job.id, { render: false });
       reseedFromJob(updated);
       await onUpdate?.(updated);
       toast.success("Cover letter written");

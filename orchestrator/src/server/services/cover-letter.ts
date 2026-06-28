@@ -194,6 +194,7 @@ async function resolveCoverLetterTheme(): Promise<CoverLetterTheme> {
  */
 export async function generateCoverLetter(
   jobId: string,
+  options: { render?: boolean } = {},
 ): Promise<CoverLetterResult> {
   const job = await jobsRepo.getJobById(jobId);
   if (!job) {
@@ -285,6 +286,14 @@ export async function generateCoverLetter(
     ...(job.coverLetterDetails ?? {}),
     body: paragraphs.join("\n\n"),
   };
+
+  // Resume-style flow: when not rendering, persist only the body so the user can
+  // review/edit it before building the PDF. The PDF stays stale until "Build PDF".
+  if (options.render === false) {
+    await jobsRepo.updateJob(jobId, { coverLetterDetails: details });
+    logger.info("Cover letter body generated", { jobId });
+    return { success: true, text: details.body };
+  }
 
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });

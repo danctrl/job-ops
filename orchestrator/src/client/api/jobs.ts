@@ -220,11 +220,16 @@ export async function deleteJobPdf(id: string): Promise<Job> {
   });
 }
 
-export async function generateCoverLetter(id: string): Promise<Job> {
+export async function generateCoverLetter(
+  id: string,
+  opts?: { render?: boolean },
+): Promise<Job> {
   return fetchApi<Job>(
     `/jobs/${encodeURIComponent(id)}/generate-cover-letter`,
     {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ render: opts?.render ?? true }),
     },
   );
 }
