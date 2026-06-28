@@ -629,7 +629,12 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
               </p>
             </div>
           </div>
-          <AutosaveStatusIcon status={autosaveStatus} />
+          {/* The idle "Saved" tick is misleading on an incomplete draft where
+              nothing has been generated yet — only show it once the draft is
+              ready. Saving/unsaved/error feedback still shows while editing. */}
+          {isDraftReady || autosaveStatus !== "saved" ? (
+            <AutosaveStatusIcon status={autosaveStatus} />
+          ) : null}
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
