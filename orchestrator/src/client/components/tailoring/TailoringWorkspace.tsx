@@ -147,8 +147,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
   });
 
   const [autosaveStatus, setAutosaveStatus] = useState<AutosaveStatus>("saved");
-  const [showSavedTick, setShowSavedTick] = useState(false);
-  const prevAutosaveStatusRef = useRef<AutosaveStatus>("saved");
   const [generateTarget, setGenerateTarget] =
     useState<TailoringGenerateTarget | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -236,18 +234,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       }
     };
   }, []);
-
-  // Flash a transient green "Saved" tick in the section triggers after a real
-  // save completes (saving -> saved), then hide it after ~2.5s.
-  useEffect(() => {
-    const justSaved =
-      prevAutosaveStatusRef.current === "saving" && autosaveStatus === "saved";
-    prevAutosaveStatusRef.current = autosaveStatus;
-    if (!justSaved) return;
-    setShowSavedTick(true);
-    const timer = setTimeout(() => setShowSavedTick(false), 2500);
-    return () => clearTimeout(timer);
-  }, [autosaveStatus]);
 
   const runAutosaveLoop = useCallback(async () => {
     if (saveInFlightRef.current) {
@@ -548,7 +534,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       onTracerLinksEnabledChange: setTracerLinksEnabled,
       job: props.job,
       onCoverLetterUpdate: props.onUpdate,
-      showSavedTick,
     }),
     [
       catalog,
@@ -591,7 +576,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       setTracerLinksEnabled,
       props.job,
       props.onUpdate,
-      showSavedTick,
     ],
   );
 

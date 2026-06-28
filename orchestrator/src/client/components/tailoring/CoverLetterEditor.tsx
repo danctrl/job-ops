@@ -1,7 +1,7 @@
 import * as api from "@client/api";
 import { showErrorToast } from "@client/lib/error-toast";
 import type { CoverLetterDetails, Job } from "@shared/types.js";
-import { Check, FileText, Loader2, Sparkles } from "lucide-react";
+import { FileText, Loader2, Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -22,8 +22,6 @@ type CoverLetterEditorProps = {
   job: Job;
   onUpdate?: (job: Job) => void | Promise<void>;
 };
-
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 const AUTOSAVE_DELAY_MS = 800;
 
@@ -55,7 +53,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   const [salutation, setSalutation] = useState(seed.salutation);
   const [closing, setClosing] = useState(seed.closing);
 
-  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [isRerendering, setIsRerendering] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isGeneratingAddress, setIsGeneratingAddress] = useState(false);
@@ -92,7 +89,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     setAddressText(next.addressLines.join("\n"));
     setSalutation(next.salutation);
     setClosing(next.closing);
-    setSaveState("idle");
     savedKeyRef.current = "";
   }, [job]);
 
@@ -110,16 +106,13 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     }
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     autosaveTimerRef.current = setTimeout(() => {
-      setSaveState("saving");
       api
         .updateJob(job.id, { coverLetterDetails: details })
         .then((updated) => {
           savedKeyRef.current = detailsKey;
-          setSaveState("saved");
           void onUpdate?.(updated);
         })
         .catch((error) => {
-          setSaveState("error");
           showErrorToast(error, "Failed to save cover letter details");
         });
     }, AUTOSAVE_DELAY_MS);
@@ -128,14 +121,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
       if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     };
   }, [detailsKey, details, job.id, onUpdate]);
-
-  // Keep the green "Saved" confirmation visible briefly, then fade back to idle
-  // so it reads as a transient acknowledgement rather than a permanent state.
-  useEffect(() => {
-    if (saveState !== "saved") return;
-    const timer = setTimeout(() => setSaveState("idle"), 2500);
-    return () => clearTimeout(timer);
-  }, [saveState]);
 
   // Replace local editor state from a server job (e.g. after AI writes a new
   // body). The reseed effect above only fires on job-id changes, so staying on
@@ -149,7 +134,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     setSalutation(seeded.salutation);
     setClosing(seeded.closing);
     savedKeyRef.current = JSON.stringify(seeded);
-    setSaveState("saved");
   };
 
   const handleUpdatePdf = async () => {
@@ -157,7 +141,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
       setIsRerendering(true);
       const updated = await api.rerenderCoverLetter(job.id);
       await onUpdate?.(updated);
-      setSaveState("saved");
       toast.success("Cover letter generated");
     } catch (error) {
       showErrorToast(error, "Failed to update cover letter PDF");
@@ -220,9 +203,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
         <SectionTriggerLabel
           title="Cover letter"
           state={hasContent ? "ready" : "optional"}
-        >
-          <SaveIndicator state={saveState} />
-        </SectionTriggerLabel>
+        />
       </AccordionTrigger>
       <AccordionContent className="px-3 pb-3 pt-3">
         <div className="space-y-3">
@@ -366,28 +347,3 @@ const Field: React.FC<{
     {children}
   </div>
 );
-
-const SaveIndicator: React.FC<{ state: SaveState }> = ({ state }) => {
-  if (state === "saving") {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-        <Loader2 className="h-3 w-3 animate-spin" />
-        Saving…
-      </span>
-    );
-  }
-  if (state === "saved") {
-    return (
-      <span className="inline-flex items-center gap-1 text-xs font-normal text-emerald-400">
-        <Check className="h-3 w-3" />
-        Saved
-      </span>
-    );
-  }
-  if (state === "error") {
-    return (
-      <span className="text-xs font-normal text-destructive">Save failed</span>
-    );
-  }
-  return null;
-};
