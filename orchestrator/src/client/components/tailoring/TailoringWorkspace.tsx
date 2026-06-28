@@ -3,7 +3,7 @@ import { useProfile } from "@client/hooks/useProfile";
 import { useSettings } from "@client/hooks/useSettings";
 import { useTracerReadiness } from "@client/hooks/useTracerReadiness";
 import type { Job } from "@shared/types.js";
-import { Check, CircleAlert, FileText, Loader2, Sparkles } from "lucide-react";
+import { Check, CircleAlert, Loader2, Sparkles } from "lucide-react";
 import type React from "react";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -487,14 +487,6 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
     props.job.pdfSource === "uploaded"
       ? "You uploaded a custom resume. Delete it in Documents to tailor and generate from your content."
       : appliedLockReason;
-  // PDF already matches the saved tailored content (fingerprint current), so
-  // there is nothing to rebuild — disable to avoid pointless clicks. Editing a
-  // section flips freshness to "stale" via autosave and re-enables it.
-  const resumeUpToDate = props.job.resumeFreshness === "current";
-  const generateResumeDisabledReason =
-    generateResumeReason ??
-    (resumeUpToDate ? "PDF is already up-to-date." : null);
-
   const tailoringSectionsProps = useMemo<TailoringSectionsProps>(
     () => ({
       catalog,
@@ -642,56 +634,27 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
           ) : null}
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-          <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
-            <Button
-              onClick={handleSummarizeEditor}
-              className="w-full"
-              disabled={
-                Boolean(generateTarget) ||
-                isGeneratingPdf ||
-                Boolean(generateResumeReason)
-              }
-              variant="outline"
-              size="sm"
-            >
-              {generateTarget === "all" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Sparkles className="h-4 w-4" />
-              )}
-              Generate
-            </Button>
-          </TooltipWhenDisabled>
-          <TooltipWhenDisabled
-            reason={generateResumeDisabledReason}
-            className="w-full"
+        {/* Single full-width Generate. Build PDF lives in the inspector header
+            CTA now, so the second footer button would be redundant. */}
+        <TooltipWhenDisabled reason={generateResumeReason} className="w-full">
+          <Button
+            onClick={handleSummarizeEditor}
+            className="h-11 w-full text-sm"
+            disabled={
+              Boolean(generateTarget) ||
+              isGeneratingPdf ||
+              Boolean(generateResumeReason)
+            }
+            variant="outline"
           >
-            <Button
-              onClick={handleGeneratePdf}
-              className="w-full"
-              // A custom upload permanently blocks generation, so drop the solid
-              // primary (which renders as a muddy disabled orange) for a neutral
-              // outline that reads as intentionally unavailable.
-              variant={generateResumeReason ? "outline" : "default"}
-              disabled={
-                Boolean(generateTarget) ||
-                isGeneratingPdf ||
-                !isDraftReady ||
-                Boolean(generateResumeReason) ||
-                resumeUpToDate
-              }
-              size="sm"
-            >
-              {isGeneratingPdf ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileText className="h-4 w-4" />
-              )}
-              Build PDF
-            </Button>
-          </TooltipWhenDisabled>
-        </div>
+            {generateTarget === "all" ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            Generate
+          </Button>
+        </TooltipWhenDisabled>
       </div>
 
       <TailoringSections {...tailoringSectionsProps} />
