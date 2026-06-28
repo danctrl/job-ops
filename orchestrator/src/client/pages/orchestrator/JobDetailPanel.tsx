@@ -577,6 +577,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     if (selectedJob.status === "applied") {
       try {
         setIsMoving(true);
+        setApplyPhase("loading");
         await api.updateJob(selectedJob.id, { status: "in_progress" });
         trackProductEvent("jobs_job_action_completed", {
           action: "move_in_progress",
@@ -584,12 +585,16 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           from_status: selectedJob.status,
           to_status: "in_progress",
         });
+        // Hold the checkmark briefly, mirroring Mark Applied.
+        setApplyPhase("success");
+        await new Promise((resolve) => setTimeout(resolve, 1300));
         toast.success("Moved to in progress");
         await onJobUpdated();
       } catch (error) {
         showErrorToast(error, "Failed to move to in progress");
       } finally {
         setIsMoving(false);
+        setApplyPhase("idle");
       }
       return;
     }
@@ -869,7 +874,24 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         colorClass: applyColor,
       };
     }
-    // Applied / in_progress / processing / skipped / expired: status action.
+    if (selectedJob.status === "applied") {
+      // Move to In Progress shares the ring → checkmark animation.
+      return {
+        label:
+          applyPhase === "loading"
+            ? "Moving…"
+            : applyPhase === "success"
+              ? "Moved"
+              : "Move to In Progress",
+        icon: renderApplyIcon("h-3.5 w-3.5"),
+        onClick: handlePrimaryAction,
+        disabled: primaryBusy,
+        reason: null,
+        showKbd: false,
+        colorClass: null,
+      };
+    }
+    // in_progress / processing / skipped / expired: plain status action.
     return {
       label: getPrimaryAction(selectedJob),
       icon: primaryBusy ? busyIcon : <CheckCircle2 className="h-3.5 w-3.5" />,

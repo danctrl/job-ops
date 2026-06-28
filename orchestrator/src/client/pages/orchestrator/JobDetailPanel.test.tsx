@@ -565,7 +565,10 @@ describe("JobDetailPanel", () => {
         status: "in_progress",
       }),
     );
-    expect(onJobUpdated).toHaveBeenCalled();
+    // onJobUpdated fires after the success-checkmark hold (~1.3s).
+    await waitFor(() => expect(onJobUpdated).toHaveBeenCalled(), {
+      timeout: 2500,
+    });
   });
 
   it("skips a job from the menu", async () => {
