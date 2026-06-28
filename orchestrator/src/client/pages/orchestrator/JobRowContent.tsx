@@ -33,8 +33,11 @@ export const JobRowContent = ({
   const isAwaitingAi = isAwaitingAiScore(job);
   const statusToken = statusTokens[job.status] ?? defaultStatusToken;
   const suitabilityTone = getSuitabilityScoreTone(job.suitabilityScore ?? 0);
-  const showStalePdf = isPdfStale(job);
-  const showRegeneratingPdf = isPdfRegenerating(job);
+  // Once applied/in-progress the job is locked; PDF freshness is irrelevant, so
+  // suppress the "Out of date"/"Updating…" chips in those states.
+  const isLocked = job.status === "applied" || job.status === "in_progress";
+  const showStalePdf = isPdfStale(job) && !isLocked;
+  const showRegeneratingPdf = isPdfRegenerating(job) && !isLocked;
 
   return (
     <div className={cn("flex min-w-0 flex-1 items-center gap-3", className)}>

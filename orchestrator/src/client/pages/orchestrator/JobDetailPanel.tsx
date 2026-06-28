@@ -363,6 +363,24 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     : false;
   const applicationKitReady =
     hasTailoredSummary && hasTailoredSkills && hasResumePdf;
+  // Final check requires everything to be actually built. The resume PDF must be
+  // current/uploaded, and if there's any cover-letter content it must be built
+  // too (current/uploaded) — any hand/AI edit flips freshness so the button
+  // re-greys until both PDFs are rebuilt. With no cover letter at all, the
+  // no-cover prompt still applies.
+  const resumeBuilt =
+    selectedJob?.resumeFreshness === "current" ||
+    selectedJob?.resumeFreshness === "uploaded";
+  const coverLetterBuilt =
+    selectedJob?.coverLetterFreshness === "current" ||
+    selectedJob?.coverLetterFreshness === "uploaded";
+  const hasCoverLetterContent =
+    Boolean(selectedJob?.coverLetterPath) ||
+    Boolean(selectedJob?.coverLetterDetails?.body?.trim());
+  const finalCheckReady =
+    resumeBuilt &&
+    !selectedJob?.pdfRegenerating &&
+    (!hasCoverLetterContent || coverLetterBuilt);
   const brief = parseJobBrief(selectedJob?.jobBrief || null);
 
   const loadCatalog = useCallback(async () => {
@@ -852,17 +870,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       // Turns green + clickable only once the resume PDF is built; otherwise it
       // stays an amber warning prompting the user to finish tailoring.
       return {
-        label: hasResumePdf ? "Final check" : "Finish tailoring",
+        label: finalCheckReady ? "Final check" : "Finish tailoring",
         icon: primaryBusy ? (
           busyIcon
-        ) : hasResumePdf ? null : (
+        ) : finalCheckReady ? null : (
           <AlertTriangle className="h-3.5 w-3.5" />
         ),
         onClick: requestFinalCheck,
-        disabled: primaryBusy || !hasResumePdf,
-        reason: hasResumePdf ? null : "Build your resume PDF first.",
+        disabled: primaryBusy || !finalCheckReady,
+        reason: finalCheckReady
+          ? null
+          : "Build the latest PDF before the final check.",
         showKbd: false,
-        colorClass: hasResumePdf ? applyColor : tailoringColor,
+        colorClass: finalCheckReady ? applyColor : tailoringColor,
       };
     }
     if (isPreApplication) {
