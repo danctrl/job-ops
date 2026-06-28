@@ -96,7 +96,7 @@ describe("Tailoring Flow", () => {
     );
     expect(jobsRepo.finalizeGeneratedPdfIfCurrent).toHaveBeenCalledWith({
       id: "job-tailored-123",
-      expectedStatus: "processing",
+      expectedStatus: "discovered",
       requireGeneratedSource: false,
       pdfPath: "generated/path/resume.pdf",
       pdfFingerprint: "test-pdf-fingerprint",
@@ -149,7 +149,7 @@ describe("Tailoring Flow", () => {
     expect(jobsRepo.finalizeGeneratedPdfIfCurrent).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "job-raw-456",
-        expectedStatus: "processing",
+        expectedStatus: "discovered",
         requireGeneratedSource: false,
       }),
     );
@@ -259,7 +259,7 @@ describe("Tailoring Flow", () => {
     expect(jobsRepo.updateJob).toHaveBeenNthCalledWith(
       1,
       "job-discovered-bad-skills",
-      { status: "processing", pdfRegenerating: true },
+      { pdfRegenerating: true },
     );
     expect(jobsRepo.updateJob).toHaveBeenNthCalledWith(
       2,

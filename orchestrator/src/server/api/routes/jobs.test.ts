@@ -640,8 +640,8 @@ describe.sequential("Jobs API routes", () => {
     expect(res.status).toBe(201);
     expect(body.ok).toBe(true);
     expect(body.data.pdfPath).toBe(storedPath);
-    expect(body.data.status).toBe("ready");
-    expect(body.data.readyAt).toBeTruthy();
+    // Uploading a resume keeps a discovered job in Discovered (no auto-promote).
+    expect(body.data.status).toBe("discovered");
     expect(typeof body.meta.requestId).toBe("string");
     await expect(readFile(storedPath, "utf8")).resolves.toContain(
       "Uploaded resume",

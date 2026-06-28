@@ -835,8 +835,13 @@ export async function generateFinalPdf(
       jobStatusToRestore = job.status;
       await reservePdfUsage();
 
-      // Ready jobs already have a usable PDF; keep them visible while regenerating.
-      if (job.status !== "ready") {
+      // Ready jobs already have a usable PDF, and discovered jobs stay in the
+      // Discovered column while the user prepares them (building no longer
+      // promotes them to Ready) — keep both in place and just flag regeneration.
+      // Other states use the transient "processing" status.
+      const keepsStatusDuringBuild =
+        job.status === "ready" || job.status === "discovered";
+      if (!keepsStatusDuringBuild) {
         await jobsRepo.updateJob(job.id, {
           status: "processing",
           pdfRegenerating: true,
@@ -888,8 +893,9 @@ export async function generateFinalPdf(
 
       const fingerprintContext = await resolvePdfFingerprintContext();
       const pdfFingerprint = createJobPdfFingerprint(job, fingerprintContext);
-      const expectedStatusAtCommit: JobStatus =
-        job.status === "ready" ? "ready" : "processing";
+      const expectedStatusAtCommit: JobStatus = keepsStatusDuringBuild
+        ? job.status
+        : "processing";
 
       const updatedJob = await jobsRepo.finalizeGeneratedPdfIfCurrent({
         id: job.id,

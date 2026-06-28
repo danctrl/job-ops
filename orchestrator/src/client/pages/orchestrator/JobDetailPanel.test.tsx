@@ -443,7 +443,7 @@ describe("JobDetailPanel", () => {
     await renderJobDetailPanel({
       activeTab: "all",
       activeJobs: [],
-      selectedJob: createJob({ status: "applied", jobDescription: "Original" }),
+      selectedJob: createJob({ status: "ready", jobDescription: "Original" }),
       onSelectJobId: vi.fn(),
       onJobUpdated,
     });
@@ -462,6 +462,21 @@ describe("JobDetailPanel", () => {
       }),
     );
     expect(onJobUpdated).toHaveBeenCalled();
+  });
+
+  it("hides description editing once a job is applied", async () => {
+    await renderJobDetailPanel({
+      activeTab: "all",
+      activeJobs: [],
+      selectedJob: createJob({ status: "applied", jobDescription: "Original" }),
+      onSelectJobId: vi.fn(),
+      onJobUpdated: vi.fn().mockResolvedValue(undefined),
+    });
+
+    expect(await screen.findByText("Original")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^edit$/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens edit details drawer from menu and saves", async () => {
@@ -508,9 +523,11 @@ describe("JobDetailPanel", () => {
       within(getApplyPanel()).getByRole("button", { name: /mark applied/i }),
     );
 
-    // No cover letter → confirm the apply-anyway prompt.
+    // Confirm in the apply dialog.
     fireEvent.click(
-      await screen.findByRole("button", { name: /apply anyway/i }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: /mark applied/i,
+      }),
     );
 
     await waitFor(() =>

@@ -725,13 +725,15 @@ export async function finalizeGeneratedPdfIfCurrent(input: {
     if (sourceAllowsCommit) conditions.push(sourceAllowsCommit);
   }
 
-  // A rebuild normally moves a job to "ready", but an already-applied job must
-  // not be demoted back out of the Applied/In-progress columns. The WHERE clause
-  // guarantees the current status equals expectedStatus, so preserve it for
-  // post-application states.
+  // A rebuild normally moves a job to "ready", but some states must be kept:
+  // applied/in_progress must not be demoted out of their columns, and a
+  // discovered job stays discovered (building its docs no longer auto-promotes
+  // it — it only leaves Discovered when applied). The WHERE clause guarantees
+  // the current status equals expectedStatus, so preserving it is safe.
   const nextStatus: JobStatus =
     input.expectedStatus === "applied" ||
-    input.expectedStatus === "in_progress"
+    input.expectedStatus === "in_progress" ||
+    input.expectedStatus === "discovered"
       ? input.expectedStatus
       : "ready";
 
