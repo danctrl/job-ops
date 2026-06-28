@@ -190,7 +190,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   // rebuild, so disable the build button to avoid pointless clicks. Editing a
   // field flips freshness to "stale" via autosave, re-enabling it.
   const coverLetterUpToDate = job.coverLetterFreshness === "current";
-  const pdfLabel = job.coverLetterPath ? "Update PDF" : "Create PDF";
   // A custom-uploaded cover letter can't be overwritten, so the editor is shown
   // read-only (greyed) rather than hidden, mirroring the resume behavior.
   const uploadedReason = isUploaded
@@ -246,7 +245,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 ) : (
                   <FileText className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                {pdfLabel}
+                Build PDF
               </Button>
             </TooltipWhenDisabled>
           </div>

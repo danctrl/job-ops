@@ -663,7 +663,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
               ) : (
                 <FileText className="h-4 w-4" />
               )}
-              {props.job.pdfPath ? "Update PDF" : "Create PDF"}
+              Build PDF
             </Button>
           </TooltipWhenDisabled>
         </div>
