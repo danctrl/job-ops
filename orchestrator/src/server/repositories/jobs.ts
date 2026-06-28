@@ -725,10 +725,20 @@ export async function finalizeGeneratedPdfIfCurrent(input: {
     if (sourceAllowsCommit) conditions.push(sourceAllowsCommit);
   }
 
+  // A rebuild normally moves a job to "ready", but an already-applied job must
+  // not be demoted back out of the Applied/In-progress columns. The WHERE clause
+  // guarantees the current status equals expectedStatus, so preserve it for
+  // post-application states.
+  const nextStatus: JobStatus =
+    input.expectedStatus === "applied" ||
+    input.expectedStatus === "in_progress"
+      ? input.expectedStatus
+      : "ready";
+
   const result = await db
     .update(jobs)
     .set({
-      status: "ready",
+      status: nextStatus,
       pdfPath: input.pdfPath,
       pdfSource: "generated",
       pdfRegenerating: false,

@@ -696,11 +696,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   // Combined resume + cover-letter rebuild. Greyed with a hover reason when an
   // uploaded PDF is present (can't overwrite it) or no resume exists yet.
   const regenerateBusy = isProcessing || isGeneratingCoverLetter;
-  const regenerateDocsReason = hasUploadedDoc
-    ? "Delete the uploaded PDF in the job's documents to rebuild from your tailored content."
-    : !hasResumePdf
-      ? "Tailor this job and generate the resume first."
-      : null;
+  const isPostApplication =
+    selectedJob.status === "applied" || selectedJob.status === "in_progress";
+  const regenerateDocsReason = isPostApplication
+    ? "This job is already applied — rebuilding is locked."
+    : hasUploadedDoc
+      ? "Delete the uploaded PDF in the job's documents to rebuild from your tailored content."
+      : !hasResumePdf
+        ? "Tailor this job and generate the resume first."
+        : null;
   const tone = statusTone[selectedJob.status];
   const openListingIsPrimary =
     selectedJob.status === "ready" && hasJobListing && !hasOpenedJobListing;
@@ -847,7 +851,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         regenerateBusy && "animate-spin",
                       )}
                     />
-                    Regenerate
+                    Build PDF
                   </DropdownMenuItem>
                 </Tip>
                 <DropdownMenuSub>

@@ -192,11 +192,14 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   // rebuild, so disable the build button to avoid pointless clicks. Editing a
   // field flips freshness to "stale" via autosave, re-enabling it.
   const coverLetterUpToDate = job.coverLetterFreshness === "current";
-  // A custom-uploaded cover letter can't be overwritten, so the editor is shown
-  // read-only (greyed) rather than hidden, mirroring the resume behavior.
-  const uploadedReason = isUploaded
+  // Lock the editor (shown read-only/greyed) when the cover letter can't change:
+  // a custom upload can't be overwritten, and an applied job is sent.
+  const lockReason = isUploaded
     ? "You uploaded a custom cover letter. Delete it in Documents to edit or generate one from your content."
-    : null;
+    : job.status === "applied" || job.status === "in_progress"
+      ? "This job is already applied — the cover letter is locked."
+      : null;
+  const isLocked = Boolean(lockReason);
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>
@@ -209,12 +212,12 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
       <AccordionContent className="px-3 pb-3 pt-3">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <TooltipWhenDisabled reason={uploadedReason}>
+            <TooltipWhenDisabled reason={lockReason}>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => void handleRegenerate()}
-                disabled={isRegenerating || isUploaded}
+                disabled={isRegenerating || isLocked}
               >
                 {isRegenerating ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -226,7 +229,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
             </TooltipWhenDisabled>
             <TooltipWhenDisabled
               reason={
-                uploadedReason ??
+                lockReason ??
                 (coverLetterUpToDate && !isRerendering
                   ? "PDF is already up-to-date."
                   : null)
@@ -239,7 +242,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                   isRerendering ||
                   !hasContent ||
                   coverLetterUpToDate ||
-                  isUploaded
+                  isLocked
                 }
               >
                 {isRerendering ? (
@@ -258,7 +261,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 className={inputClass}
                 value={contactPerson}
                 onChange={(e) => setContactPerson(e.target.value)}
-                disabled={isUploaded}
+                disabled={isLocked}
                 placeholder="Hiring manager name"
               />
             </Field>
@@ -267,7 +270,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 className={inputClass}
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                disabled={isUploaded}
+                disabled={isLocked}
                 placeholder={job.employer}
               />
             </Field>
@@ -281,7 +284,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 variant="ghost"
                 className="h-6 px-2 text-xs"
                 onClick={() => void handleGenerateAddress()}
-                disabled={isGeneratingAddress || isUploaded}
+                disabled={isGeneratingAddress || isLocked}
               >
                 {isGeneratingAddress ? (
                   <Loader2 className="mr-1 h-3 w-3 animate-spin" />
@@ -296,7 +299,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
               className={`${inputClass} min-h-[80px]`}
               value={addressText}
               onChange={(e) => setAddressText(e.target.value)}
-              disabled={isUploaded}
+              disabled={isLocked}
               placeholder={"Street\nPostcode City\nCountry"}
             />
           </Field>
@@ -306,7 +309,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 className={inputClass}
                 value={salutation}
                 onChange={(e) => setSalutation(e.target.value)}
-                disabled={isUploaded}
+                disabled={isLocked}
                 placeholder="Dear Hiring Manager,"
               />
             </Field>
@@ -315,7 +318,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                 className={inputClass}
                 value={closing}
                 onChange={(e) => setClosing(e.target.value)}
-                disabled={isUploaded}
+                disabled={isLocked}
                 placeholder="Sincerely,"
               />
             </Field>
@@ -325,7 +328,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
               className={`${inputClass} min-h-[260px] font-mono text-xs leading-5`}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              disabled={isUploaded}
+              disabled={isLocked}
               placeholder="Generate a cover letter, then personalize the text here. Separate paragraphs with a blank line."
             />
           </Field>

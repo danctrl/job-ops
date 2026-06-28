@@ -456,21 +456,28 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
     );
   }, [aiBaseline.skillsJson, setSkillsDraft]);
 
+  // Once applied (or further), the application is sent — lock tailoring so it
+  // can't be edited or rebuilt. Rebuilding would also flip the job back to
+  // "ready" (the PDF commit sets status: ready), bouncing it out of Applied.
+  const isPostApplication =
+    props.job.status === "applied" || props.job.status === "in_progress";
+  const appliedLockReason = isPostApplication
+    ? "This job is already applied — tailoring is locked. You can still monitor it and ask the assistant."
+    : null;
   // A custom-uploaded resume makes the tailored sections moot (they only feed a
-  // generated PDF), so make them read-only until the upload is deleted.
+  // generated PDF); an applied job is locked. Either way, make inputs read-only.
   const disableInputs =
     Boolean(generateTarget) ||
     isGeneratingPdf ||
-    props.job.pdfSource === "uploaded";
+    props.job.pdfSource === "uploaded" ||
+    Boolean(appliedLockReason);
   const isDraftReady = textHasValue(summary) && textHasValue(headline);
-  // A custom-uploaded resume must not be overwritten by a generated PDF (the
-  // server refuses it), so block the action with a clear reason instead.
-  // A custom-uploaded resume can't be overwritten, so both tailoring (AI) and
-  // PDF generation are pointless until it's deleted — block both with one reason.
+  // A custom-uploaded resume can't be overwritten, and an applied job is locked;
+  // both block tailoring (AI) and PDF generation, so surface one shared reason.
   const generateResumeReason =
     props.job.pdfSource === "uploaded"
       ? "You uploaded a custom resume. Delete it in Documents to tailor and generate from your content."
-      : null;
+      : appliedLockReason;
   // PDF already matches the saved tailored content (fingerprint current), so
   // there is nothing to rebuild — disable to avoid pointless clicks. Editing a
   // section flips freshness to "stale" via autosave and re-enables it.

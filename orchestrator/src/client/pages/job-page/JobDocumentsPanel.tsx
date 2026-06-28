@@ -318,6 +318,11 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
   const [isDeletingPdf, setIsDeletingPdf] = useState(false);
   const coverLetterInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Once applied, the application is sent — documents are read-only: no upload,
+  // replace, delete or rebuild (rebuilding would also bounce the job out of
+  // Applied). View/Download stay available.
+  const isApplied = job.status === "applied" || job.status === "in_progress";
+
   const documentsQuery = useQuery({
     queryKey: queryKeys.jobs.documents(job.id),
     queryFn: () => api.getJobDocuments(job.id),
@@ -493,14 +498,14 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={onUploadPdf}
-                  disabled={isUploadingPdf}
+                  disabled={isUploadingPdf || isApplied}
                 >
                   <FileText className="mr-2 h-4 w-4" />
                   Resume
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => coverLetterInputRef.current?.click()}
-                  disabled={isUploadingCoverLetter}
+                  disabled={isUploadingCoverLetter || isApplied}
                 >
                   <FileSignature className="mr-2 h-4 w-4" />
                   Cover letter
@@ -567,7 +572,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       size="sm"
                       variant="ghost"
                       onClick={onUploadPdf}
-                      disabled={isUploadingPdf}
+                      disabled={isUploadingPdf || isApplied}
                     >
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
                       Replace
@@ -578,7 +583,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         variant="ghost"
                         className="text-red-500 hover:text-red-600"
                         onClick={() => setPendingPdfDelete("resume")}
-                        disabled={isDeletingPdf}
+                        disabled={isDeletingPdf || isApplied}
                       >
                         <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                         Delete
@@ -586,9 +591,11 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                     ) : (
                       <Tip
                         content={
-                          job.resumeFreshness === "current"
-                            ? "Resume PDF is already up-to-date."
-                            : "Build the PDF from your saved tailored content."
+                          isApplied
+                            ? "This job is already applied — building is locked."
+                            : job.resumeFreshness === "current"
+                              ? "Resume PDF is already up-to-date."
+                              : "Build the PDF from your saved tailored content."
                         }
                         asChild
                         clickBehavior="none"
@@ -600,7 +607,8 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           disabled={
                             isRegeneratingResume ||
                             Boolean(pdfRegeneratingReason) ||
-                            job.resumeFreshness === "current"
+                            job.resumeFreshness === "current" ||
+                            isApplied
                           }
                         >
                           {isRegeneratingResume || pdfRegeneratingReason ? (
@@ -683,7 +691,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                       size="sm"
                       variant="ghost"
                       onClick={() => coverLetterInputRef.current?.click()}
-                      disabled={isUploadingCoverLetter}
+                      disabled={isUploadingCoverLetter || isApplied}
                     >
                       {isUploadingCoverLetter ? (
                         <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -698,7 +706,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         variant="ghost"
                         className="text-red-500 hover:text-red-600"
                         onClick={() => setPendingPdfDelete("cover")}
-                        disabled={isDeletingPdf}
+                        disabled={isDeletingPdf || isApplied}
                       >
                         <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                         Delete
@@ -710,7 +718,8 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         onClick={() => void handleGenerateCoverLetter()}
                         disabled={
                           isGeneratingCoverLetter ||
-                          job.coverLetterFreshness === "current"
+                          job.coverLetterFreshness === "current" ||
+                          isApplied
                         }
                       >
                         {isGeneratingCoverLetter ? (
