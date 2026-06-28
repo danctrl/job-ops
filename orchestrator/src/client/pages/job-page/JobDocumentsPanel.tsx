@@ -99,7 +99,7 @@ const FRESHNESS_PILL: Record<
     label: "Out of date",
     className: "bg-amber-500/10 text-amber-300",
     tooltip:
-      "Text saved — the PDF rebuilds automatically. Use Regenerate to do it now.",
+      "Text saved — the PDF rebuilds automatically. Use Build PDF to do it now.",
   },
   uploaded: {
     label: "Uploaded",
@@ -588,7 +588,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         content={
                           job.resumeFreshness === "current"
                             ? "Resume PDF is already up-to-date."
-                            : "Update the PDF with your saved tailored content."
+                            : "Build the PDF from your saved tailored content."
                         }
                         asChild
                         clickBehavior="none"
@@ -608,7 +608,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           ) : (
                             <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
                           )}
-                          Regenerate
+                          Build PDF
                         </Button>
                       </Tip>
                     )}
@@ -648,7 +648,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                           freshness={job.coverLetterFreshness}
                           tooltip={
                             job.coverLetterFreshness === "stale"
-                              ? "This cover letter predates your latest changes. Use Regenerate to refresh it."
+                              ? "This cover letter predates your latest changes. Use Build PDF to refresh it."
                               : undefined
                           }
                         />
@@ -718,7 +718,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
                         ) : (
                           <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
                         )}
-                        Regenerate
+                        Build PDF
                       </Button>
                     )}
                   </div>
