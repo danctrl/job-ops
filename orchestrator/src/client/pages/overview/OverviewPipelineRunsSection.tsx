@@ -124,8 +124,8 @@ function RunsList(props: {
       >
         <div>Run</div>
         <div>Status</div>
-        <div className="text-right">Discovered</div>
-        <div className="text-right">Processed</div>
+        <div>Discovered</div>
+        <div>Processed</div>
       </div>
 
       <div className="space-y-2">
@@ -163,7 +163,7 @@ function RunsList(props: {
               <div className="md:self-center">
                 <RunStatusBadge status={displayStatus} />
               </div>
-              <div className="md:self-center md:text-right">
+              <div className="md:self-center">
                 <div className="text-xs text-muted-foreground md:hidden">
                   Discovered
                 </div>
@@ -171,7 +171,7 @@ function RunsList(props: {
                   {run.jobsDiscovered.toLocaleString()}
                 </div>
               </div>
-              <div className="md:self-center md:text-right">
+              <div className="md:self-center">
                 <div className="text-xs text-muted-foreground md:hidden">
                   Processed
                 </div>
