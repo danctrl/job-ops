@@ -67,6 +67,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { parseJobBrief } from "@/client/components/JobBriefPane";
 import { showErrorToast } from "@/client/lib/error-toast";
@@ -203,6 +204,11 @@ const getDefaultInspectorTab = (job: Job | null): InspectorTab => {
   return "brief";
 };
 
+const parseInspectorTab = (value: string | null): InspectorTab | null =>
+  value === "brief" || value === "tailoring" || value === "apply"
+    ? value
+    : null;
+
 const Stat: React.FC<{
   label: string;
   value?: string | null;
@@ -273,7 +279,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   onJobUpdated,
   onPauseRefreshChange,
 }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("brief");
+  // Restore the inspector tab once when returning from the Job Page (it carries
+  // the tab back via ?inspector=…), so the navigation circle closes.
+  const initialInspectorFromUrlRef = useRef<InspectorTab | null>(
+    parseInspectorTab(new URLSearchParams(location.search).get("inspector")),
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [applyPrompt, setApplyPrompt] = useState<
@@ -373,7 +386,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     const currentSelectionKey = `${activeTab}:${selectedJob.id}`;
     if (previousSelectionKeyRef.current === currentSelectionKey) return;
     previousSelectionKeyRef.current = currentSelectionKey;
-    setInspectorTab(getDefaultInspectorTab(selectedJob));
+    // On the first selection after mount, honor an inspector tab carried back
+    // from the Job Page; otherwise fall back to the default (Brief).
+    const restored = initialInspectorFromUrlRef.current;
+    initialInspectorFromUrlRef.current = null;
+    setInspectorTab(restored ?? getDefaultInspectorTab(selectedJob));
     setIsEditDetailsOpen(false);
     onPauseRefreshChange?.(false);
   }, [activeTab, selectedJob, onPauseRefreshChange]);
@@ -515,6 +532,16 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     () => setFocusCoverLetter(false),
     [],
   );
+
+  // Open the standalone Job Page, remembering where to return — including the
+  // current inspector tab — so Back lands exactly where the user left.
+  const openJobPage = useCallback(() => {
+    if (!selectedJob) return;
+    const params = new URLSearchParams(location.search);
+    params.set("inspector", inspectorTab);
+    const backTo = `${location.pathname}?${params.toString()}`;
+    navigate(`/job/${selectedJob.id}`, { state: { jobPageBackTo: backTo } });
+  }, [selectedJob, location.pathname, location.search, inspectorTab, navigate]);
 
   // Final check (tailoring → apply): needs a resume PDF. The cover-letter
   // question lives here now — if none is generated, ask before moving on.
@@ -958,13 +985,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   <Edit2 className="mr-2 h-4 w-4" />
                   Edit details
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setInspectorTab("brief");
-                  }}
-                >
-                  <Edit2 className="mr-2 h-4 w-4" />
-                  View job description
+                <DropdownMenuItem onSelect={openJobPage}>
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Open Job Page
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void handleCopyInfo()}>
                   <Copy className="mr-2 h-4 w-4" />
@@ -1198,14 +1221,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   </div>
 
                   <Button
-                    asChild
                     variant="outline"
                     className="w-full justify-center sm:w-auto sm:shrink-0"
+                    onClick={openJobPage}
                   >
-                    <a href={`/job/${selectedJob.id}`}>
-                      Open Job Page
-                      <ArrowRight />
-                    </a>
+                    Open Job Page
+                    <ArrowRight />
                   </Button>
                 </div>
               </div>
