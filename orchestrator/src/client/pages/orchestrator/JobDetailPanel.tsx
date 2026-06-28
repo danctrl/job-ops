@@ -297,6 +297,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [applyPhase, setApplyPhase] = useState<"idle" | "loading" | "success">(
     "idle",
   );
+  // Local lock for the Tailoring "Build PDF" CTA so it rings + disables the
+  // instant it's clicked, not only once the server flips pdfRegenerating.
+  const [isBuildingPdf, setIsBuildingPdf] = useState(false);
   const [focusCoverLetter, setFocusCoverLetter] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false);
@@ -559,6 +562,17 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     () => setFocusCoverLetter(false),
     [],
   );
+
+  // Trigger the lifted resume build, locking the CTA for the whole duration.
+  const handleBuildPdf = useCallback(async () => {
+    if (!buildPdfRef.current || isBuildingPdf) return;
+    setIsBuildingPdf(true);
+    try {
+      await buildPdfRef.current();
+    } finally {
+      setIsBuildingPdf(false);
+    }
+  }, [isBuildingPdf]);
 
   // Open the standalone Job Page, remembering where to return — including the
   // current inspector tab — so Back lands exactly where the user left.
@@ -893,11 +907,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         };
       }
       if (draftReady) {
-        const building = Boolean(selectedJob.pdfRegenerating);
+        const building = isBuildingPdf || Boolean(selectedJob.pdfRegenerating);
         return {
           label: building ? "Building…" : "Build PDF",
-          icon: building ? busyIcon : <FileText className="h-3.5 w-3.5" />,
-          onClick: () => void buildPdfRef.current?.(),
+          icon: building ? (
+            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          ) : (
+            <FileText className="h-3.5 w-3.5" />
+          ),
+          onClick: () => void handleBuildPdf(),
           disabled: primaryBusy || building,
           reason: null,
           showKbd: false,
