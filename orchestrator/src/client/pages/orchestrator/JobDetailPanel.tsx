@@ -187,12 +187,11 @@ const getPrimaryAction = (job: Job): string => {
   return "Review Job";
 };
 
-const getDefaultInspectorTab = (
-  job: Job | null,
-  activeTab: FilterTab,
-): InspectorTab => {
+const getDefaultInspectorTab = (job: Job | null): InspectorTab => {
   if (!job) return "brief";
-  if (activeTab === "ready" || job.status === "ready") return "apply";
+  // Ready jobs land on Tailoring so the user can verify/tweak before applying;
+  // everything else (discovered, applied, …) opens on Brief to read first.
+  if (job.status === "ready") return "tailoring";
   return "brief";
 };
 
@@ -353,7 +352,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     const currentSelectionKey = `${activeTab}:${currentJobId ?? ""}`;
     if (previousSelectionKeyRef.current === currentSelectionKey) return;
     previousSelectionKeyRef.current = currentSelectionKey;
-    setInspectorTab(getDefaultInspectorTab(selectedJob, activeTab));
+    setInspectorTab(getDefaultInspectorTab(selectedJob));
     setIsEditDetailsOpen(false);
     onPauseRefreshChange?.(false);
   }, [activeTab, selectedJob, onPauseRefreshChange]);

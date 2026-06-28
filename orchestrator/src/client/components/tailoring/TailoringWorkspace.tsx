@@ -616,8 +616,8 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
               </p>
               <p className="mt-0.5 text-[11px] text-muted-foreground/75">
                 {isDraftReady
-                  ? "Review optional sections before generating the PDF."
-                  : "Add a summary and headline to generate the PDF."}
+                  ? "Review optional sections before building the PDF."
+                  : "Generate Sections before building the PDF."}
               </p>
             </div>
           </div>

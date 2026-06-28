@@ -217,7 +217,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
-    fireEvent.click(screen.getByRole("tab", { name: /apply/i }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
 
     expect(
       screen.getByText(
@@ -247,6 +247,8 @@ describe("JobDetailPanel", () => {
       onSelectJobId: vi.fn(),
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
 
     const applyPanel = within(getApplyPanel());
     const openListing = applyPanel.getByRole("link", {
@@ -298,6 +300,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
     fireEvent.click(screen.getByRole("button", { name: /download pdf/i }));
 
     await waitFor(() =>
@@ -325,7 +328,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
-    fireEvent.click(screen.getByRole("tab", { name: /apply/i }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
 
     expect(
       screen.getByRole("button", { name: /download pdf/i }),
@@ -497,6 +500,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated,
     });
 
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
     fireEvent.click(
       within(getApplyPanel()).getByRole("button", { name: /mark applied/i }),
     );
