@@ -24,6 +24,8 @@ type CoverLetterEditorProps = {
   // When set true (e.g. from the Final-check "Add cover letter" prompt),
   // generate the body and build the PDF once the section is open.
   autoGenerate?: boolean;
+  // Lifts the cover-letter PDF build so a parent CTA can trigger it.
+  onRegisterBuild?: (build: () => Promise<void>) => void;
 };
 
 const AUTOSAVE_DELAY_MS = 800;
@@ -47,6 +49,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   job,
   onUpdate,
   autoGenerate = false,
+  onRegisterBuild,
 }) => {
   const seed = useMemo(() => detailsFromJob(job), [job]);
 
@@ -220,6 +223,14 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
     autoGenRanRef.current = true;
     void autoRunRef.current();
   }, [autoGenerate, isLocked, body, job.coverLetterPath]);
+
+  // Lift the build so a parent CTA can rebuild the cover letter PDF. Read the
+  // latest handler through a ref so the registration stays stable.
+  const buildPdfRef = useRef(handleUpdatePdf);
+  buildPdfRef.current = handleUpdatePdf;
+  useEffect(() => {
+    onRegisterBuild?.(() => buildPdfRef.current());
+  }, [onRegisterBuild]);
 
   return (
     <AccordionItem value="cover-letter" className={sectionClass}>

@@ -43,6 +43,7 @@ interface TailoringWorkspaceEditorProps extends TailoringWorkspaceBaseProps {
   onUpdate: () => void | Promise<void>;
   onRegisterSave?: (save: () => Promise<void>) => void;
   onRegisterBuildPdf?: (build: () => Promise<void>) => void;
+  onRegisterCoverLetterBuild?: (build: () => Promise<void>) => void;
   onBeforeGenerate?: () => boolean | Promise<boolean>;
 }
 
@@ -247,6 +248,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       return;
     }
 
+    let didSave = false;
     const savePromise = (async () => {
       try {
         do {
@@ -265,6 +267,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
           if (isMountedRef.current) setAutosaveStatus("saving");
           const snapshotKey = getTailoringSavePayloadKey(snapshot);
           const updatedJob = await api.updateJob(props.job.id, snapshot);
+          didSave = true;
           if (!isMountedRef.current) return;
           const updatedPayload = toSavePayloadFromJob(updatedJob);
 
@@ -308,7 +311,13 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
 
     saveInFlightRef.current = savePromise;
     await savePromise;
-  }, [markSavedJob, markSavedSnapshot, props.job.id]);
+    // Notify the parent so selectedJob's resumeFreshness re-derives (PDF goes
+    // stale on edits) — keeps the Final-check/Build-PDF CTA consistent with the
+    // cover-letter editor, which already refreshes on save.
+    if (didSave) {
+      void props.onUpdate();
+    }
+  }, [markSavedJob, markSavedSnapshot, props.job.id, props.onUpdate]);
 
   const flushAutosave = useCallback(async () => {
     if (autosaveTimerRef.current) {
@@ -544,6 +553,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       onCoverLetterUpdate: props.onUpdate,
       focusCoverLetter: props.focusCoverLetter,
       onCoverLetterFocusConsumed: props.onCoverLetterFocusConsumed,
+      onRegisterCoverLetterBuild: props.onRegisterCoverLetterBuild,
     }),
     [
       catalog,
@@ -588,6 +598,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
       props.onUpdate,
       props.focusCoverLetter,
       props.onCoverLetterFocusConsumed,
+      props.onRegisterCoverLetterBuild,
     ],
   );
 

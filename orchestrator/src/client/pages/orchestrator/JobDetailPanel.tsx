@@ -314,6 +314,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   // Resume Build PDF action, lifted from TailoringWorkspace so the inspector CTA
   // can trigger it when the draft is ready but the PDF isn't built yet.
   const buildPdfRef = useRef<(() => Promise<void>) | null>(null);
+  const coverLetterBuildRef = useRef<(() => Promise<void>) | null>(null);
   const uploadPdfInputRef = useRef<HTMLInputElement | null>(null);
   const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
   const uploadDocumentInputRef = useRef<HTMLInputElement | null>(null);
@@ -563,16 +564,32 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     [],
   );
 
-  // Trigger the lifted resume build, locking the CTA for the whole duration.
+  // Build every stale document so one click can unlock the final check: rebuild
+  // the resume if it isn't current/uploaded, and the cover letter if it has
+  // content that isn't current/uploaded. Locks the CTA for the whole duration.
   const handleBuildPdf = useCallback(async () => {
-    if (!buildPdfRef.current || isBuildingPdf) return;
+    if (isBuildingPdf || !selectedJob) return;
+    const resumeNeedsBuild = !(
+      selectedJob.resumeFreshness === "current" ||
+      selectedJob.resumeFreshness === "uploaded"
+    );
+    const coverHasContent =
+      Boolean(selectedJob.coverLetterPath) ||
+      Boolean(selectedJob.coverLetterDetails?.body?.trim());
+    const coverNeedsBuild =
+      coverHasContent &&
+      !(
+        selectedJob.coverLetterFreshness === "current" ||
+        selectedJob.coverLetterFreshness === "uploaded"
+      );
     setIsBuildingPdf(true);
     try {
-      await buildPdfRef.current();
+      if (resumeNeedsBuild) await buildPdfRef.current?.();
+      if (coverNeedsBuild) await coverLetterBuildRef.current?.();
     } finally {
       setIsBuildingPdf(false);
     }
-  }, [isBuildingPdf]);
+  }, [isBuildingPdf, selectedJob]);
 
   // Open the standalone Job Page, remembering where to return — including the
   // current inspector tab — so Back lands exactly where the user left.
@@ -1275,6 +1292,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             onCoverLetterFocusConsumed={handleCoverLetterFocusConsumed}
             onRegisterBuildPdf={(build) => {
               buildPdfRef.current = build;
+            }}
+            onRegisterCoverLetterBuild={(build) => {
+              coverLetterBuildRef.current = build;
             }}
           />
         </TabsContent>

@@ -83,6 +83,7 @@ interface TailoringSectionsProps {
   // letter" apply prompt), then call onCoverLetterFocusConsumed to clear it.
   focusCoverLetter?: boolean;
   onCoverLetterFocusConsumed?: () => void;
+  onRegisterCoverLetterBuild?: (build: () => Promise<void>) => void;
 }
 
 type SectionState =
@@ -372,6 +373,7 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
   onCoverLetterUpdate,
   focusCoverLetter = false,
   onCoverLetterFocusConsumed,
+  onRegisterCoverLetterBuild,
 }) => {
   const [keywordDrafts, setKeywordDrafts] = useState<Record<string, string>>(
     {},
@@ -831,6 +833,7 @@ export const TailoringSections: React.FC<TailoringSectionsProps> = ({
         job={job}
         onUpdate={onCoverLetterUpdate}
         autoGenerate={focusCoverLetter}
+        onRegisterBuild={onRegisterCoverLetterBuild}
       />
     </Accordion>
   );
