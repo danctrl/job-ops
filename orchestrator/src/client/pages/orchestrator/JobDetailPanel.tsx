@@ -61,7 +61,6 @@ import {
   MoreHorizontal,
   Paperclip,
   RefreshCcw,
-  Sparkles,
   Star,
   Upload,
   XCircle,
@@ -280,6 +279,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [applyPrompt, setApplyPrompt] = useState<
     "final-check-no-cover" | "confirm-apply" | null
   >(null);
+  // Drives the Mark Applied button animation: spinning ring while the request
+  // is in flight, then a checkmark that lingers briefly before the job moves.
+  const [applyPhase, setApplyPhase] = useState<"idle" | "loading" | "success">(
+    "idle",
+  );
   const [focusCoverLetter, setFocusCoverLetter] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false);
@@ -454,6 +458,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     setApplyPrompt(null);
     try {
       setIsApplying(true);
+      setApplyPhase("loading");
       await markAsAppliedMutation.mutateAsync(selectedJob.id);
       trackProductEvent("jobs_job_action_completed", {
         action: "mark_applied",
@@ -461,6 +466,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         from_status: selectedJob.status,
         to_status: "applied",
       });
+      // Hold the checkmark briefly so the success reads as a smooth beat
+      // before the job moves to the Applied column.
+      setApplyPhase("success");
+      await new Promise((resolve) => setTimeout(resolve, 1300));
       toast.success("Marked as applied", {
         description: `${selectedJob.title} at ${selectedJob.employer}`,
       });
@@ -470,8 +479,37 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       showErrorToast(error, "Failed to mark as applied");
     } finally {
       setIsApplying(false);
+      setApplyPhase("idle");
     }
   }, [handleJobMoved, markAsAppliedMutation, onJobUpdated, selectedJob]);
+
+  // Mark Applied button visuals by phase: spinning ring → animated checkmark.
+  const renderApplyIcon = (sizeClass: string) => {
+    if (applyPhase === "loading") {
+      return (
+        <span
+          className={cn(
+            "inline-block animate-spin rounded-full border-2 border-white/40 border-t-white",
+            sizeClass,
+          )}
+        />
+      );
+    }
+    if (applyPhase === "success") {
+      return (
+        <CheckCircle2
+          className={cn("animate-in zoom-in-50 duration-300", sizeClass)}
+        />
+      );
+    }
+    return <CheckCircle2 className={sizeClass} />;
+  };
+  const applyLabel =
+    applyPhase === "loading"
+      ? "Applying…"
+      : applyPhase === "success"
+        ? "Applied"
+        : "Mark Applied";
 
   const handleCoverLetterFocusConsumed = useCallback(
     () => setFocusCoverLetter(false),
@@ -753,40 +791,63 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     disabled: boolean;
     reason: string | null;
     showKbd: boolean;
+    // null = use the status tone; otherwise a step-colored button class.
+    colorClass: string | null;
+    // On hover, the next step's color wipes in from the right.
+    hoverColorClass: string | null;
   } = (() => {
     const busyIcon = <Loader2 className="h-3.5 w-3.5 animate-spin" />;
+    // Step colors so the flow reads left-to-right: Brief blue → Tailoring
+    // amber → Apply green.
+    const tailoringColor = "bg-amber-600 text-white hover:bg-amber-500";
+    const applyColor = "bg-emerald-600 text-white hover:bg-emerald-500";
     if (isPreApplication && inspectorTab === "brief") {
       return {
         label: "Start Tailoring",
-        icon: primaryBusy ? busyIcon : <Sparkles className="h-3.5 w-3.5" />,
+        icon: primaryBusy ? busyIcon : null,
         onClick: () => setInspectorTab("tailoring"),
         disabled: primaryBusy,
         reason: null,
         showKbd: false,
+        colorClass: tailoringColor,
+        // Hover wipes in the next step's (ready) green.
+        hoverColorClass: "bg-emerald-600",
       };
     }
     if (isPreApplication && inspectorTab === "tailoring") {
+      // Turns green + clickable only once the resume PDF is built; otherwise it
+      // stays an amber warning prompting the user to finish tailoring.
       return {
-        label: "Final check",
-        icon: primaryBusy ? busyIcon : <ArrowRight className="h-3.5 w-3.5" />,
+        label: hasResumePdf ? "Final check" : "Finish tailoring",
+        icon: primaryBusy ? (
+          busyIcon
+        ) : hasResumePdf ? (
+          <ArrowRight className="h-3.5 w-3.5" />
+        ) : (
+          <AlertTriangle className="h-3.5 w-3.5" />
+        ),
         onClick: requestFinalCheck,
         disabled: primaryBusy || !hasResumePdf,
         reason: hasResumePdf ? null : "Build your resume PDF first.",
         showKbd: false,
+        colorClass: hasResumePdf ? applyColor : tailoringColor,
+        hoverColorClass: null,
       };
     }
     if (isPreApplication) {
       // Apply tab. A built discovered/ready job can be marked applied.
       const canApply = hasResumePdf;
       return {
-        label: "Mark Applied",
-        icon: primaryBusy ? busyIcon : <CheckCircle2 className="h-3.5 w-3.5" />,
+        label: applyLabel,
+        icon: renderApplyIcon("h-3.5 w-3.5"),
         onClick: requestMarkApplied,
         disabled: primaryBusy || !canApply,
         reason: canApply
           ? null
           : "Build your resume PDF before marking as applied.",
-        showKbd: selectedJob.status === "ready",
+        showKbd: selectedJob.status === "ready" && applyPhase === "idle",
+        colorClass: applyColor,
+        hoverColorClass: null,
       };
     }
     // Applied / in_progress / processing / skipped / expired: status action.
@@ -797,6 +858,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       disabled: primaryBusy || selectedJob.status === "processing",
       reason: null,
       showKbd: false,
+      colorClass: null,
+      hoverColorClass: null,
     };
   })();
 
@@ -874,15 +937,26 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 onClick={() => void primaryStep.onClick()}
                 disabled={primaryStep.disabled}
                 className={cn(
-                  "col-start-1 row-start-2 w-full min-w-0 justify-start sm:w-auto sm:justify-center",
-                  tone.button,
+                  "group/cta relative col-start-1 row-start-2 w-full min-w-0 justify-start overflow-hidden sm:w-auto sm:justify-center",
+                  primaryStep.colorClass ?? tone.button,
                 )}
               >
-                {primaryStep.icon}
-                {primaryStep.label}
-                {primaryStep.showKbd ? (
-                  <KbdHint shortcut="a" className="ml-1" />
+                {primaryStep.hoverColorClass ? (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-0 z-0 translate-x-full transition-transform duration-300 ease-out group-hover/cta:translate-x-0",
+                      primaryStep.hoverColorClass,
+                    )}
+                  />
                 ) : null}
+                <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
+                  {primaryStep.icon}
+                  {primaryStep.label}
+                  {primaryStep.showKbd ? (
+                    <KbdHint shortcut="a" className="ml-1" />
+                  ) : null}
+                </span>
               </Button>
             </TooltipWhenDisabled>
 
@@ -916,7 +990,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => rescoreJob(selectedJob.id)}
-                  disabled={isRescoring}
+                  disabled={isRescoring || isPostApplication}
                 >
                   <RefreshCcw
                     className={cn(
@@ -1194,13 +1268,11 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                   onClick={requestMarkApplied}
                   disabled={!isPreApplication || primaryBusy || !hasResumePdf}
                 >
-                  {isApplying ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="size-3.5" />
-                  )}
-                  Mark Applied
-                  <KbdHint shortcut="a" className="ml-auto" />
+                  {renderApplyIcon("size-3.5")}
+                  {applyLabel}
+                  {applyPhase === "idle" ? (
+                    <KbdHint shortcut="a" className="ml-auto" />
+                  ) : null}
                 </Button>
               </TooltipWhenDisabled>
             </div>

@@ -533,7 +533,10 @@ describe("JobDetailPanel", () => {
     await waitFor(() =>
       expect(api.markAsApplied).toHaveBeenCalledWith("job-1"),
     );
-    expect(onJobUpdated).toHaveBeenCalled();
+    // onJobUpdated fires after the success-checkmark hold (~1.3s).
+    await waitFor(() => expect(onJobUpdated).toHaveBeenCalled(), {
+      timeout: 2500,
+    });
   });
 
   it("moves an applied job to in progress from the action button", async () => {
