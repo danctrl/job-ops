@@ -383,7 +383,7 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
       await queryClient.invalidateQueries({
         queryKey: queryKeys.jobs.detail(job.id),
       });
-      toast.success("Cover letter replaced");
+      toast.success("Cover letter uploaded");
     } catch (error) {
       showErrorToast(error, "Failed to replace cover letter");
     } finally {

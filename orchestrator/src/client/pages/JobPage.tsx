@@ -462,9 +462,7 @@ export const JobPage: React.FC = () => {
       setIsUploadingPdf(true);
       await uploadJobPdfFromFile(job.id, file);
       await loadData();
-      toast.success(
-        job.pdfPath ? "Resume PDF replaced" : "Resume PDF attached",
-      );
+      toast.success("Resume uploaded");
     } catch (error) {
       showErrorToast(error, "Failed to upload resume PDF");
     } finally {

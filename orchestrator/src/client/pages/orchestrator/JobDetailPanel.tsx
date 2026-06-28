@@ -361,8 +361,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   }, [loadCatalog]);
 
   useEffect(() => {
-    const currentJobId = selectedJob?.id ?? null;
-    const currentSelectionKey = `${activeTab}:${currentJobId ?? ""}`;
+    // Ignore transient null selections (e.g. while the job detail reloads after
+    // a document upload bumps updatedAt). Only reset the inspector when the
+    // selection genuinely changes to a different job or tab — otherwise a null
+    // round-trip would bounce the user back to Brief.
+    if (!selectedJob) return;
+    const currentSelectionKey = `${activeTab}:${selectedJob.id}`;
     if (previousSelectionKeyRef.current === currentSelectionKey) return;
     previousSelectionKeyRef.current = currentSelectionKey;
     setInspectorTab(getDefaultInspectorTab(selectedJob));
@@ -634,9 +638,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       try {
         setIsUploadingPdf(true);
         await uploadJobPdfFromFile(selectedJob.id, file);
-        toast.success(
-          selectedJob.pdfPath ? "Resume PDF replaced" : "Resume PDF uploaded",
-        );
+        toast.success("Resume uploaded");
         await onJobUpdated();
       } catch (error) {
         showErrorToast(error, "Failed to upload PDF");
@@ -664,11 +666,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           mediaType: payload.mediaType ?? undefined,
           dataBase64: payload.dataBase64,
         });
-        toast.success(
-          selectedJob.coverLetterPath
-            ? "Cover letter replaced"
-            : "Cover letter attached",
-        );
+        toast.success("Cover letter uploaded");
         await onJobUpdated();
       } catch (error) {
         showErrorToast(error, "Failed to upload cover letter");
