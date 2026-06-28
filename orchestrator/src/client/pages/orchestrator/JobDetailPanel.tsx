@@ -308,6 +308,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const [openedListingJobIds, setOpenedListingJobIds] = useState<Set<string>>(
     () => new Set(),
   );
+  // Resume Build PDF action, lifted from TailoringWorkspace so the inspector CTA
+  // can trigger it when the draft is ready but the PDF isn't built yet.
+  const buildPdfRef = useRef<(() => Promise<void>) | null>(null);
   const uploadPdfInputRef = useRef<HTMLInputElement | null>(null);
   const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
   const uploadDocumentInputRef = useRef<HTMLInputElement | null>(null);
@@ -383,6 +386,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     resumeBuilt &&
     !selectedJob?.pdfRegenerating &&
     (!hasCoverLetterContent || coverLetterBuilt);
+  // Draft is ready (resume sections generated) even if the PDF isn't built yet —
+  // e.g. an auto-drafted high-rated job. Used to offer "Build PDF" instead of an
+  // alarming "Finish tailoring" warning.
+  const draftReady = hasTailoredSummary && hasTailoredSkills;
   const brief = parseJobBrief(selectedJob?.jobBrief || null);
 
   const loadCatalog = useCallback(async () => {
@@ -869,22 +876,42 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       };
     }
     if (isPreApplication && inspectorTab === "tailoring") {
-      // Turns green + clickable only once the resume PDF is built; otherwise it
-      // stays an amber warning prompting the user to finish tailoring.
+      // Three states:
+      //  - everything built  → green "Final check" (go to apply)
+      //  - draft ready, PDF not built/stale → "Build PDF" (build it; e.g. an
+      //    auto-drafted high-rated job arrives ready but unbuilt)
+      //  - no sections yet   → amber "Finish tailoring" warning
+      if (finalCheckReady) {
+        return {
+          label: "Final check",
+          icon: primaryBusy ? busyIcon : null,
+          onClick: requestFinalCheck,
+          disabled: primaryBusy,
+          reason: null,
+          showKbd: false,
+          colorClass: applyColor,
+        };
+      }
+      if (draftReady) {
+        const building = Boolean(selectedJob.pdfRegenerating);
+        return {
+          label: building ? "Building…" : "Build PDF",
+          icon: building ? busyIcon : <FileText className="h-3.5 w-3.5" />,
+          onClick: () => void buildPdfRef.current?.(),
+          disabled: primaryBusy || building,
+          reason: null,
+          showKbd: false,
+          colorClass: tailoringColor,
+        };
+      }
       return {
-        label: finalCheckReady ? "Final check" : "Finish tailoring",
-        icon: primaryBusy ? (
-          busyIcon
-        ) : finalCheckReady ? null : (
-          <AlertTriangle className="h-3.5 w-3.5" />
-        ),
+        label: "Finish tailoring",
+        icon: <AlertTriangle className="h-3.5 w-3.5" />,
         onClick: requestFinalCheck,
-        disabled: primaryBusy || !finalCheckReady,
-        reason: finalCheckReady
-          ? null
-          : "Build the latest PDF before the final check.",
+        disabled: true,
+        reason: "Generate your resume sections first.",
         showKbd: false,
-        colorClass: finalCheckReady ? applyColor : tailoringColor,
+        colorClass: tailoringColor,
       };
     }
     if (isPreApplication) {
@@ -1228,6 +1255,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             onDirtyChange={onPauseRefreshChange}
             focusCoverLetter={focusCoverLetter}
             onCoverLetterFocusConsumed={handleCoverLetterFocusConsumed}
+            onRegisterBuildPdf={(build) => {
+              buildPdfRef.current = build;
+            }}
           />
         </TabsContent>
 
