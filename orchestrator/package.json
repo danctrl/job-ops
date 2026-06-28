@@ -28,6 +28,8 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.4.0",
     "@iconify-json/tabler": "^1.2.35",
     "@iconify/react": "^6.0.2",
