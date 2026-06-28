@@ -923,11 +923,15 @@ export const JobPage: React.FC = () => {
               isBusy={isBusy}
               pdfActionsDisabled={pdfActionsDisabled}
               pdfDownloadLabel={pdfLabels.download}
-              onStartTailoring={() => navigate(`/jobs/discovered/${job.id}`)}
+              onStartTailoring={() =>
+                navigate(`/jobs/discovered/${job.id}?inspector=tailoring`)
+              }
               onMarkApplied={() => void handleMarkApplied()}
               onMoveToInProgress={() => void handleMoveToInProgress()}
               onOpenLogEvent={() => setIsLogModalOpen(true)}
-              onEditTailoring={() => navigate(`/jobs/ready/${job.id}`)}
+              onEditTailoring={() =>
+                navigate(`/jobs/ready/${job.id}?inspector=tailoring`)
+              }
               onDownloadPdf={() => void handleDownloadPdf()}
               onSkip={() => void handleSkip()}
               onOpenEditDetails={openEditDetails}
