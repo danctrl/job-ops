@@ -951,8 +951,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const tone = statusTone[selectedJob.status];
   const openListingIsPrimary =
     selectedJob.status === "ready" && hasJobListing && !hasOpenedJobListing;
-  const markAppliedIsPrimary =
-    selectedJob.status === "ready" && (!hasJobListing || hasOpenedJobListing);
   const activeApplyCtaClassName =
     "border-emerald-500/40 bg-emerald-600 text-white hover:bg-emerald-500 hover:text-white";
   return (
@@ -1317,25 +1315,17 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
               />
               <TooltipWhenDisabled
                 reason={
-                  isPreApplication && !hasResumePdf
-                    ? "Build or upload a resume PDF before marking this job as applied."
-                    : null
+                  canDownloadAnyPdf ? null : "Build or upload a PDF to view it."
                 }
               >
                 <Button
-                  variant={markAppliedIsPrimary ? "default" : "outline"}
-                  className={cn(
-                    markAppliedIsPrimary && activeApplyCtaClassName,
-                  )}
+                  variant="outline"
                   size="sm"
-                  onClick={requestMarkApplied}
-                  disabled={!isPreApplication || primaryBusy || !hasResumePdf}
+                  onClick={() => openJobPage("documents")}
+                  disabled={!canDownloadAnyPdf}
                 >
-                  {renderApplyIcon("size-3.5")}
-                  {applyLabel}
-                  {applyPhase === "idle" ? (
-                    <KbdHint shortcut="a" className="ml-auto" />
-                  ) : null}
+                  <FileText className="size-3.5" />
+                  View PDF
                 </Button>
               </TooltipWhenDisabled>
             </div>

@@ -238,7 +238,7 @@ describe("JobDetailPanel", () => {
     ).toBeEnabled();
   });
 
-  it("promotes Mark Applied after the ready job listing is opened", async () => {
+  it("de-emphasizes the job listing CTA once it is opened", async () => {
     const job = createJob({
       status: "ready",
       jobUrl: "https://example.com/apply",
@@ -259,17 +259,12 @@ describe("JobDetailPanel", () => {
     const openListing = applyPanel.getByRole("link", {
       name: /open job listing/i,
     });
-    const markApplied = applyPanel.getByRole("button", {
-      name: /mark applied/i,
-    });
 
     expect(openListing).toHaveClass("bg-emerald-600");
-    expect(markApplied).not.toHaveClass("bg-emerald-600");
 
     fireEvent.click(openListing);
 
     expect(openListing).not.toHaveClass("bg-emerald-600");
-    expect(markApplied).toHaveClass("bg-emerald-600");
   });
 
   it("downloads PDFs with language-aware German transliteration", async () => {
@@ -339,8 +334,8 @@ describe("JobDetailPanel", () => {
       screen.getByRole("button", { name: /download pdf/i }),
     ).toBeDisabled();
     expect(
-      within(getApplyPanel()).queryByRole("button", { name: /view pdf/i }),
-    ).not.toBeInTheDocument();
+      within(getApplyPanel()).getByRole("button", { name: /view pdf/i }),
+    ).toBeDisabled();
   });
 
   it("shows an empty state when no job is selected", async () => {
@@ -524,9 +519,7 @@ describe("JobDetailPanel", () => {
     });
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: /apply/i }));
-    fireEvent.click(
-      within(getApplyPanel()).getByRole("button", { name: /mark applied/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^mark applied$/i }));
 
     // Confirm in the apply dialog.
     fireEvent.click(
