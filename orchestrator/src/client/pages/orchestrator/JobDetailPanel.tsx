@@ -362,7 +362,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     ? openedListingJobIds.has(selectedJob.id)
     : false;
   const applicationKitReady =
-    hasTailoredSummary && hasTailoredSkills && hasResumePdf;
+    hasResumePdf &&
+    (selectedJob?.resumeFreshness === "uploaded" ||
+      (hasTailoredSummary && hasTailoredSkills));
   // Final check requires everything to be actually built. The resume PDF must be
   // current/uploaded, and if there's any cover-letter content it must be built
   // too (current/uploaded) — any hand/AI edit flips freshness so the button
@@ -584,9 +586,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     if (!selectedJob) return;
     if (selectedJob.status !== "ready" && selectedJob.status !== "discovered")
       return;
-    if (!hasResumePdf) return;
+    if (!applicationKitReady) return;
     setApplyPrompt("confirm-apply");
-  }, [selectedJob, hasResumePdf]);
+  }, [selectedJob, applicationKitReady]);
 
   const handlePrimaryAction = useCallback(async () => {
     if (!selectedJob) return;
@@ -886,16 +888,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       };
     }
     if (isPreApplication) {
-      // Apply tab. A built discovered/ready job can be marked applied.
-      const canApply = hasResumePdf;
+      // Apply tab. Only enabled once the application materials are ready.
       return {
         label: applyLabel,
         icon: renderApplyIcon("h-3.5 w-3.5"),
         onClick: requestMarkApplied,
-        disabled: primaryBusy || !canApply,
-        reason: canApply
+        disabled: primaryBusy || !applicationKitReady,
+        reason: applicationKitReady
           ? null
-          : "Build your resume PDF before marking as applied.",
+          : "Get your application materials ready first.",
         showKbd: selectedJob.status === "ready" && applyPhase === "idle",
         colorClass: applyColor,
       };

@@ -513,6 +513,8 @@ describe("JobDetailPanel", () => {
       selectedJob: createJob({
         status: "ready",
         pdfPath: "data/pdfs/job-1.pdf",
+        tailoredSummary: "Summary",
+        tailoredSkills: "TypeScript, React",
       }),
       onSelectJobId: vi.fn(),
       onJobUpdated,
