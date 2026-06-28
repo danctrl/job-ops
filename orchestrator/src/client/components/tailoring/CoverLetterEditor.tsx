@@ -1,7 +1,7 @@
 import * as api from "@client/api";
 import { showErrorToast } from "@client/lib/error-toast";
 import type { CoverLetterDetails, Job } from "@shared/types.js";
-import { FileText, Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -60,7 +60,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   const [salutation, setSalutation] = useState(seed.salutation);
   const [closing, setClosing] = useState(seed.closing);
 
-  const [isRerendering, setIsRerendering] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [isGeneratingAddress, setIsGeneratingAddress] = useState(false);
 
@@ -145,14 +144,11 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
 
   const handleUpdatePdf = async () => {
     try {
-      setIsRerendering(true);
       const updated = await api.rerenderCoverLetter(job.id);
       await onUpdate?.(updated);
       toast.success("Cover letter generated");
     } catch (error) {
       showErrorToast(error, "Failed to update cover letter PDF");
-    } finally {
-      setIsRerendering(false);
     }
   };
 
@@ -195,10 +191,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
 
   const isUploaded = job.coverLetterSource === "uploaded";
   const hasContent = Boolean(job.coverLetterPath) || body.trim().length > 0;
-  // PDF already matches the saved details (fingerprint current) — nothing to
-  // rebuild, so disable the build button to avoid pointless clicks. Editing a
-  // field flips freshness to "stale" via autosave, re-enabling it.
-  const coverLetterUpToDate = job.coverLetterFreshness === "current";
   // Lock the editor (shown read-only/greyed) when the cover letter can't change:
   // a custom upload can't be overwritten, and an applied job is sent.
   const lockReason = isUploaded
@@ -256,32 +248,6 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                 )}
                 Generate
-              </Button>
-            </TooltipWhenDisabled>
-            <TooltipWhenDisabled
-              reason={
-                lockReason ??
-                (coverLetterUpToDate && !isRerendering
-                  ? "PDF is already up-to-date."
-                  : null)
-              }
-            >
-              <Button
-                size="sm"
-                onClick={() => void handleUpdatePdf()}
-                disabled={
-                  isRerendering ||
-                  !hasContent ||
-                  coverLetterUpToDate ||
-                  isLocked
-                }
-              >
-                {isRerendering ? (
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <FileText className="mr-1.5 h-3.5 w-3.5" />
-                )}
-                Build PDF
               </Button>
             </TooltipWhenDisabled>
           </div>
