@@ -1,3 +1,4 @@
+import { PdfCanvasPreview } from "@client/components/PdfCanvasPreview";
 import { createCoverLetterSamplePreviewObjectUrl } from "@client/lib/private-pdf";
 import { useObjectUrl } from "@client/lib/useObjectUrl";
 import { SettingsSectionFrame } from "@client/pages/settings/components/SettingsSectionFrame";
@@ -9,6 +10,9 @@ import {
   COVER_LETTER_THEME_VALUES,
   type CoverLetterRenderer,
   type CoverLetterTheme,
+  LATEX_THEME_LABELS,
+  LATEX_THEME_VALUES,
+  type LatexTheme,
 } from "@shared/types.js";
 import { Loader2 } from "lucide-react";
 import type React from "react";
@@ -48,6 +52,11 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
     control,
     name: "coverLetterTheme",
   }) ?? "classic") as CoverLetterTheme;
+  // The LaTeX cover letter shares the resume's latexTheme setting.
+  const latexThemeValue = (useWatch({
+    control,
+    name: "latexTheme",
+  }) ?? "jake") as LatexTheme;
 
   const disabled = isLoading || isSaving;
 
@@ -61,8 +70,9 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
       createCoverLetterSamplePreviewObjectUrl({
         renderer: rendererValue,
         theme: themeValue,
+        latexTheme: latexThemeValue,
       }),
-    [rendererValue, themeValue],
+    [rendererValue, themeValue, latexThemeValue],
   );
   const { objectUrl: previewUrl, error: previewError } =
     useObjectUrl(loadPreview);
@@ -139,6 +149,40 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
           </div>
         ) : null}
 
+        {rendererValue === "latex" ? (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="cover-letter-latex-theme"
+              className="text-sm font-medium"
+            >
+              Template
+            </label>
+            <Select
+              value={latexThemeValue}
+              onValueChange={(value) =>
+                setDirtyTouchedValue("latexTheme", value as LatexTheme)
+              }
+              disabled={disabled}
+            >
+              <SelectTrigger id="cover-letter-latex-theme">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LATEX_THEME_VALUES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {LATEX_THEME_LABELS[value]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              LaTeX template used for generated cover letters. This is shared
+              with the résumé LaTeX template — danctrl is the exact Awesome-CV
+              design.
+            </p>
+          </div>
+        ) : null}
+
         <div className="space-y-1.5">
           <span className="text-sm font-medium">Preview</span>
           {previewError ? (
@@ -146,10 +190,10 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
               {previewError}
             </div>
           ) : previewUrl ? (
-            <iframe
-              title="Cover letter sample preview"
+            <PdfCanvasPreview
               src={previewUrl}
-              className="h-[520px] w-full rounded-md border border-border/50 bg-background"
+              title="Cover letter sample preview"
+              className="h-[520px] w-full"
             />
           ) : (
             <div className="flex h-[520px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
