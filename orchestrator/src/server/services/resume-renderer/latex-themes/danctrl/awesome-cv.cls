@@ -728,6 +728,25 @@
   \vspace{3mm}%
 }
 
+% Define a project entry. Like \cventry, but tuned for projects: it always emits
+% a single title|date row (never a forced empty position row, which is what left
+% a gap under keyword-less projects), then an optional subtitle line, then the
+% description.
+% Usage: \cvprojectentry{<title>}{<date>}{<subtitle>}{<description>}
+\newcommand{\cvprojectentry}[4]{%
+  \setlength\tabcolsep{0pt}
+  \setlength{\extrarowheight}{0pt}
+  \hfuzz=2pt
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} L{0.75\textwidth} R{0.25\textwidth}}
+    \entrytitlestyle{#1} & \entrydatestyle{#2} \\
+    \ifstrempty{#3}{}{\entrypositionstyle{#3} & \\}
+    \ifstrempty{#4}
+      {}
+      {\\[-2mm]\multicolumn{2}{L{\textwidth}}{\begin{minipage}[t]{\textwidth}\descriptionstyle{#4}\end{minipage}} \\}
+  \end{tabular*}%
+  \vspace{3mm}%
+}
+
 % Define an environment for cvsubentry
 \newenvironment{cvsubentries}{%
   \begin{center}

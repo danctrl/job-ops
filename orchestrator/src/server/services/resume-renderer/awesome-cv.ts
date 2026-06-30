@@ -241,17 +241,16 @@ function renderProjectEntry(
   entry: LatexResumeEntry,
   linkStyle: ProjectLinkStyle,
 ): string {
-  // Follow the same layout as volunteer/prose entries so projects line up with
-  // the rest of the CV: title (left, hyperlinked) in slot #2, the date in the
-  // bottom-right date slot #4, and the keywords subtitle beneath the title in
-  // the position slot #1. Keeping the date in slot #4 fills the second row so it
-  // isn't an empty gap. In "url" mode the full address joins the subtitle line.
+  // Use the dedicated \cvprojectentry: title (left, hyperlinked) and date on a
+  // single row, the keywords subtitle on its own line beneath (only when set, so
+  // keyword-less projects don't get a gap), then the description as a plain
+  // paragraph. In "url" mode the full address joins the subtitle line.
   const keywords = entry.subtitle ? escapeText(entry.subtitle) : "";
   const url =
     linkStyle === "url" && entry.url
       ? renderLink(cleanUrlForDisplay(entry.url), entry.url)
       : "";
-  const position = [keywords, url]
+  const subtitle = [keywords, url]
     .filter((part) => part.length > 0)
     .join("\\quad\\textbullet\\quad ");
   const title = entry.url
@@ -262,12 +261,11 @@ function renderProjectEntry(
     .map((bullet) => escapeText(bullet))
     .join(" ");
   return [
-    "  \\cventry",
-    `    {${position}}`,
+    "  \\cvprojectentry",
     `    {${title}}`,
-    "    {}",
     `    {${escapeText(entry.date ?? "")}}`,
-    paragraph ? `    {${paragraph}}` : "    {}",
+    `    {${subtitle}}`,
+    `    {${paragraph}}`,
   ].join("\n");
 }
 
