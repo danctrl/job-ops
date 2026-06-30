@@ -66,7 +66,7 @@ export const PDF_RENDERER_VALUES = ["rxresume", "latex", "typst"] as const;
 export type PdfRenderer = (typeof PDF_RENDERER_VALUES)[number];
 export const PDF_RENDERER_LABELS: Record<PdfRenderer, string> = {
   rxresume: "RxResume export",
-  latex: "Local LaTeX (Jake template)",
+  latex: "Local LaTeX",
   typst: "Local Typst",
 };
 
