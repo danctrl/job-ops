@@ -673,11 +673,15 @@
 % Define a section for CV
 % Usage: \cvsection{<section-title>}
 \newcommand{\cvsection}[1]{%
-  \Needspace{5\baselineskip}
+  % Reserve enough room that a section heading is never printed alone at the
+  % bottom of a page; \nobreak then forbids a page break between the heading rule
+  % and the first entry that follows it.
+  \Needspace{8\baselineskip}
   \vspace{\acvSectionTopSkip}
   \sectionstyle{#1}
   \phantomsection
   \color{sectiondivider}\vhrulefill{0.9pt}
+  \par\nobreak
 }
 
 % Define a subsection for CV

@@ -241,29 +241,32 @@ function renderProjectEntry(
   entry: LatexResumeEntry,
   linkStyle: ProjectLinkStyle,
 ): string {
-  // Mirror the education/experience layout so projects line up with the rest of
-  // the CV: title (left, hyperlinked) in slot #2, the date on the same line in
-  // the location slot #3, the tech/subtitle line beneath the title in the
-  // position slot #1, and the description as a plain paragraph (no bullets). In
-  // "url" mode the full address is shown under the date in slot #4.
-  const subtitle = entry.subtitle ? escapeText(entry.subtitle) : "";
-  const title = entry.url
-    ? `\\href{${escapeUrl(entry.url)}}{${escapeText(entry.title)}}`
-    : escapeText(entry.title);
-  const urlColumn =
+  // Follow the same layout as volunteer/prose entries so projects line up with
+  // the rest of the CV: title (left, hyperlinked) in slot #2, the date in the
+  // bottom-right date slot #4, and the keywords subtitle beneath the title in
+  // the position slot #1. Keeping the date in slot #4 fills the second row so it
+  // isn't an empty gap. In "url" mode the full address joins the subtitle line.
+  const keywords = entry.subtitle ? escapeText(entry.subtitle) : "";
+  const url =
     linkStyle === "url" && entry.url
       ? renderLink(cleanUrlForDisplay(entry.url), entry.url)
       : "";
+  const position = [keywords, url]
+    .filter((part) => part.length > 0)
+    .join("\\quad\\textbullet\\quad ");
+  const title = entry.url
+    ? `\\href{${escapeUrl(entry.url)}}{${escapeText(entry.title)}}`
+    : escapeText(entry.title);
   const paragraph = entry.bullets
     .filter((bullet) => bullet.trim().length > 0)
     .map((bullet) => escapeText(bullet))
     .join(" ");
   return [
     "  \\cventry",
-    `    {${subtitle}}`,
+    `    {${position}}`,
     `    {${title}}`,
+    "    {}",
     `    {${escapeText(entry.date ?? "")}}`,
-    `    {${urlColumn}}`,
     paragraph ? `    {${paragraph}}` : "    {}",
   ].join("\n");
 }
