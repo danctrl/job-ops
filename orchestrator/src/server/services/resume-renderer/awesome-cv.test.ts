@@ -177,6 +177,29 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\textbf{Spanish}~--~Intermediate");
   });
 
+  it("renders publications/volunteer/references as paragraphs without forced bullets", () => {
+    const tex = buildAwesomeCvDocument(
+      {
+        ...baseDocument,
+        experience: [],
+        certifications: [],
+        volunteer: [
+          {
+            title: "Code Mentor",
+            subtitle: "Berlin",
+            date: "2023",
+            bullets: ["Taught Git basics.", "Ran weekly sessions."],
+          },
+        ],
+      },
+      template,
+    );
+    expect(tex).toContain("\\cvsection{Volunteer}");
+    expect(tex).toContain("{Taught Git basics. Ran weekly sessions.}");
+    // No cvitems anywhere now that experience/certs are cleared.
+    expect(tex).not.toContain("\\item");
+  });
+
   it("escapes LaTeX special characters in content", () => {
     const tex = buildAwesomeCvDocument(
       { ...baseDocument, summary: "Cost down 50% & rising" },

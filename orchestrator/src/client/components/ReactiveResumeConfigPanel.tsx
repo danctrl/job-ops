@@ -262,20 +262,21 @@ export const ReactiveResumeConfigPanel: React.FC<
               <SelectValue placeholder="Choose LaTeX template" />
             </SelectTrigger>
             <SelectContent>
-              {LATEX_THEME_VALUES.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {LATEX_THEME_LABELS[value]}
-                </SelectItem>
-              ))}
+              {LATEX_THEME_VALUES.filter((value) => value !== "jake").map(
+                (value) => (
+                  <SelectItem key={value} value={value}>
+                    {LATEX_THEME_LABELS[value]}
+                  </SelectItem>
+                ),
+              )}
             </SelectContent>
           </Select>
           {latexThemeError ? (
             <p className="text-xs text-destructive">{latexThemeError}</p>
           ) : null}
           <p className="text-xs text-muted-foreground">
-            Jake is a clean single-column resume; danctrl is the exact
-            Awesome-CV design (Poppins + JetBrains Mono, emerald accent,
-            FontAwesome icons).
+            danctrl is the exact Awesome-CV design (Poppins + JetBrains Mono,
+            emerald accent, FontAwesome icons).
           </p>
         </div>
       ) : null}

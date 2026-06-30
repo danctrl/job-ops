@@ -201,6 +201,28 @@ function renderExperienceEntry(entry: LatexResumeEntry): string {
   ].join("\n");
 }
 
+/**
+ * Same column layout as an experience entry, but the description renders as a
+ * plain paragraph instead of a forced bullet list. Used for sections whose body
+ * is free text the user typed (publications, volunteer, references) — they only
+ * get bullets if they add them in the textbox themselves.
+ */
+function renderProseEntry(entry: LatexResumeEntry): string {
+  const { position, location } = splitPositionLocation(entry.subtitle);
+  const paragraph = entry.bullets
+    .filter((bullet) => bullet.trim().length > 0)
+    .map((bullet) => escapeText(bullet))
+    .join(" ");
+  return [
+    "  \\cventry",
+    `    {${escapeText(position)}}`,
+    `    {${renderLink(entry.title, entry.url)}}`,
+    `    {${escapeText(location)}}`,
+    `    {${escapeText(entry.date ?? "")}}`,
+    paragraph ? `    {${paragraph}}` : "    {}",
+  ].join("\n");
+}
+
 function renderEducationEntry(entry: LatexResumeEntry): string {
   const desc = renderCvItems(entry.bullets);
   return [
@@ -451,16 +473,12 @@ function buildBody(document: LatexResumeDocument): string {
       entrySection(
         titles.publications,
         document.publications,
-        renderExperienceEntry,
+        renderProseEntry,
       ),
     volunteer: () =>
-      entrySection(titles.volunteer, document.volunteer, renderExperienceEntry),
+      entrySection(titles.volunteer, document.volunteer, renderProseEntry),
     references: () =>
-      entrySection(
-        titles.references,
-        document.references,
-        renderExperienceEntry,
-      ),
+      entrySection(titles.references, document.references, renderProseEntry),
   };
 
   return [
