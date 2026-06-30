@@ -215,45 +215,34 @@ function renderEducationEntry(entry: LatexResumeEntry): string {
 
 type ProjectLinkStyle = "url" | "icon";
 
-/**
- * Render the project title, optionally linked. In "icon" mode the title itself
- * becomes the hyperlink with a trailing link glyph (fontawesome5 \faLink); in
- * "url" mode the title links to the project but the full address is shown
- * separately in the date column.
- */
-function renderProjectTitle(
-  entry: LatexResumeEntry,
-  linkStyle: ProjectLinkStyle,
-): string {
-  const label = escapeText(entry.title);
-  if (!entry.url) return label;
-  if (linkStyle === "icon") {
-    return `\\href{${escapeUrl(entry.url)}}{${label}~\\faLink}`;
-  }
-  return `\\href{${escapeUrl(entry.url)}}{${label}}`;
-}
-
 function renderProjectEntry(
   entry: LatexResumeEntry,
   linkStyle: ProjectLinkStyle,
 ): string {
   // Mirror the education/experience layout so projects line up with the rest of
-  // the CV: title (left) in slot #2, the tech/subtitle line beneath it in the
-  // position slot #1, date (or the full URL, in "url" mode) in slot #4, and the
-  // description as a bulleted cvitems block.
+  // the CV: title (left, hyperlinked) in slot #2, the date on the same line in
+  // the location slot #3, the tech/subtitle line beneath the title in the
+  // position slot #1, and the description as a plain paragraph (no bullets). In
+  // "url" mode the full address is shown under the date in slot #4.
   const subtitle = entry.subtitle ? escapeText(entry.subtitle) : "";
-  const dateColumn =
+  const title = entry.url
+    ? `\\href{${escapeUrl(entry.url)}}{${escapeText(entry.title)}}`
+    : escapeText(entry.title);
+  const urlColumn =
     linkStyle === "url" && entry.url
       ? renderLink(cleanUrlForDisplay(entry.url), entry.url)
-      : escapeText(entry.date ?? "");
-  const desc = renderCvItems(entry.bullets);
+      : "";
+  const paragraph = entry.bullets
+    .filter((bullet) => bullet.trim().length > 0)
+    .map((bullet) => escapeText(bullet))
+    .join(" ");
   return [
     "  \\cventry",
     `    {${subtitle}}`,
-    `    {${renderProjectTitle(entry, linkStyle)}}`,
-    "    {}",
-    `    {${dateColumn}}`,
-    desc || "    {}",
+    `    {${title}}`,
+    `    {${escapeText(entry.date ?? "")}}`,
+    `    {${urlColumn}}`,
+    paragraph ? `    {${paragraph}}` : "    {}",
   ].join("\n");
 }
 

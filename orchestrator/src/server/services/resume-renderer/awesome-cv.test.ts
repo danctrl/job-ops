@@ -130,17 +130,18 @@ describe("awesome-cv (danctrl) resume builder", () => {
     );
   });
 
-  it("renders projects like other entries: subtitle beneath an icon-linked title", () => {
+  it("renders projects with a hyperlinked title and the subtitle beneath it", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
     expect(tex).toContain("\\cvsection{Projects}");
-    // Default ("icon") style: the title itself is the hyperlink with a glyph.
+    // Default ("icon") style: the title is the hyperlink, with no link glyph.
     expect(tex).toContain(
-      "\\href{https://github.com/danctrl/portfolio}{danctrl.dev~\\faLink}",
+      "\\href{https://github.com/danctrl/portfolio}{danctrl.dev}",
     );
-    // Subtitle (tech) is now visible in the position slot, and the bullets
-    // render as a cvitems list like experience/education.
+    expect(tex).not.toContain("\\faLink");
+    // Subtitle (tech) is visible in the position slot; the description renders
+    // as a plain paragraph (no bullet list).
     expect(tex).toContain("{Astro, Cloudflare}");
-    expect(tex).toContain("\\item {A privacy-first personal site.}");
+    expect(tex).toContain("{A privacy-first personal site.}");
   });
 
   it("prints the full URL beside the project in 'url' link style", () => {
@@ -148,7 +149,6 @@ describe("awesome-cv (danctrl) resume builder", () => {
       { ...baseDocument, projectLinkStyle: "url" },
       template,
     );
-    // Title links without a glyph, and the cleaned URL appears as its own link.
     expect(tex).toContain(
       "\\href{https://github.com/danctrl/portfolio}{danctrl.dev}",
     );
