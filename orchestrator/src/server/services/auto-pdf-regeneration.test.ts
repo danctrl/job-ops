@@ -44,6 +44,8 @@ vi.mock("./pdf-fingerprint", () => ({
     designResumeUpdatedAt: null,
     pdfRenderer: "latex",
     typstTheme: "classic",
+    latexTheme: "jake",
+    latexProjectLinkStyle: "icon",
     rxresumeBaseResumeId: null,
   }),
   getJobPdfFreshness: vi.fn((job: { pdfFingerprint?: string | null }) =>
@@ -84,6 +86,8 @@ describe("auto PDF regeneration", () => {
       designResumeUpdatedAt: null,
       pdfRenderer: "latex",
       typstTheme: "classic",
+      latexTheme: "jake",
+      latexProjectLinkStyle: "icon",
       rxresumeBaseResumeId: null,
     });
   });
@@ -236,6 +240,8 @@ describe("auto PDF regeneration", () => {
       designResumeUpdatedAt: null,
       pdfRenderer: "typst",
       typstTheme: "compact",
+      latexTheme: "jake",
+      latexProjectLinkStyle: "icon",
       rxresumeBaseResumeId: null,
     });
     mocks.getReadyJobsWithGeneratedPdfs.mockResolvedValue([

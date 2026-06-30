@@ -1,0 +1,34 @@
+% danctrl resume template (Awesome-CV) — uses __PLACEHOLDER__ tokens for substitution.
+% Compile with XeLaTeX (local) or Tectonic (production). The bundled awesome-cv.cls
+% loads Poppins + JetBrains Mono from the sibling ./fonts/ directory, so rendering is
+% self-contained and needs no system font installation.
+\documentclass[__FONTSIZE__, a4paper]{awesome-cv}
+
+\geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=1.4cm, footskip=.3cm}
+
+\colorlet{awesome}{awesome-emerald}
+\setbool{acvSectionColorHighlight}{true}
+\renewcommand{\acvHeaderSocialSep}{\quad\textbar\quad}
+
+% Soft off-white page background (matches the resume studio preview surface).
+\definecolor{pagebackground}{HTML}{F5F7F4}
+\pagecolor{pagebackground}
+
+%-------------------------------------------------------------------------------
+%	PERSONAL INFORMATION
+%-------------------------------------------------------------------------------
+__PERSONAL_INFO__
+
+%-------------------------------------------------------------------------------
+\begin{document}
+
+\vspace{8mm}
+\makecvheader
+
+%-------------------------------------------------------------------------------
+%	CONTENT
+%-------------------------------------------------------------------------------
+__BODY__
+
+%-------------------------------------------------------------------------------
+\end{document}

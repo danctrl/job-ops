@@ -20,6 +20,8 @@ vi.mock("./services/pdf-fingerprint", () => ({
     designResumeUpdatedAt: null,
     pdfRenderer: "latex",
     typstTheme: "classic",
+    latexTheme: "jake",
+    latexProjectLinkStyle: "icon",
     rxresumeBaseResumeId: null,
   }),
 }));
@@ -37,6 +39,8 @@ describe("Tailoring Flow", () => {
       designResumeUpdatedAt: null,
       pdfRenderer: "latex",
       typstTheme: "classic",
+      latexTheme: "jake",
+      latexProjectLinkStyle: "icon",
       rxresumeBaseResumeId: null,
     });
     vi.mocked(jobsRepo.finalizeGeneratedPdfIfCurrent).mockResolvedValue(
@@ -106,7 +110,7 @@ describe("Tailoring Flow", () => {
       "resume_generated",
       expect.objectContaining({
         renderer: "latex",
-        theme: null,
+        theme: "jake",
       }),
       expect.objectContaining({
         urlPath: "/jobs",

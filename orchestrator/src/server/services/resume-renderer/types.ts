@@ -1,4 +1,9 @@
-import type { ChatStyleManualLanguage, TypstTheme } from "@shared/types";
+import type {
+  ChatStyleManualLanguage,
+  LatexProjectLinkStyle,
+  LatexTheme,
+  TypstTheme,
+} from "@shared/types";
 
 export interface LatexResumeContactItem {
   text: string;
@@ -113,6 +118,8 @@ export interface LatexResumeDocument {
   references: LatexResumeEntry[];
   sectionOrder?: LatexResumeOrderedSectionKey[];
   sectionTitles?: LatexResumeSectionTitles;
+  /** danctrl/Awesome-CV only: how project links render (full URL vs icon). */
+  projectLinkStyle?: LatexProjectLinkStyle;
 }
 
 export interface RenderResumePdfArgs {
@@ -120,6 +127,7 @@ export interface RenderResumePdfArgs {
   outputPath: string;
   jobId: string;
   typstTheme?: TypstTheme;
+  latexTheme?: LatexTheme;
 }
 
 export interface ResumeRenderer {
@@ -128,6 +136,7 @@ export interface ResumeRenderer {
 
 export interface NormalizeResumeJsonToLatexDocumentOptions {
   language?: ChatStyleManualLanguage;
+  projectLinkStyle?: LatexProjectLinkStyle;
 }
 
 export type ResumeRenderContactItem = LatexResumeContactItem;

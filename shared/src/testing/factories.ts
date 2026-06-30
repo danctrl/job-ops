@@ -175,6 +175,16 @@ export const createAppSettings = (
     default: "classic",
     override: null,
   },
+  latexTheme: {
+    value: "jake",
+    default: "jake",
+    override: null,
+  },
+  latexProjectLinkStyle: {
+    value: "icon",
+    default: "icon",
+    override: null,
+  },
   coverLetterRenderer: {
     value: "typst",
     default: "typst",

@@ -1,0 +1,497 @@
+// Builder that maps a LatexResumeDocument to Awesome-CV markup for the "danctrl"
+// LaTeX theme. Kept independent of the Jake builder (latex.ts) on purpose: the
+// two templates use entirely different command sets, and coupling them would make
+// both harder to evolve. The small escaping helpers are duplicated rather than
+// shared so each renderer can tune escaping for its own template.
+import { getLatexResumeSectionTitles } from "./document";
+import type {
+  LatexResumeContactItem,
+  LatexResumeCustomFieldItem,
+  LatexResumeDocument,
+  LatexResumeEntry,
+  LatexResumeOrderedSectionKey,
+  LatexResumeProfileItem,
+  LatexResumeSkillGroup,
+} from "./types";
+
+function normalizeText(value: string): string {
+  // Preserve en/em dashes: XeLaTeX + Poppins render them faithfully and the
+  // Awesome-CV design relies on them (e.g. the header quote). Only collapse
+  // whitespace and the non-breaking hyphen.
+  return value.replace(/‑/g, "-").replace(/\s+/g, " ").trim();
+}
+
+function escapeRawLatex(value: string): string {
+  return value
+    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/([#$%&_{}])/g, "\\$1")
+    .replace(/~/g, "\\textasciitilde{}")
+    .replace(/\^/g, "\\textasciicircum{}");
+}
+
+/** Escape user text, converting a small set of inline HTML tags to LaTeX macros. */
+function escapeText(value: string): string {
+  const normalized = normalizeText(value);
+  const parts = normalized.split(/(<\/?(?:strong|b|em|i)\b[^>]*>)/gi);
+  const result: string[] = [];
+  const tagStack: string[] = [];
+
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.startsWith("<") && part.endsWith(">")) {
+      const lower = part.toLowerCase();
+      if (lower.startsWith("<strong") || lower.startsWith("<b")) {
+        result.push("\\textbf{");
+        tagStack.push("bold");
+      } else if (lower.startsWith("</strong") || lower.startsWith("</b>")) {
+        tagStack.pop();
+        result.push("}");
+      } else if (lower.startsWith("<em") || lower.startsWith("<i")) {
+        result.push("\\textit{");
+        tagStack.push("italic");
+      } else if (lower.startsWith("</em") || lower.startsWith("</i>")) {
+        tagStack.pop();
+        result.push("}");
+      }
+    } else {
+      result.push(escapeRawLatex(part));
+    }
+  }
+  while (tagStack.pop()) result.push("}");
+  return result.join("");
+}
+
+function escapeUrl(value: string): string {
+  return value
+    .trim()
+    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/([#$%&_{}])/g, "\\$1")
+    .replace(/~/g, "\\textasciitilde{}")
+    .replace(/\^/g, "\\textasciicircum{}");
+}
+
+function renderLink(label: string, url?: string | null): string {
+  const safeLabel = escapeText(label);
+  if (!url) return safeLabel;
+  return `\\href{${escapeUrl(url)}}{${safeLabel}}`;
+}
+
+function cleanUrlForDisplay(url: string): string {
+  return url
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
+}
+
+function splitName(name: string): { first: string; last: string } {
+  const trimmed = name.trim();
+  const spaceIndex = trimmed.indexOf(" ");
+  if (spaceIndex === -1) return { first: trimmed, last: "" };
+  return {
+    first: trimmed.slice(0, spaceIndex),
+    last: trimmed.slice(spaceIndex + 1),
+  };
+}
+
+function findContact(
+  items: LatexResumeContactItem[],
+  kind: LatexResumeContactItem["kind"],
+): LatexResumeContactItem | undefined {
+  return items.find((item) => item.kind === kind);
+}
+
+function findProfile(
+  items: LatexResumeProfileItem[],
+  matcher: RegExp,
+): LatexResumeProfileItem | undefined {
+  return items.find((item) => matcher.test(item.network ?? ""));
+}
+
+function profileHandle(item: LatexResumeProfileItem): string {
+  if (item.username) return item.username;
+  if (item.url) return cleanUrlForDisplay(item.url);
+  return item.network;
+}
+
+const QUOTE_FIELD = /^(quote|tagline|motto|slogan)$/i;
+
+function findQuote(items: LatexResumeCustomFieldItem[]): string | null {
+  const field = items.find(
+    (item) => item.title && QUOTE_FIELD.test(item.title),
+  );
+  if (!field) return null;
+  return field.text.replace(/^[“"']+|[”"']+$/g, "").trim() || null;
+}
+
+/** Build the preamble personal-information block (\name, \mobile, \quote, ...). */
+function buildPersonalInfo(document: LatexResumeDocument): string {
+  const { first, last } = splitName(document.name);
+  const lines: string[] = [`\\name{${escapeText(first)}}{${escapeText(last)}}`];
+
+  if (document.headline) {
+    lines.push(`\\position{${escapeText(document.headline)}}`);
+  }
+
+  const phone = findContact(document.contactItems, "phone");
+  if (phone) lines.push(`\\mobile{${escapeText(phone.text)}}`);
+
+  const email = findContact(document.contactItems, "email");
+  if (email) lines.push(`\\email{${escapeText(email.text)}}`);
+
+  const website = findContact(document.contactItems, "website");
+  if (website) {
+    lines.push(`\\homepage{${escapeText(cleanUrlForDisplay(website.text))}}`);
+  }
+
+  const github = findProfile(document.profileItems, /github/i);
+  if (github) lines.push(`\\github{${escapeText(profileHandle(github))}}`);
+
+  const linkedin = findProfile(document.profileItems, /linkedin/i);
+  if (linkedin)
+    lines.push(`\\linkedin{${escapeText(profileHandle(linkedin))}}`);
+
+  const gitlab = findProfile(document.profileItems, /gitlab/i);
+  if (gitlab) lines.push(`\\gitlab{${escapeText(profileHandle(gitlab))}}`);
+
+  const twitter = findProfile(document.profileItems, /twitter|^x$/i);
+  if (twitter) lines.push(`\\twitter{${escapeText(profileHandle(twitter))}}`);
+
+  const quote = findQuote(document.customFieldItems);
+  if (quote) lines.push(`\\quote{\`\`${escapeText(quote)}''}`);
+
+  return lines.join("\n");
+}
+
+function renderCvItems(bullets: string[]): string {
+  const items = bullets.filter((bullet) => bullet.trim().length > 0);
+  if (items.length === 0) return "";
+  return [
+    "    {",
+    "      \\begin{cvitems}",
+    ...items.map((bullet) => `        \\item {${escapeText(bullet)}}`),
+    "      \\end{cvitems}",
+    "    }",
+  ].join("\n");
+}
+
+/** Experience subtitle packs "position / location"; recover both halves. */
+function splitPositionLocation(subtitle?: string | null): {
+  position: string;
+  location: string;
+} {
+  if (!subtitle) return { position: "", location: "" };
+  const sep = subtitle.indexOf(" / ");
+  if (sep === -1) return { position: subtitle, location: "" };
+  return {
+    position: subtitle.slice(0, sep),
+    location: subtitle.slice(sep + 3),
+  };
+}
+
+function renderExperienceEntry(entry: LatexResumeEntry): string {
+  const { position, location } = splitPositionLocation(entry.subtitle);
+  const desc = renderCvItems(entry.bullets);
+  return [
+    "  \\cventry",
+    `    {${escapeText(position)}}`,
+    `    {${renderLink(entry.title, entry.url)}}`,
+    `    {${escapeText(location)}}`,
+    `    {${escapeText(entry.date ?? "")}}`,
+    desc || "    {}",
+  ].join("\n");
+}
+
+function renderEducationEntry(entry: LatexResumeEntry): string {
+  const desc = renderCvItems(entry.bullets);
+  return [
+    "  \\cventry",
+    `    {${escapeText(entry.subtitle ?? "")}}`,
+    `    {${renderLink(entry.title, entry.url)}}`,
+    `    {${escapeText(entry.secondarySubtitle ?? "")}}`,
+    `    {${escapeText(entry.date ?? "")}}`,
+    desc || "    {}",
+  ].join("\n");
+}
+
+type ProjectLinkStyle = "url" | "icon";
+
+/**
+ * Render the project title, optionally linked. In "icon" mode the title itself
+ * becomes the hyperlink with a trailing link glyph (fontawesome5 \faLink); in
+ * "url" mode the title links to the project but the full address is shown
+ * separately in the date column.
+ */
+function renderProjectTitle(
+  entry: LatexResumeEntry,
+  linkStyle: ProjectLinkStyle,
+): string {
+  const label = escapeText(entry.title);
+  if (!entry.url) return label;
+  if (linkStyle === "icon") {
+    return `\\href{${escapeUrl(entry.url)}}{${label}~\\faLink}`;
+  }
+  return `\\href{${escapeUrl(entry.url)}}{${label}}`;
+}
+
+function renderProjectEntry(
+  entry: LatexResumeEntry,
+  linkStyle: ProjectLinkStyle,
+): string {
+  // Mirror the education/experience layout so projects line up with the rest of
+  // the CV: title (left) in slot #2, the tech/subtitle line beneath it in the
+  // position slot #1, date (or the full URL, in "url" mode) in slot #4, and the
+  // description as a bulleted cvitems block.
+  const subtitle = entry.subtitle ? escapeText(entry.subtitle) : "";
+  const dateColumn =
+    linkStyle === "url" && entry.url
+      ? renderLink(cleanUrlForDisplay(entry.url), entry.url)
+      : escapeText(entry.date ?? "");
+  const desc = renderCvItems(entry.bullets);
+  return [
+    "  \\cventry",
+    `    {${subtitle}}`,
+    `    {${renderProjectTitle(entry, linkStyle)}}`,
+    "    {}",
+    `    {${dateColumn}}`,
+    desc || "    {}",
+  ].join("\n");
+}
+
+function renderHonorEntry(entry: LatexResumeEntry): string {
+  // \cvhonor{<position>}{<title>}{<location>}{<date>} renders as:
+  //   <date> | <position(bold)>,<title> | <location>
+  // The bold element is the position slot (#1), and a comma is inserted only
+  // when the title slot (#2) is non-empty. So put the entry title in #1 and
+  // leave #2 empty: "<date> | <title(bold)> | <issuer>" with no stray comma.
+  return [
+    "  \\cvhonor",
+    `    {${renderLink(entry.title, entry.url)}}`,
+    "    {}",
+    `    {${escapeText(entry.subtitle ?? "")}}`,
+    `    {${escapeText(entry.date ?? "")}}`,
+  ].join("\n");
+}
+
+function section(title: string, body: string): string {
+  if (!body.trim()) return "";
+  return [`\\cvsection{${escapeText(title)}}`, "", body, ""].join("\n");
+}
+
+function cventriesBlock(entries: string[]): string {
+  if (entries.length === 0) return "";
+  return [
+    "\\begin{cventries}",
+    "",
+    entries.join("\n\n"),
+    "",
+    "\\end{cventries}",
+  ].join("\n");
+}
+
+function cvhonorsBlock(entries: string[]): string {
+  if (entries.length === 0) return "";
+  return ["\\begin{cvhonors}", entries.join("\n"), "\\end{cvhonors}"].join(
+    "\n",
+  );
+}
+
+function renderSkillRows(
+  groups: { name: string; keywords: string[] }[],
+): string {
+  if (groups.length === 0) return "";
+  const rows = groups
+    .filter((group) => group.keywords.length > 0 || group.name)
+    .map(
+      (group) =>
+        `  \\cvskill\n    {${escapeText(group.name)}}\n    {${group.keywords
+          .map((keyword) => escapeText(keyword))
+          .join(", ")}}`,
+    );
+  if (rows.length === 0) return "";
+  return ["\\begin{cvskills}", rows.join("\n\n"), "\\end{cvskills}"].join("\n");
+}
+
+function renderSummary(document: LatexResumeDocument, title: string): string {
+  if (!document.summary) return "";
+  return section(
+    title,
+    [
+      "\\begin{cvparagraph}",
+      escapeText(document.summary),
+      "\\end{cvparagraph}",
+    ].join("\n"),
+  );
+}
+
+function renderSkillsSection(
+  document: LatexResumeDocument,
+  title: string,
+): string {
+  return section(title, renderSkillRows(document.skillGroups));
+}
+
+/** Map a reactive-resume 1–5 proficiency level to a human label. */
+const LANGUAGE_LEVEL_LABELS: Record<number, string> = {
+  1: "Beginner",
+  2: "Elementary",
+  3: "Intermediate",
+  4: "Advanced",
+  5: "Native",
+};
+
+/**
+ * Resolve a language's fluency text: prefer the explicit fluency string, fall
+ * back to mapping the numeric level, and show nothing when neither is set (so
+ * the old "Level 0" placeholder never appears).
+ */
+function languageFluency(item: {
+  fluency?: string | null;
+  level?: number | null;
+}): string {
+  const text = item.fluency?.trim();
+  if (text) return text;
+  if (item.level != null && item.level >= 1) {
+    return LANGUAGE_LEVEL_LABELS[item.level] ?? "";
+  }
+  return "";
+}
+
+function renderLanguagesSection(
+  document: LatexResumeDocument,
+  title: string,
+): string {
+  // Lay the languages out inline on a single row (name in bold, fluency after an
+  // en dash) rather than stacking one cvskill per language.
+  const parts = document.languages
+    .filter((item) => item.language.trim().length > 0)
+    .map((item) => {
+      const name = `\\textbf{${escapeText(item.language)}}`;
+      const fluency = languageFluency(item);
+      return fluency ? `${name}~--~${escapeText(fluency)}` : name;
+    });
+  if (parts.length === 0) return "";
+  const line = parts.join("\\quad\\textbullet\\quad ");
+  return section(
+    title,
+    ["\\begin{cvparagraph}", line, "\\end{cvparagraph}"].join("\n"),
+  );
+}
+
+function renderInterestsSection(
+  document: LatexResumeDocument,
+  title: string,
+): string {
+  const groups: LatexResumeSkillGroup[] = document.interests.map((item) => ({
+    name: item.name,
+    keywords: item.keywords,
+  }));
+  return section(title, renderSkillRows(groups));
+}
+
+function renderCustomFieldsSection(
+  document: LatexResumeDocument,
+  title: string,
+): string {
+  // Skip fields consumed by the header (e.g. the quote/tagline).
+  const items = document.customFieldItems.filter(
+    (item) => !(item.title && QUOTE_FIELD.test(item.title)),
+  );
+  if (items.length === 0) return "";
+  const groups: LatexResumeSkillGroup[] = items.map((item) => ({
+    name: item.title ?? "",
+    keywords: [item.url ? cleanUrlForDisplay(item.url) : item.text].filter(
+      Boolean,
+    ),
+  }));
+  return section(title, renderSkillRows(groups));
+}
+
+function entrySection(
+  title: string,
+  entries: LatexResumeEntry[],
+  render: (entry: LatexResumeEntry) => string,
+): string {
+  return section(title, cventriesBlock(entries.map((entry) => render(entry))));
+}
+
+function honorSection(title: string, entries: LatexResumeEntry[]): string {
+  return section(title, cvhonorsBlock(entries.map(renderHonorEntry)));
+}
+
+function buildBody(document: LatexResumeDocument): string {
+  const titles = document.sectionTitles ?? getLatexResumeSectionTitles();
+  const projectLinkStyle: ProjectLinkStyle =
+    document.projectLinkStyle ?? "icon";
+  const order = document.sectionOrder ?? [
+    "profiles",
+    "experience",
+    "education",
+    "projects",
+    "skills",
+    "languages",
+    "interests",
+    "awards",
+    "certifications",
+    "publications",
+    "volunteer",
+    "references",
+  ];
+
+  const builders: Record<LatexResumeOrderedSectionKey, () => string> = {
+    // Profiles live in the header (github/linkedin/website), so no body section.
+    profiles: () => "",
+    experience: () =>
+      entrySection(
+        titles.experience,
+        document.experience,
+        renderExperienceEntry,
+      ),
+    education: () =>
+      entrySection(titles.education, document.education, renderEducationEntry),
+    projects: () =>
+      entrySection(titles.projects, document.projects, (entry) =>
+        renderProjectEntry(entry, projectLinkStyle),
+      ),
+    skills: () => renderSkillsSection(document, titles.skills),
+    languages: () => renderLanguagesSection(document, titles.languages),
+    interests: () => renderInterestsSection(document, titles.interests),
+    awards: () => honorSection(titles.awards, document.awards),
+    certifications: () =>
+      honorSection(titles.certifications, document.certifications),
+    publications: () =>
+      entrySection(
+        titles.publications,
+        document.publications,
+        renderExperienceEntry,
+      ),
+    volunteer: () =>
+      entrySection(titles.volunteer, document.volunteer, renderExperienceEntry),
+    references: () =>
+      entrySection(
+        titles.references,
+        document.references,
+        renderExperienceEntry,
+      ),
+  };
+
+  return [
+    renderSummary(document, titles.summary),
+    renderCustomFieldsSection(document, titles.customFields),
+    ...order.map((key) => builders[key]()),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Default class font size; the reference Awesome-CV CV compiles at 10pt. */
+const DEFAULT_FONT_SIZE = "10pt";
+
+export function buildAwesomeCvDocument(
+  document: LatexResumeDocument,
+  template: string,
+): string {
+  return template
+    .replace("__FONTSIZE__", DEFAULT_FONT_SIZE)
+    .replace("__PERSONAL_INFO__", buildPersonalInfo(document))
+    .replace("__BODY__", buildBody(document));
+}

@@ -72,6 +72,27 @@ export const PDF_RENDERER_LABELS: Record<PdfRenderer, string> = {
 
 export type TypstTheme = (typeof TYPST_THEME_VALUES)[number];
 
+// LaTeX resume themes. "jake" is the long-standing single-column template;
+// "danctrl" is the exact Awesome-CV design (Poppins + JetBrains Mono, emerald
+// accent, FontAwesome contact icons) whose assets live alongside the renderer.
+export const LATEX_THEME_VALUES = ["jake", "danctrl"] as const;
+export type LatexTheme = (typeof LATEX_THEME_VALUES)[number];
+export const LATEX_THEME_LABELS: Record<LatexTheme, string> = {
+  jake: "Jake (single column)",
+  danctrl: "danctrl (Awesome-CV)",
+};
+
+export const LATEX_PROJECT_LINK_STYLE_VALUES = ["icon", "url"] as const;
+export type LatexProjectLinkStyle =
+  (typeof LATEX_PROJECT_LINK_STYLE_VALUES)[number];
+export const LATEX_PROJECT_LINK_STYLE_LABELS: Record<
+  LatexProjectLinkStyle,
+  string
+> = {
+  icon: "Icon link",
+  url: "Full URL",
+};
+
 export const COVER_LETTER_RENDERER_VALUES = ["typst", "latex"] as const;
 export type CoverLetterRenderer = (typeof COVER_LETTER_RENDERER_VALUES)[number];
 export const COVER_LETTER_RENDERER_LABELS: Record<CoverLetterRenderer, string> =
@@ -258,6 +279,8 @@ export interface AppSettings {
   resumeProjects: Resolved<ResumeProjectsSettings>;
   pdfRenderer: Resolved<PdfRenderer>;
   typstTheme: Resolved<TypstTheme>;
+  latexTheme: Resolved<LatexTheme>;
+  latexProjectLinkStyle: Resolved<LatexProjectLinkStyle>;
   coverLetterRenderer: Resolved<CoverLetterRenderer>;
   coverLetterTheme: Resolved<CoverLetterTheme>;
   ukvisajobsMaxJobs: Resolved<number>;

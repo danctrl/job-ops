@@ -330,12 +330,15 @@ const SECTION_FIELD_MAP: Record<
   ],
   "reactive-resume": [
     "pdfRenderer",
+    "typstTheme",
+    "latexTheme",
+    "latexProjectLinkStyle",
     "rxresumeBaseResumeId",
     "rxresumeApiKey",
     "rxresumeUrl",
     "resumeProjects",
   ],
-  "cover-letter": ["coverLetterRenderer", "coverLetterTheme"],
+  "cover-letter": ["coverLetterRenderer", "coverLetterTheme", "latexTheme"],
   webhooks: ["pipelineWebhookUrl", "jobCompleteWebhookUrl", "webhookSecret"],
   "tracer-links": [],
   environment: [
@@ -419,6 +422,10 @@ const NULL_SETTINGS_PAYLOAD: UpdateSettingsInput = {
   resumeProjects: null,
   pdfRenderer: null,
   typstTheme: null,
+  latexTheme: null,
+  latexProjectLinkStyle: null,
+  coverLetterRenderer: null,
+  coverLetterTheme: null,
   rxresumeBaseResumeId: null,
   showSponsorInfo: null,
   renderMarkdownInJobDescriptions: null,
@@ -487,6 +494,13 @@ const mapSettingsToForm = (data: AppSettings): UpdateSettingsInput => ({
   resumeProjects: data.resumeProjects.override,
   pdfRenderer: data.pdfRenderer.override ?? data.pdfRenderer.value,
   typstTheme: data.typstTheme.override ?? data.typstTheme.value,
+  latexTheme: data.latexTheme.override ?? data.latexTheme.value,
+  latexProjectLinkStyle:
+    data.latexProjectLinkStyle.override ?? data.latexProjectLinkStyle.value,
+  coverLetterRenderer:
+    data.coverLetterRenderer.override ?? data.coverLetterRenderer.value,
+  coverLetterTheme:
+    data.coverLetterTheme.override ?? data.coverLetterTheme.value,
   rxresumeBaseResumeId: data.rxresumeBaseResumeId,
   showSponsorInfo: data.showSponsorInfo.override,
   renderMarkdownInJobDescriptions:
@@ -653,6 +667,24 @@ const getDerivedSettings = (settings: AppSettings | null) => {
       typstTheme: {
         effective: settings?.typstTheme?.value ?? "classic",
         default: settings?.typstTheme?.default ?? "classic",
+      },
+      latexTheme: {
+        effective: settings?.latexTheme?.value ?? "jake",
+        default: settings?.latexTheme?.default ?? "jake",
+      },
+      latexProjectLinkStyle: {
+        effective: settings?.latexProjectLinkStyle?.value ?? "icon",
+        default: settings?.latexProjectLinkStyle?.default ?? "icon",
+      },
+    },
+    coverLetter: {
+      renderer: {
+        effective: settings?.coverLetterRenderer?.value ?? "typst",
+        default: settings?.coverLetterRenderer?.default ?? "typst",
+      },
+      theme: {
+        effective: settings?.coverLetterTheme?.value ?? "classic",
+        default: settings?.coverLetterTheme?.default ?? "classic",
       },
     },
     display: {
@@ -933,6 +965,7 @@ export const SettingsPage: React.FC = () => {
     pipelineWebhook,
     jobCompleteWebhook,
     reactiveResume,
+    coverLetter,
     display,
     chat,
     envSettings,
@@ -1198,6 +1231,22 @@ export const SettingsPage: React.FC = () => {
         typstTheme: nullIfSame(
           data.typstTheme,
           reactiveResume.typstTheme.default,
+        ),
+        latexTheme: nullIfSame(
+          data.latexTheme,
+          reactiveResume.latexTheme.default,
+        ),
+        latexProjectLinkStyle: nullIfSame(
+          data.latexProjectLinkStyle,
+          reactiveResume.latexProjectLinkStyle.default,
+        ),
+        coverLetterRenderer: nullIfSame(
+          data.coverLetterRenderer,
+          coverLetter.renderer.default,
+        ),
+        coverLetterTheme: nullIfSame(
+          data.coverLetterTheme,
+          coverLetter.theme.default,
         ),
         ...(dirtyFields.rxresumeBaseResumeId
           ? { rxresumeBaseResumeId: normalizeString(data.rxresumeBaseResumeId) }

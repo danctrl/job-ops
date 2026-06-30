@@ -79,6 +79,22 @@ async function resolveTypstTheme() {
   );
 }
 
+async function resolveLatexTheme() {
+  const storedValue = await getSetting("latexTheme");
+  return (
+    settingsRegistry.latexTheme.parse(storedValue ?? undefined) ??
+    settingsRegistry.latexTheme.default()
+  );
+}
+
+async function resolveLatexProjectLinkStyle() {
+  const storedValue = await getSetting("latexProjectLinkStyle");
+  return (
+    settingsRegistry.latexProjectLinkStyle.parse(storedValue ?? undefined) ??
+    settingsRegistry.latexProjectLinkStyle.default()
+  );
+}
+
 async function resolveLocalResumeLanguage(
   resumeJson: Record<string, unknown>,
   jobDescription?: string | null,
@@ -378,10 +394,19 @@ export async function generatePdf(
 
     const outputPath = getTenantJobPdfPath(jobId);
     if (renderer !== "rxresume") {
-      const [language, typstTheme] = await Promise.all([
-        resolveLocalResumeLanguage(preparedResume.data, jobDescription),
-        renderer === "typst" ? resolveTypstTheme() : Promise.resolve(undefined),
-      ]);
+      const [language, typstTheme, latexTheme, latexProjectLinkStyle] =
+        await Promise.all([
+          resolveLocalResumeLanguage(preparedResume.data, jobDescription),
+          renderer === "typst"
+            ? resolveTypstTheme()
+            : Promise.resolve(undefined),
+          renderer === "latex"
+            ? resolveLatexTheme()
+            : Promise.resolve(undefined),
+          renderer === "latex"
+            ? resolveLatexProjectLinkStyle()
+            : Promise.resolve(undefined),
+        ]);
       await renderResumePdf({
         resumeJson: preparedResume.data,
         outputPath,
@@ -389,6 +414,8 @@ export async function generatePdf(
         language,
         renderer,
         typstTheme,
+        latexTheme,
+        latexProjectLinkStyle,
       });
     } else {
       await renderRxResumePdf({
@@ -440,6 +467,10 @@ export async function generateDesignResumePdf(options?: {
   if (renderer !== "rxresume") {
     const typstTheme =
       renderer === "typst" ? await resolveTypstTheme() : undefined;
+    const latexTheme =
+      renderer === "latex" ? await resolveLatexTheme() : undefined;
+    const latexProjectLinkStyle =
+      renderer === "latex" ? await resolveLatexProjectLinkStyle() : undefined;
     await renderResumePdf({
       resumeJson: designResume.data,
       outputPath,
@@ -447,6 +478,8 @@ export async function generateDesignResumePdf(options?: {
       language,
       renderer,
       typstTheme,
+      latexTheme,
+      latexProjectLinkStyle,
     });
   } else {
     await renderRxResumePdf({

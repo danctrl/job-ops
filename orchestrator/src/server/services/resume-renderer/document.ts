@@ -521,6 +521,7 @@ export function normalizeResumeJsonToLatexDocument(
       volunteer: getSectionTitle(record, "volunteer", titles),
       references: getSectionTitle(record, "references", titles),
     },
+    projectLinkStyle: options.projectLinkStyle,
   };
 }
 
