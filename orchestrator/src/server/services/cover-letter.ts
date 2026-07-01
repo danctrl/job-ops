@@ -170,11 +170,11 @@ function buildCoverLetterPersonalInfo(
     email: basics.email?.trim() || null,
     website: basics.url?.trim() || null,
     location: formatBasicsLocation(basics.location),
-    github: findProfileHandle(profile, /github/i),
-    linkedin: findProfileHandle(profile, /linkedin/i),
-    gitlab: findProfileHandle(profile, /gitlab/i),
-    twitter: findProfileHandle(profile, /twitter|^x$/i),
-    instagram: findProfileHandle(profile, /instagram/i),
+    socialLinks: (basics.profiles ?? []).map((item) => ({
+      network: item.network ?? null,
+      username: item.username ?? null,
+      url: item.url ?? null,
+    })),
     headline: basics.headline?.trim() || null,
   };
 }

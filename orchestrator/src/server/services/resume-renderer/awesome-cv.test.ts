@@ -93,23 +93,37 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\mobile{+49 30 0000000}");
     expect(tex).toContain("\\email{jane.doe@example.com}");
     expect(tex).toContain("\\homepage{danctrl.dev}");
-    expect(tex).toContain("\\github{danctrl}");
-    expect(tex).toContain("\\linkedin{janedoe}");
+    // Social profiles render generically into the header social row.
+    expect(tex).toContain("\\headersociallinks{");
+    expect(tex).toContain("\\href{https://github.com/danctrl}{\\faGithub");
+    // The profile's own URL is preferred over the builder's constructed one.
+    expect(tex).toContain(
+      "\\href{https://linkedin.com/in/janedoe}{\\faLinkedin",
+    );
     // Location renders as the header address line.
     expect(tex).toContain("\\address{Berlin, Germany}");
   });
 
-  it("maps an Instagram profile to the header", () => {
+  it("maps any known social network generically, incl. Instagram", () => {
     const tex = buildAwesomeCvDocument(
       {
         ...baseDocument,
         profileItems: [
           { network: "Instagram", username: "danctrl", url: null },
+          {
+            network: "Mastodon",
+            username: "dan",
+            url: "https://hsn.social/@dan",
+          },
         ],
       },
       template,
     );
-    expect(tex).toContain("\\instagram{danctrl}");
+    expect(tex).toContain(
+      "\\href{https://instagram.com/danctrl}{\\faInstagram",
+    );
+    // Full URL is preferred when the profile carries one (Mastodon).
+    expect(tex).toContain("\\href{https://hsn.social/@dan}{\\faMastodon");
   });
 
   it("maps a Quote custom field to the header quote", () => {
@@ -152,7 +166,8 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain(
       "\\href{https://github.com/danctrl/portfolio}{danctrl.dev}",
     );
-    expect(tex).not.toContain("\\faLink");
+    // The project title carries no trailing link glyph.
+    expect(tex).not.toContain("danctrl.dev~\\faLink");
     // Subtitle (tech) is visible in the position slot; the description renders
     // as a plain paragraph (no bullet list).
     expect(tex).toContain("{Astro, Cloudflare}");

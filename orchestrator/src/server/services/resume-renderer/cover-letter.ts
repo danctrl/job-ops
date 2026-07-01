@@ -10,6 +10,10 @@ import type {
   CoverLetterTheme,
   LatexTheme,
 } from "@shared/types";
+import {
+  composeHeaderSocialLinks,
+  type SocialProfileInput,
+} from "./header-social";
 import { prepareDanctrlAssets } from "./latex";
 
 const TYPST_TIMEOUT_MS = 60_000;
@@ -155,11 +159,8 @@ export interface CoverLetterPersonalInfo {
   email?: string | null;
   website?: string | null;
   location?: string | null;
-  github?: string | null;
-  linkedin?: string | null;
-  gitlab?: string | null;
-  twitter?: string | null;
-  instagram?: string | null;
+  /** Social profiles, rendered generically in the header's social row. */
+  socialLinks?: SocialProfileInput[];
   headline?: string | null;
   quote?: string | null;
 }
@@ -358,17 +359,8 @@ function buildDanctrlPersonalInfo(args: RenderCoverLetterPdfArgs): string {
   if (personal.location) {
     lines.push(`\\address{${escapeLatex(personal.location)}}`);
   }
-  if (personal.github) lines.push(`\\github{${escapeLatex(personal.github)}}`);
-  if (personal.linkedin) {
-    lines.push(`\\linkedin{${escapeLatex(personal.linkedin)}}`);
-  }
-  if (personal.gitlab) lines.push(`\\gitlab{${escapeLatex(personal.gitlab)}}`);
-  if (personal.twitter) {
-    lines.push(`\\twitter{${escapeLatex(personal.twitter)}}`);
-  }
-  if (personal.instagram) {
-    lines.push(`\\instagram{${escapeLatex(personal.instagram)}}`);
-  }
+  const socialLinks = composeHeaderSocialLinks(personal.socialLinks);
+  if (socialLinks) lines.push(`\\headersociallinks{${socialLinks}}`);
   if (personal.quote) {
     lines.push(`\\quote{\`\`${escapeLatex(personal.quote)}''}`);
   }

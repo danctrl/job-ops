@@ -4,6 +4,7 @@
 // both harder to evolve. The small escaping helpers are duplicated rather than
 // shared so each renderer can tune escaping for its own template.
 import { getLatexResumeSectionTitles } from "./document";
+import { composeHeaderSocialLinks } from "./header-social";
 import type {
   LatexResumeContactItem,
   LatexResumeCustomFieldItem,
@@ -100,19 +101,6 @@ function findContact(
   return items.find((item) => item.kind === kind);
 }
 
-function findProfile(
-  items: LatexResumeProfileItem[],
-  matcher: RegExp,
-): LatexResumeProfileItem | undefined {
-  return items.find((item) => matcher.test(item.network ?? ""));
-}
-
-function profileHandle(item: LatexResumeProfileItem): string {
-  if (item.username) return item.username;
-  if (item.url) return cleanUrlForDisplay(item.url);
-  return item.network;
-}
-
 const QUOTE_FIELD = /^(quote|tagline|motto|slogan)$/i;
 
 function findQuote(items: LatexResumeCustomFieldItem[]): string | null {
@@ -147,22 +135,8 @@ function buildPersonalInfo(document: LatexResumeDocument): string {
     lines.push(`\\homepage{${escapeText(cleanUrlForDisplay(website.text))}}`);
   }
 
-  const github = findProfile(document.profileItems, /github/i);
-  if (github) lines.push(`\\github{${escapeText(profileHandle(github))}}`);
-
-  const linkedin = findProfile(document.profileItems, /linkedin/i);
-  if (linkedin)
-    lines.push(`\\linkedin{${escapeText(profileHandle(linkedin))}}`);
-
-  const gitlab = findProfile(document.profileItems, /gitlab/i);
-  if (gitlab) lines.push(`\\gitlab{${escapeText(profileHandle(gitlab))}}`);
-
-  const twitter = findProfile(document.profileItems, /twitter|^x$/i);
-  if (twitter) lines.push(`\\twitter{${escapeText(profileHandle(twitter))}}`);
-
-  const instagram = findProfile(document.profileItems, /instagram/i);
-  if (instagram)
-    lines.push(`\\instagram{${escapeText(profileHandle(instagram))}}`);
+  const socialLinks = composeHeaderSocialLinks(document.profileItems);
+  if (socialLinks) lines.push(`\\headersociallinks{${socialLinks}}`);
 
   const quote = findQuote(document.customFieldItems);
   if (quote) lines.push(`\\quote{\`\`${escapeText(quote)}''}`);
