@@ -339,13 +339,15 @@ function renderSkillsSection(
   );
   if (groups.length === 0) return "";
   const blocks = groups.map((group) => {
+    // No gap after the heading here — the cvpills environment adds a small,
+    // consistent leading space beneath it.
     const heading = group.name.trim()
-      ? `{\\skillcategorystyle{${escapeText(group.name)}}}\\par\\vspace{1.2mm}`
+      ? `{\\skillcategorystyle{${escapeText(group.name)}}}`
       : "";
     const pills = pillRow(group.keywords.map((keyword) => escapeText(keyword)));
     return `${heading}${pills}`;
   });
-  return section(title, blocks.join("\n\\vspace{2.5mm}\n"));
+  return section(title, blocks.join("\n\\vspace{2mm}\n"));
 }
 
 /** Map a reactive-resume 1–5 proficiency level to a human label. */

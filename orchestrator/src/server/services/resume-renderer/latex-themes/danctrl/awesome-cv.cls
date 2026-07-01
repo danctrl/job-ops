@@ -523,7 +523,9 @@
   \end{minipage}
   \begin{minipage}[c]{\headertextwidth}
     \ifthenelse{\equal{#1}{L}}{\raggedright}{\ifthenelse{\equal{#1}{R}}{\raggedleft}{\centering}}
-    \headerfirstnamestyle{\@firstname}\headerlastnamestyle{{}\acvHeaderNameDelim\@lastname}%
+    % Nudge the (large, bold) name left so its ink lines up with the smaller
+    % position line beneath it, which has a smaller left side-bearing.
+    \hspace*{-2pt}\headerfirstnamestyle{\@firstname}\headerlastnamestyle{{}\acvHeaderNameDelim\@lastname}%
     \\[\acvHeaderAfterNameSkip]%
     \ifthenelse{\isundefined{\@position}}{}{\headerpositionstyle{\@position\\[\acvHeaderAfterPositionSkip]}}%
     \par\vspace{3.5mm}%
@@ -733,14 +735,16 @@
 \definecolor{pillface}{HTML}{FFFFFF}
 \newcommand*{\skillcategorystyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
 \newtcbox{\cvpill}{%
-  on line, nobeforeafter, boxrule=0.5pt, arc=1.4mm, boxsep=0pt,
-  left=5pt, right=5pt, top=2pt, bottom=2pt,
+  on line, nobeforeafter, boxrule=0.5pt, arc=1.5mm, boxsep=0pt,
+  left=7pt, right=7pt, top=2.6pt, bottom=2.6pt,
   colframe=pillborder, colback=pillface,
   fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}}%
 }
-% A wrapping row of pills. Extra leading keeps wrapped rows from touching.
+% A wrapping row of pills. A small leading gap sits under the category heading;
+% the baseline skip keeps wrapped pill rows from touching.
 \newenvironment{cvpills}{%
-  \par\setlength{\parindent}{0pt}\raggedright
+  \par\nobreak\vspace{0.8mm}%
+  \setlength{\parindent}{0pt}\raggedright
   \setlength{\baselineskip}{15pt}%
 }{%
   \par
