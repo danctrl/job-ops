@@ -188,13 +188,27 @@ describe("awesome-cv (danctrl) resume builder", () => {
     );
   });
 
-  it("renders languages as pills with a resolved fluency label", () => {
+  it("renders a language name (Poppins) with a fluency pill", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
     expect(tex).toContain("\\cvsection{Languages}");
     expect(tex).toContain("\\begin{cvpills}");
-    expect(tex).toContain("\\cvpill{German – Native}");
+    expect(tex).toContain("{\\languagenamestyle{German:}}");
+    expect(tex).toContain("\\cvpill{Native}");
     // The old "Level 0" placeholder must never appear.
     expect(tex).not.toContain("Level 0");
+  });
+
+  it("shows both fluency and level as separate pills when both are set", () => {
+    const tex = buildAwesomeCvDocument(
+      {
+        ...baseDocument,
+        languages: [{ language: "English", fluency: "Fluent", level: 4 }],
+      },
+      template,
+    );
+    expect(tex).toContain("{\\languagenamestyle{English:}}");
+    expect(tex).toContain("\\cvpill{Fluent}");
+    expect(tex).toContain("\\cvpill{Advanced}");
   });
 
   it("maps a numeric language level to a word when fluency text is absent", () => {
@@ -205,7 +219,7 @@ describe("awesome-cv (danctrl) resume builder", () => {
       },
       template,
     );
-    expect(tex).toContain("\\cvpill{Spanish – Intermediate}");
+    expect(tex).toContain("\\cvpill{Intermediate}");
   });
 
   it("renders publications/volunteer/references as paragraphs without forced bullets", () => {

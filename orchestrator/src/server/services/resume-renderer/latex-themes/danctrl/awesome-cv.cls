@@ -734,6 +734,8 @@
 \definecolor{pillborder}{HTML}{CBD1C8}
 \definecolor{pillface}{HTML}{FFFFFF}
 \newcommand*{\skillcategorystyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
+% Language name label (Poppins), shown before the fluency/level pills.
+\newcommand*{\languagenamestyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
 \newtcbox{\cvpill}{%
   on line, nobeforeafter, boxrule=0.5pt, arc=1.5mm, boxsep=0pt,
   left=7pt, right=7pt, top=2.6pt, bottom=2.6pt,

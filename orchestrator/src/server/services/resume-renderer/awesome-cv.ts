@@ -362,37 +362,43 @@ const LANGUAGE_LEVEL_LABELS: Record<number, string> = {
 };
 
 /**
- * Resolve a language's fluency text: prefer the explicit fluency string, fall
- * back to mapping the numeric level, and show nothing when neither is set (so
- * the old "Level 0" placeholder never appears).
+ * Proficiency labels for a language: the explicit fluency text and/or the word
+ * mapped from the numeric 1–5 level. Deduplicated, so a language with just a
+ * fluency (or just a level) yields one pill and one with both yields two — never
+ * the old "Level 0" placeholder.
  */
-function languageFluency(item: {
+function languageProficiency(item: {
   fluency?: string | null;
   level?: number | null;
-}): string {
-  const text = item.fluency?.trim();
-  if (text) return text;
+}): string[] {
+  const parts: string[] = [];
+  const fluency = item.fluency?.trim();
+  if (fluency) parts.push(fluency);
   if (item.level != null && item.level >= 1) {
-    return LANGUAGE_LEVEL_LABELS[item.level] ?? "";
+    const levelWord = LANGUAGE_LEVEL_LABELS[item.level];
+    if (levelWord && !parts.includes(levelWord)) parts.push(levelWord);
   }
-  return "";
+  return parts;
 }
 
 function renderLanguagesSection(
   document: LatexResumeDocument,
   title: string,
 ): string {
-  // One pill per language, labelled "Language -- Fluency" (fluency text, or a
-  // word mapped from the numeric level; the level number itself is dropped).
-  const labels = document.languages
+  // "Language:" in Poppins, followed by a pill for each proficiency label
+  // (fluency and/or level), e.g. "English:  [Fluent] [Advanced]".
+  const units = document.languages
     .filter((item) => item.language.trim().length > 0)
     .map((item) => {
-      const language = escapeText(item.language);
-      const fluency = languageFluency(item);
-      return fluency ? `${language} – ${escapeText(fluency)}` : language;
+      const name = `{\\languagenamestyle{${escapeText(item.language)}:}}`;
+      const pills = pillsJoined(
+        languageProficiency(item).map((part) => escapeText(part)),
+      );
+      return pills ? `${name}\\hspace{4pt}${pills}` : name;
     });
-  if (labels.length === 0) return "";
-  return section(title, pillRow(labels));
+  if (units.length === 0) return "";
+  const line = units.join("\\hspace{12pt plus 4pt} ");
+  return section(title, `\\begin{cvpills}${line}\\end{cvpills}`);
 }
 
 function renderInterestsSection(
