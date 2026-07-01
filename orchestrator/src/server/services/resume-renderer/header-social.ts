@@ -4,9 +4,10 @@
 // (with a generic link icon) as long as they carry a URL, so nothing a user adds
 // silently disappears.
 //
-// Icon names are FontAwesome 5 macros verified to exist in the bundled font set.
-// To add a network: add an entry with its `matcher`, FA5 `icon`, and a `url`
-// builder (or omit `url` to require the profile's own URL).
+// Only the most popular networks are wired; everything else falls back to a
+// generic link icon. Icon names are FontAwesome 5 macros verified to exist in
+// the bundled font set. To add a network: add an entry with its `matcher`, FA5
+// `icon`, and a `url` builder (or omit `url` to require the profile's own URL).
 
 export interface SocialProfileInput {
   network?: string | null;
@@ -25,7 +26,10 @@ export interface SocialNetworkDef {
   url?: (handle: string) => string;
 }
 
-/** The wired networks. Order is only cosmetic for the reference list. */
+/** Max social links shown in the header (keeps it to one tidy row). */
+export const MAX_HEADER_SOCIAL_LINKS = 4;
+
+/** The wired (popular) networks. Order is only cosmetic for the reference list. */
 export const SOCIAL_NETWORKS: SocialNetworkDef[] = [
   {
     key: "GitHub",
@@ -38,12 +42,6 @@ export const SOCIAL_NETWORKS: SocialNetworkDef[] = [
     icon: "\\faGitlab",
     matcher: /gitlab/i,
     url: (h) => `https://gitlab.com/${h}`,
-  },
-  {
-    key: "Bitbucket",
-    icon: "\\faBitbucket",
-    matcher: /bitbucket/i,
-    url: (h) => `https://bitbucket.org/${h}`,
   },
   {
     key: "LinkedIn",
@@ -76,12 +74,6 @@ export const SOCIAL_NETWORKS: SocialNetworkDef[] = [
     url: (h) => `https://youtube.com/@${h}`,
   },
   {
-    key: "Twitch",
-    icon: "\\faTwitch",
-    matcher: /twitch/i,
-    url: (h) => `https://twitch.tv/${h}`,
-  },
-  {
     key: "Stack Overflow",
     icon: "\\faStackOverflow",
     matcher: /stack\s*overflow/i,
@@ -94,131 +86,18 @@ export const SOCIAL_NETWORKS: SocialNetworkDef[] = [
     url: (h) => `https://dev.to/${h}`,
   },
   {
-    key: "CodePen",
-    icon: "\\faCodepen",
-    matcher: /codepen/i,
-    url: (h) => `https://codepen.io/${h}`,
-  },
-  {
-    key: "Keybase",
-    icon: "\\faKeybase",
-    matcher: /keybase/i,
-    url: (h) => `https://keybase.io/${h}`,
+    key: "Medium",
+    icon: "\\faMedium",
+    matcher: /medium/i,
+    url: (h) => `https://medium.com/@${h}`,
   },
   { key: "Mastodon", icon: "\\faMastodon", matcher: /mastodon/i },
-  {
-    key: "Reddit",
-    icon: "\\faReddit",
-    matcher: /reddit/i,
-    url: (h) => `https://reddit.com/user/${h}`,
-  },
-  { key: "Discord", icon: "\\faDiscord", matcher: /discord/i },
-  { key: "Slack", icon: "\\faSlack", matcher: /slack/i },
   {
     key: "Telegram",
     icon: "\\faTelegram",
     matcher: /telegram/i,
     url: (h) => `https://t.me/${h}`,
   },
-  {
-    key: "WhatsApp",
-    icon: "\\faWhatsapp",
-    matcher: /whatsapp/i,
-    url: (h) => `https://wa.me/${h}`,
-  },
-  {
-    key: "Medium",
-    icon: "\\faMedium",
-    matcher: /medium/i,
-    url: (h) => `https://medium.com/@${h}`,
-  },
-  {
-    key: "Dribbble",
-    icon: "\\faDribbble",
-    matcher: /dribbble/i,
-    url: (h) => `https://dribbble.com/${h}`,
-  },
-  {
-    key: "Behance",
-    icon: "\\faBehance",
-    matcher: /behance/i,
-    url: (h) => `https://behance.net/${h}`,
-  },
-  { key: "Spotify", icon: "\\faSpotify", matcher: /spotify/i },
-  {
-    key: "SoundCloud",
-    icon: "\\faSoundcloud",
-    matcher: /soundcloud/i,
-    url: (h) => `https://soundcloud.com/${h}`,
-  },
-  {
-    key: "Vimeo",
-    icon: "\\faVimeo",
-    matcher: /vimeo/i,
-    url: (h) => `https://vimeo.com/${h}`,
-  },
-  {
-    key: "Flickr",
-    icon: "\\faFlickr",
-    matcher: /flickr/i,
-    url: (h) => `https://flickr.com/${h}`,
-  },
-  {
-    key: "Strava",
-    icon: "\\faStrava",
-    matcher: /strava/i,
-    url: (h) => `https://strava.com/athletes/${h}`,
-  },
-  {
-    key: "Patreon",
-    icon: "\\faPatreon",
-    matcher: /patreon/i,
-    url: (h) => `https://patreon.com/${h}`,
-  },
-  {
-    key: "Product Hunt",
-    icon: "\\faProductHunt",
-    matcher: /product\s*hunt/i,
-    url: (h) => `https://producthunt.com/@${h}`,
-  },
-  {
-    key: "Goodreads",
-    icon: "\\faGoodreads",
-    matcher: /goodreads/i,
-    url: (h) => `https://goodreads.com/${h}`,
-  },
-  {
-    key: "ORCID",
-    icon: "\\faOrcid",
-    matcher: /orcid/i,
-    url: (h) => `https://orcid.org/${h}`,
-  },
-  {
-    key: "ResearchGate",
-    icon: "\\faResearchgate",
-    matcher: /research\s*gate/i,
-    url: (h) => `https://researchgate.net/profile/${h}`,
-  },
-  { key: "Google Scholar", icon: "\\faGraduationCap", matcher: /scholar/i },
-  {
-    key: "Kaggle",
-    icon: "\\faKaggle",
-    matcher: /kaggle/i,
-    url: (h) => `https://kaggle.com/${h}`,
-  },
-  {
-    key: "HackerRank",
-    icon: "\\faHackerrank",
-    matcher: /hackerrank/i,
-    url: (h) => `https://hackerrank.com/${h}`,
-  },
-  {
-    key: "Xing",
-    icon: "\\faXing",
-    matcher: /xing/i,
-    url: (h) => `https://xing.com/profile/${h}`,
-  },
-  { key: "Skype", icon: "\\faSkype", matcher: /skype/i },
 ];
 
 /** Fallback icon for a profile whose network isn't in the map. */
@@ -246,9 +125,9 @@ function findNetwork(network: string): SocialNetworkDef | undefined {
 
 /**
  * Compose the header social row for the danctrl class: an "\faIcon handle" per
- * profile joined by the header separator. Returns "" when there is nothing to
- * show (the caller then omits the whole row). Feeds the class's
- * `\headersociallinks{...}` command.
+ * profile joined by the header separator, capped at MAX_HEADER_SOCIAL_LINKS.
+ * Returns "" when there is nothing to show (the caller then omits the whole
+ * row). Feeds the class's `\headersociallinks{...}` command.
  */
 export function composeHeaderSocialLinks(
   profiles: readonly SocialProfileInput[] | null | undefined,
@@ -257,6 +136,8 @@ export function composeHeaderSocialLinks(
   const items: string[] = [];
 
   for (const profile of profiles) {
+    if (items.length >= MAX_HEADER_SOCIAL_LINKS) break;
+
     const network = profile.network?.trim() ?? "";
     const handle = profile.username?.trim() ?? "";
     const rawUrl = profile.url?.trim() ?? "";
