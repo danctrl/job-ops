@@ -452,13 +452,23 @@
 %% Define helper macros a user can change easily
 % Header
 \newcommand{\acvHeaderNameDelim}{\space}
-\newcommand{\acvHeaderAfterNameSkip}{.4mm}
+\newcommand{\acvHeaderAfterNameSkip}{2mm}
 \newcommand{\acvHeaderAfterPositionSkip}{.4mm}
 \newcommand{\acvHeaderAfterAddressSkip}{-.5mm}
 \newcommand{\acvHeaderIconSep}{\space}
 \newcommand{\acvHeaderSocialSep}{\hspace{1.4em}}
 \newcommand{\acvHeaderAfterSocialSkip}{6mm}
 \newcommand{\acvHeaderAfterQuoteSkip}{5mm}
+% Vertical gap between the personal-info row and the social-links row.
+\newcommand{\acvHeaderRowSkip}{1.3mm}
+% Separator that starts the social-links row: the first social link forces a
+% line break onto its own row (unless there was no personal-info row), and
+% subsequent links use the normal in-row separator.
+\newcommand{\acvHeaderSocialItemSep}{%
+  \ifbool{issocialstart}%
+    {\ifbool{isstart}{}{\\[\acvHeaderRowSkip]}\setbool{issocialstart}{false}}%
+    {\acvHeaderSocialSep}%
+}
 
 % Others
 \newcommand{\acvSectionTopSkip}{3mm}
@@ -517,10 +527,12 @@
     \headerfirstnamestyle{\@firstname}\headerlastnamestyle{{}\acvHeaderNameDelim\@lastname}%
     \\[\acvHeaderAfterNameSkip]%
     \ifthenelse{\isundefined{\@position}}{}{\headerpositionstyle{\@position\\[\acvHeaderAfterPositionSkip]}}%
-    \par\vspace{5pt}%
+    \par\vspace{3.5mm}%
     \headersocialstyle{%
       \newbool{isstart}%
       \setbool{isstart}{true}%
+      \newbool{issocialstart}%
+      \setbool{issocialstart}{true}%
       \ifthenelse{\isundefined{\@mobile}}%
         {}%
         {%
@@ -555,13 +567,13 @@
       \ifthenelse{\isundefined{\@github}}%
         {}%
         {%
-          \ifbool{isstart}{\setbool{isstart}{false}}{\acvHeaderSocialSep}%
+          \acvHeaderSocialItemSep%
           \href{https://github.com/\@github}{\faGithub\acvHeaderIconSep\@github}%
         }%
       \ifthenelse{\isundefined{\@gitlab}}%
         {}%
         {%
-          \ifbool{isstart}{\setbool{isstart}{false}}{\acvHeaderSocialSep}%
+          \acvHeaderSocialItemSep%
           \href{https://gitlab.com/\@gitlab}{\faGitlab\acvHeaderIconSep\@gitlab}%
         }%
       \ifthenelse{\isundefined{\@bitbucket}}%
@@ -579,7 +591,7 @@
       \ifthenelse{\isundefined{\@linkedin}}%
         {}%
         {%
-          \ifbool{isstart}{\setbool{isstart}{false}}{\acvHeaderSocialSep}%
+          \acvHeaderSocialItemSep%
           \href{https://www.linkedin.com/in/\@linkedin}{\faLinkedin\acvHeaderIconSep\@linkedin}%
         }%
       \ifthenelse{\isundefined{\@orcid}}%
@@ -591,13 +603,13 @@
       \ifthenelse{\isundefined{\@twitter}}%
         {}%
         {%
-          \ifbool{isstart}{\setbool{isstart}{false}}{\acvHeaderSocialSep}%
+          \acvHeaderSocialItemSep%
           \href{https://twitter.com/\@twitter}{\faTwitter\acvHeaderIconSep\@twitter}%
         }%
       \ifthenelse{\isundefined{\@instagram}}%
         {}%
         {%
-          \ifbool{isstart}{\setbool{isstart}{false}}{\acvHeaderSocialSep}%
+          \acvHeaderSocialItemSep%
           \href{https://instagram.com/\@instagram}{\faInstagram\acvHeaderIconSep\@instagram}%
         }%
       \ifthenelse{\isundefined{\@mastodonname}}%
