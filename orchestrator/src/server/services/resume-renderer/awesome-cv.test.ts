@@ -144,10 +144,9 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\item {Built a Podman homelab on RHEL.}");
   });
 
-  it("renders skills as category headings with keyword pills", () => {
+  it("renders skills as a category label with keyword pills", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
-    expect(tex).toContain("\\skillcategorystyle{DevOps \\& Infrastructure}");
-    expect(tex).toContain("\\begin{cvpills}");
+    expect(tex).toContain("\\cvpillskill{DevOps \\& Infrastructure}");
     expect(tex).toContain("\\cvpill{Podman}");
     expect(tex).toContain("\\cvpill{Ansible}");
   });

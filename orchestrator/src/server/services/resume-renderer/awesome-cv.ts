@@ -309,13 +309,17 @@ function renderSkillRows(
   return ["\\begin{cvskills}", rows.join("\n\n"), "\\end{cvskills}"].join("\n");
 }
 
-/** A wrapping row of outlined pills from a list of (already-safe) labels. */
-function pillRow(labels: string[]): string {
-  const pills = labels
+/** Join (already-safe) labels as pills with breakable spacing between them. */
+function pillsJoined(labels: string[]): string {
+  return labels
     .filter((label) => label.trim().length > 0)
     .map((label) => `\\cvpill{${label}}`)
     .join("\\hspace{4pt plus 2pt} ");
-  return `\\begin{cvpills}${pills}\\end{cvpills}`;
+}
+
+/** A full-width wrapping row of pills. */
+function pillRow(labels: string[]): string {
+  return `\\begin{cvpills}${pillsJoined(labels)}\\end{cvpills}`;
 }
 
 function renderSummary(document: LatexResumeDocument): string {
@@ -339,15 +343,13 @@ function renderSkillsSection(
   );
   if (groups.length === 0) return "";
   const blocks = groups.map((group) => {
-    // No gap after the heading here — the cvpills environment adds a small,
-    // consistent leading space beneath it.
-    const heading = group.name.trim()
-      ? `{\\skillcategorystyle{${escapeText(group.name)}}}`
-      : "";
-    const pills = pillRow(group.keywords.map((keyword) => escapeText(keyword)));
-    return `${heading}${pills}`;
+    // Category label on the left, pills to its right — one compact row per group.
+    const pills = pillsJoined(
+      group.keywords.map((keyword) => escapeText(keyword)),
+    );
+    return `\\cvpillskill{${escapeText(group.name)}}{${pills}}`;
   });
-  return section(title, blocks.join("\n\\vspace{2mm}\n"));
+  return section(title, blocks.join("\n"));
 }
 
 /** Map a reactive-resume 1–5 proficiency level to a human label. */

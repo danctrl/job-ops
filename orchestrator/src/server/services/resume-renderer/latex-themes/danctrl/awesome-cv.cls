@@ -750,6 +750,20 @@
   \par
 }
 
+% Compact skills row: bold category label on the left, wrapping pills on the
+% right, so each category costs no extra heading line.
+% Usage: \cvpillskill{<category>}{<pills>}
+\newcommand{\cvpillskill}[2]{%
+  \noindent
+  \begin{minipage}[t]{0.27\textwidth}%
+    \vspace{2.4pt}\raggedright{\skillcategorystyle{#1}}%
+  \end{minipage}\hspace{2.5mm}%
+  \begin{minipage}[t]{0.69\textwidth}%
+    \raggedright\setlength{\baselineskip}{15pt}#2\par
+  \end{minipage}%
+  \par\vspace{1.8mm}%
+}
+
 % Define an environment for cvitems(for cventry)
 \newenvironment{cvitems}{%
   \vspace{-3.0mm}
