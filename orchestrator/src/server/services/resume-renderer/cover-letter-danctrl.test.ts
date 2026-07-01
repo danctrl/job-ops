@@ -39,7 +39,7 @@ const baseArgs: RenderCoverLetterPdfArgs = {
 describe("danctrl cover letter builder", () => {
   it("builds the Awesome-CV header from structured personal info", () => {
     const tex = buildDanctrlCoverLetterDocument(template, baseArgs);
-    expect(tex).toContain("\\name{Daniel}{Doe}");
+    expect(tex).toContain("\\name{\\textcolor{awesome}{Jan}e}{Doe}");
     expect(tex).toContain("\\mobile{+49 30 0000000}");
     expect(tex).toContain("\\email{jane.doe@example.com}");
     expect(tex).toContain("\\homepage{danctrl.dev}");

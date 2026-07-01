@@ -89,7 +89,8 @@ const baseDocument: ResumeRenderDocument = {
 describe("awesome-cv (danctrl) resume builder", () => {
   it("builds the Awesome-CV personal-information header from contacts and profiles", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
-    expect(tex).toContain("\\name{Daniel}{Doe}");
+    // First three letters of the first name are accented in the theme color.
+    expect(tex).toContain("\\name{\\textcolor{awesome}{Jan}e}{Doe}");
     expect(tex).toContain("\\mobile{+49 30 0000000}");
     expect(tex).toContain("\\email{jane.doe@example.com}");
     expect(tex).toContain("\\homepage{danctrl.dev}");

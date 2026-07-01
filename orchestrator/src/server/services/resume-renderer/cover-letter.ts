@@ -12,6 +12,7 @@ import type {
 } from "@shared/types";
 import {
   composeHeaderSocialLinks,
+  emphasizeNamePrefix,
   type SocialProfileInput,
 } from "./header-social";
 import { prepareDanctrlAssets } from "./latex";
@@ -343,7 +344,7 @@ function buildDanctrlPersonalInfo(args: RenderCoverLetterPdfArgs): string {
   const { first, last } = splitName(args.name);
   const personal = args.personal ?? {};
   const lines: string[] = [
-    `\\name{${escapeLatex(first)}}{${escapeLatex(last)}}`,
+    `\\name{${emphasizeNamePrefix(first, escapeLatex)}}{${escapeLatex(last)}}`,
   ];
 
   if (personal.headline) {

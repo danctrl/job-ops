@@ -4,7 +4,7 @@
 // both harder to evolve. The small escaping helpers are duplicated rather than
 // shared so each renderer can tune escaping for its own template.
 import { getLatexResumeSectionTitles } from "./document";
-import { composeHeaderSocialLinks } from "./header-social";
+import { composeHeaderSocialLinks, emphasizeNamePrefix } from "./header-social";
 import type {
   LatexResumeContactItem,
   LatexResumeCustomFieldItem,
@@ -114,7 +114,9 @@ function findQuote(items: LatexResumeCustomFieldItem[]): string | null {
 /** Build the preamble personal-information block (\name, \mobile, \quote, ...). */
 function buildPersonalInfo(document: LatexResumeDocument): string {
   const { first, last } = splitName(document.name);
-  const lines: string[] = [`\\name{${escapeText(first)}}{${escapeText(last)}}`];
+  const lines: string[] = [
+    `\\name{${emphasizeNamePrefix(first, escapeText)}}{${escapeText(last)}}`,
+  ];
 
   if (document.headline) {
     lines.push(`\\position{${escapeText(document.headline)}}`);
@@ -190,18 +192,20 @@ function renderExperienceEntry(entry: LatexResumeEntry): string {
  * get bullets if they add them in the textbox themselves.
  */
 function renderProseEntry(entry: LatexResumeEntry): string {
-  const { position, location } = splitPositionLocation(entry.subtitle);
+  // Share the project entry layout so every paragraph-bodied section
+  // (projects, publications, volunteer, references) lines up identically:
+  // title + date on one row, subtitle beneath, then the paragraph.
+  const subtitle = entry.subtitle ? escapeText(entry.subtitle) : "";
   const paragraph = entry.bullets
     .filter((bullet) => bullet.trim().length > 0)
     .map((bullet) => escapeText(bullet))
     .join(" ");
   return [
-    "  \\cventry",
-    `    {${escapeText(position)}}`,
+    "  \\cvprojectentry",
     `    {${renderLink(entry.title, entry.url)}}`,
-    `    {${escapeText(location)}}`,
     `    {${escapeText(entry.date ?? "")}}`,
-    paragraph ? `    {${paragraph}}` : "    {}",
+    `    {${subtitle}}`,
+    `    {${paragraph}}`,
   ].join("\n");
 }
 

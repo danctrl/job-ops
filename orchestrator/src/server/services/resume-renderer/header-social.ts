@@ -100,6 +100,25 @@ export const SOCIAL_NETWORKS: SocialNetworkDef[] = [
   },
 ];
 
+/** Number of leading first-name characters accented in the header. */
+export const NAME_ACCENT_PREFIX = 3;
+
+/**
+ * Wrap the first `count` characters of the first name in \textcolor{awesome}
+ * (the theme accent) so e.g. "Daniel" renders "Dan" in emerald. `escape` is the
+ * caller's LaTeX escaper. Names shorter than `count` are fully accented.
+ */
+export function emphasizeNamePrefix(
+  first: string,
+  escapeFn: (value: string) => string,
+  count: number = NAME_ACCENT_PREFIX,
+): string {
+  const head = first.slice(0, count);
+  const tail = first.slice(count);
+  if (!head) return escapeFn(first);
+  return `\\textcolor{awesome}{${escapeFn(head)}}${escapeFn(tail)}`;
+}
+
 /** Fallback icon for a profile whose network isn't in the map. */
 const FALLBACK_ICON = "\\faLink";
 
