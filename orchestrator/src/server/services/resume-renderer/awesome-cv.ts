@@ -132,6 +132,10 @@ function buildPersonalInfo(document: LatexResumeDocument): string {
     lines.push(`\\position{${escapeText(document.headline)}}`);
   }
 
+  if (document.location) {
+    lines.push(`\\address{${escapeText(document.location)}}`);
+  }
+
   const phone = findContact(document.contactItems, "phone");
   if (phone) lines.push(`\\mobile{${escapeText(phone.text)}}`);
 
@@ -155,6 +159,10 @@ function buildPersonalInfo(document: LatexResumeDocument): string {
 
   const twitter = findProfile(document.profileItems, /twitter|^x$/i);
   if (twitter) lines.push(`\\twitter{${escapeText(profileHandle(twitter))}}`);
+
+  const instagram = findProfile(document.profileItems, /instagram/i);
+  if (instagram)
+    lines.push(`\\instagram{${escapeText(profileHandle(instagram))}}`);
 
   const quote = findQuote(document.customFieldItems);
   if (quote) lines.push(`\\quote{\`\`${escapeText(quote)}''}`);

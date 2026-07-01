@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "@infra/logger";
-import type { CoverLetterRenderer, CoverLetterTheme } from "@shared/types";
+import type {
+  CoverLetterRenderer,
+  CoverLetterTheme,
+  LatexTheme,
+} from "@shared/types";
+import { prepareDanctrlAssets } from "./latex";
 
 const TYPST_TIMEOUT_MS = 60_000;
 const TECTONIC_TIMEOUT_MS = 120_000;
@@ -41,6 +46,13 @@ function getCoverLetterTypstTemplatePath(theme: CoverLetterTheme): string {
 
 function getCoverLetterLatexTemplatePath(): string {
   return resolveRendererPath("cover-letter-templates", "jake-cover-letter.tex");
+}
+
+function getCoverLetterDanctrlTemplatePath(): string {
+  return resolveRendererPath(
+    "cover-letter-templates",
+    "danctrl-cover-letter.tex",
+  );
 }
 
 function normalizeText(value: string): string {
@@ -133,11 +145,32 @@ async function runCompiler(args: {
   });
 }
 
+/**
+ * Structured personal information used to build the Awesome-CV (danctrl) letter
+ * header with FontAwesome social icons. Other renderers use the flat
+ * `contactLine` instead and ignore this.
+ */
+export interface CoverLetterPersonalInfo {
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  location?: string | null;
+  github?: string | null;
+  linkedin?: string | null;
+  gitlab?: string | null;
+  twitter?: string | null;
+  instagram?: string | null;
+  headline?: string | null;
+  quote?: string | null;
+}
+
 export interface RenderCoverLetterPdfArgs {
   renderer: CoverLetterRenderer;
   theme: CoverLetterTheme;
+  latexTheme?: LatexTheme;
   name: string;
   contactLine: string;
+  personal?: CoverLetterPersonalInfo;
   date: string;
   recipientLines: string[];
   salutation: string;
@@ -158,12 +191,14 @@ async function renderWithTemplate(args: {
   sourceExtension: string;
   outputPath: string;
   jobId: string;
+  prepareAssets?: (tempDir: string) => Promise<void>;
 }): Promise<void> {
   const tempDir = await mkdtemp(join(tmpdir(), "job-ops-cover-letter-"));
   const sourcePath = join(tempDir, `cover-letter.${args.sourceExtension}`);
   const compiledPdfPath = join(tempDir, args.outputFilename);
 
   try {
+    await args.prepareAssets?.(tempDir);
     await writeFile(sourcePath, args.template, "utf8");
     await runCompiler({
       binary: args.binary,
@@ -285,10 +320,128 @@ async function renderCoverLetterLatex(
   });
 }
 
+function splitName(name: string): { first: string; last: string } {
+  const trimmed = name.trim();
+  const spaceIndex = trimmed.indexOf(" ");
+  if (spaceIndex === -1) return { first: trimmed, last: "" };
+  return {
+    first: trimmed.slice(0, spaceIndex),
+    last: trimmed.slice(spaceIndex + 1),
+  };
+}
+
+function cleanUrlForDisplay(url: string): string {
+  return url
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/\/+$/, "");
+}
+
+/** Build the Awesome-CV preamble personal-information block for the letter header. */
+function buildDanctrlPersonalInfo(args: RenderCoverLetterPdfArgs): string {
+  const { first, last } = splitName(args.name);
+  const personal = args.personal ?? {};
+  const lines: string[] = [
+    `\\name{${escapeLatex(first)}}{${escapeLatex(last)}}`,
+  ];
+
+  if (personal.headline) {
+    lines.push(`\\position{${escapeLatex(personal.headline)}}`);
+  }
+  if (personal.phone) lines.push(`\\mobile{${escapeLatex(personal.phone)}}`);
+  if (personal.email) lines.push(`\\email{${escapeLatex(personal.email)}}`);
+  if (personal.website) {
+    lines.push(
+      `\\homepage{${escapeLatex(cleanUrlForDisplay(personal.website))}}`,
+    );
+  }
+  if (personal.location) {
+    lines.push(`\\address{${escapeLatex(personal.location)}}`);
+  }
+  if (personal.github) lines.push(`\\github{${escapeLatex(personal.github)}}`);
+  if (personal.linkedin) {
+    lines.push(`\\linkedin{${escapeLatex(personal.linkedin)}}`);
+  }
+  if (personal.gitlab) lines.push(`\\gitlab{${escapeLatex(personal.gitlab)}}`);
+  if (personal.twitter) {
+    lines.push(`\\twitter{${escapeLatex(personal.twitter)}}`);
+  }
+  if (personal.instagram) {
+    lines.push(`\\instagram{${escapeLatex(personal.instagram)}}`);
+  }
+  if (personal.quote) {
+    lines.push(`\\quote{\`\`${escapeLatex(personal.quote)}''}`);
+  }
+
+  return lines.join("\n");
+}
+
+/** Fill the danctrl cover-letter template from the render args (pure, testable). */
+export function buildDanctrlCoverLetterDocument(
+  template: string,
+  args: RenderCoverLetterPdfArgs,
+): string {
+  const recipientLines = args.recipientLines.filter(
+    (line) => line.trim().length > 0,
+  );
+  const recipientName = recipientLines[0] ? escapeLatex(recipientLines[0]) : "";
+  const recipientAddress = recipientLines
+    .slice(1)
+    .map((line) => escapeLatex(line))
+    .join("\\\\\n");
+
+  const body = args.paragraphs
+    .filter((paragraph) => paragraph.trim().length > 0)
+    .map((paragraph) => escapeLatex(paragraph))
+    .join("\n\n");
+
+  return template
+    .replace("__PERSONAL_INFO__", buildDanctrlPersonalInfo(args))
+    .replace("__RECIPIENT_NAME__", recipientName)
+    .replace("__RECIPIENT_ADDRESS__", recipientAddress)
+    .replace("__DATE__", escapeLatex(args.date))
+    .replace("__SALUTATION__", escapeLatex(args.salutation))
+    .replace("__CLOSING__", escapeLatex(args.closing))
+    .replace("__BODY__", body);
+}
+
+async function renderCoverLetterDanctrl(
+  args: RenderCoverLetterPdfArgs,
+): Promise<void> {
+  const rawTemplate = await readFile(
+    getCoverLetterDanctrlTemplatePath(),
+    "utf8",
+  );
+  const template = buildDanctrlCoverLetterDocument(rawTemplate, args);
+
+  await renderWithTemplate({
+    template,
+    outputFilename: LATEX_OUTPUT_FILENAME,
+    binary: process.env.TECTONIC_BIN?.trim() || "tectonic",
+    buildSpawnArgs: (texPath, _outputPath) => [
+      "--outdir",
+      join(texPath, ".."),
+      texPath,
+    ],
+    timeoutMs: TECTONIC_TIMEOUT_MS,
+    label: "Tectonic",
+    notFoundMessage:
+      "Tectonic binary not found. Install tectonic or set TECTONIC_BIN to the executable path.",
+    sourceExtension: "tex",
+    outputPath: args.outputPath,
+    jobId: args.jobId,
+    prepareAssets: (tempDir) => prepareDanctrlAssets(tempDir),
+  });
+}
+
 export async function renderCoverLetterPdf(
   args: RenderCoverLetterPdfArgs,
 ): Promise<void> {
   if (args.renderer === "latex") {
+    if (args.latexTheme === "danctrl") {
+      await renderCoverLetterDanctrl(args);
+      return;
+    }
     await renderCoverLetterLatex(args);
     return;
   }

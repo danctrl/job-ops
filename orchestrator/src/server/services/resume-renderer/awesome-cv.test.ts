@@ -95,6 +95,21 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\homepage{danctrl.dev}");
     expect(tex).toContain("\\github{danctrl}");
     expect(tex).toContain("\\linkedin{janedoe}");
+    // Location renders as the header address line.
+    expect(tex).toContain("\\address{Berlin, Germany}");
+  });
+
+  it("maps an Instagram profile to the header", () => {
+    const tex = buildAwesomeCvDocument(
+      {
+        ...baseDocument,
+        profileItems: [
+          { network: "Instagram", username: "danctrl", url: null },
+        ],
+      },
+      template,
+    );
+    expect(tex).toContain("\\instagram{danctrl}");
   });
 
   it("maps a Quote custom field to the header quote", () => {

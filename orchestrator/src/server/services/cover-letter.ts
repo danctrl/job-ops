@@ -14,6 +14,7 @@ import type {
   CoverLetterRenderer,
   CoverLetterTheme,
   Job,
+  LatexTheme,
   ResumeProfile,
 } from "@shared/types";
 import {
@@ -32,7 +33,10 @@ import {
   getEffectivePromptTemplate,
   renderPromptTemplate,
 } from "./prompt-templates";
-import type { RenderCoverLetterPdfArgs } from "./resume-renderer/cover-letter";
+import type {
+  CoverLetterPersonalInfo,
+  RenderCoverLetterPdfArgs,
+} from "./resume-renderer/cover-letter";
 import { renderCoverLetterPdf } from "./resume-renderer/cover-letter";
 import { getWritingStyle } from "./writing-style";
 
@@ -126,15 +130,66 @@ function buildRecipientLines(
  * Resolve the render arguments from a job's editable cover letter details,
  * applying the historical defaults when a field is left blank.
  */
+function findProfileHandle(
+  profile: ResumeProfile,
+  matcher: RegExp,
+): string | null {
+  const match = (profile.basics?.profiles ?? []).find((item) =>
+    matcher.test(item.network ?? ""),
+  );
+  if (!match) return null;
+  return match.username?.trim() || match.url?.trim() || null;
+}
+
+/**
+ * basics.location is typed as a structured object (JSON Resume) but is a plain
+ * string at runtime for RxResume profiles. Handle both.
+ */
+function formatBasicsLocation(location: unknown): string | null {
+  if (!location) return null;
+  if (typeof location === "string") return location.trim() || null;
+  if (typeof location === "object") {
+    const parts = ["city", "region", "countryCode"]
+      .map((key) => (location as Record<string, unknown>)[key])
+      .filter(
+        (value): value is string =>
+          typeof value === "string" && value.trim().length > 0,
+      );
+    return parts.join(", ") || null;
+  }
+  return null;
+}
+
+/** Structured header fields for the danctrl (Awesome-CV) letter header. */
+function buildCoverLetterPersonalInfo(
+  profile: ResumeProfile,
+): CoverLetterPersonalInfo {
+  const basics = profile.basics ?? {};
+  return {
+    phone: basics.phone?.trim() || null,
+    email: basics.email?.trim() || null,
+    website: basics.url?.trim() || null,
+    location: formatBasicsLocation(basics.location),
+    github: findProfileHandle(profile, /github/i),
+    linkedin: findProfileHandle(profile, /linkedin/i),
+    gitlab: findProfileHandle(profile, /gitlab/i),
+    twitter: findProfileHandle(profile, /twitter|^x$/i),
+    instagram: findProfileHandle(profile, /instagram/i),
+    headline: basics.headline?.trim() || null,
+  };
+}
+
 function buildCoverLetterRenderArgs(args: {
   job: Job;
   profile: ResumeProfile;
   details: CoverLetterDetails;
   renderer: CoverLetterRenderer;
   theme: CoverLetterTheme;
+  latexTheme: LatexTheme;
   outputPath: string;
 }): RenderCoverLetterPdfArgs {
-  const { job, profile, details, renderer, theme, outputPath } = args;
+  const { job, profile, details, renderer, theme, latexTheme, outputPath } =
+    args;
   const personName = profile.basics?.name?.trim() || "Applicant";
   const salutation =
     details.salutation?.trim() ||
@@ -146,8 +201,10 @@ function buildCoverLetterRenderArgs(args: {
   return {
     renderer,
     theme,
+    latexTheme,
     name: personName,
     contactLine: buildContactLine(profile),
+    personal: buildCoverLetterPersonalInfo(profile),
     date: formatTodayDate(),
     recipientLines: buildRecipientLines(details, job),
     salutation,
@@ -185,6 +242,18 @@ async function resolveCoverLetterTheme(): Promise<CoverLetterTheme> {
   return (
     settingsRegistry.coverLetterTheme.parse(storedValue ?? undefined) ??
     settingsRegistry.coverLetterTheme.default()
+  );
+}
+
+/**
+ * The LaTeX cover letter shares the resume's `latexTheme` setting, so selecting
+ * the danctrl resume template also styles the cover letter as Awesome-CV.
+ */
+async function resolveLatexTheme(): Promise<LatexTheme> {
+  const storedValue = await getSetting("latexTheme");
+  return (
+    settingsRegistry.latexTheme.parse(storedValue ?? undefined) ??
+    settingsRegistry.latexTheme.default()
   );
 }
 
@@ -298,9 +367,10 @@ export async function generateCoverLetter(
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });
 
-  const [renderer, theme] = await Promise.all([
+  const [renderer, theme, latexTheme] = await Promise.all([
     resolveCoverLetterRenderer(),
     resolveCoverLetterTheme(),
+    resolveLatexTheme(),
   ]);
 
   try {
@@ -311,6 +381,7 @@ export async function generateCoverLetter(
         details,
         renderer,
         theme,
+        latexTheme,
         outputPath,
       }),
     );
@@ -333,7 +404,7 @@ export async function generateCoverLetter(
         employer: job.employer,
         location: job.location,
       },
-      buildCoverLetterFingerprintContext(profile, renderer, theme),
+      buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
     ),
   });
 
@@ -459,10 +530,11 @@ export async function rerenderCoverLetter(
     };
   }
 
-  const [profile, renderer, theme] = await Promise.all([
+  const [profile, renderer, theme, latexTheme] = await Promise.all([
     getProfile(),
     resolveCoverLetterRenderer(),
     resolveCoverLetterTheme(),
+    resolveLatexTheme(),
   ]);
 
   const outputPath = getTenantCoverLetterPdfPath(jobId);
@@ -476,6 +548,7 @@ export async function rerenderCoverLetter(
         details,
         renderer,
         theme,
+        latexTheme,
         outputPath,
       }),
     );
@@ -498,7 +571,7 @@ export async function rerenderCoverLetter(
         employer: job.employer,
         location: job.location,
       },
-      buildCoverLetterFingerprintContext(profile, renderer, theme),
+      buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
     ),
   });
   logger.info("Cover letter re-rendered", { jobId, outputPath });
@@ -522,10 +595,12 @@ const SAMPLE_PREVIEW_DETAILS: CoverLetterDetails = {
 export async function renderCoverLetterSamplePreview(override?: {
   renderer?: CoverLetterRenderer;
   theme?: CoverLetterTheme;
+  latexTheme?: LatexTheme;
 }): Promise<Buffer> {
-  const [renderer, theme, profile] = await Promise.all([
+  const [renderer, theme, latexTheme, profile] = await Promise.all([
     override?.renderer ?? resolveCoverLetterRenderer(),
     override?.theme ?? resolveCoverLetterTheme(),
+    override?.latexTheme ?? resolveLatexTheme(),
     getProfile(),
   ]);
 
@@ -539,8 +614,10 @@ export async function renderCoverLetterSamplePreview(override?: {
   return renderCoverLetterToBuffer({
     renderer,
     theme,
+    latexTheme,
     name,
     contactLine,
+    personal: buildCoverLetterPersonalInfo(profile),
     date: formatTodayDate(),
     recipientLines: buildRecipientLines(SAMPLE_PREVIEW_DETAILS, {
       employer: "Acme Corporation",
