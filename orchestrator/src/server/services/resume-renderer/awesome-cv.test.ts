@@ -188,27 +188,30 @@ describe("awesome-cv (danctrl) resume builder", () => {
     );
   });
 
-  it("renders a language name (Poppins) with a fluency pill", () => {
+  it("renders a language name (Poppins) with a fluency pill and no colon", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
     expect(tex).toContain("\\cvsection{Languages}");
     expect(tex).toContain("\\begin{cvpills}");
-    expect(tex).toContain("{\\languagenamestyle{German:}}");
+    expect(tex).toContain("{\\languagenamestyle{German}}");
+    expect(tex).not.toContain("{\\languagenamestyle{German:}}");
     expect(tex).toContain("\\cvpill{Native}");
     // The old "Level 0" placeholder must never appear.
     expect(tex).not.toContain("Level 0");
   });
 
-  it("shows both fluency and level as separate pills when both are set", () => {
+  it("splits a comma-separated fluency into multiple pills", () => {
     const tex = buildAwesomeCvDocument(
       {
         ...baseDocument,
-        languages: [{ language: "English", fluency: "Fluent", level: 4 }],
+        languages: [{ language: "English", fluency: "Fluent, C1", level: 4 }],
       },
       template,
     );
-    expect(tex).toContain("{\\languagenamestyle{English:}}");
+    expect(tex).toContain("{\\languagenamestyle{English}}");
     expect(tex).toContain("\\cvpill{Fluent}");
-    expect(tex).toContain("\\cvpill{Advanced}");
+    expect(tex).toContain("\\cvpill{C1}");
+    // With fluency text set, the numeric level is not mapped to a word.
+    expect(tex).not.toContain("\\cvpill{Advanced}");
   });
 
   it("maps a numeric language level to a word when fluency text is absent", () => {

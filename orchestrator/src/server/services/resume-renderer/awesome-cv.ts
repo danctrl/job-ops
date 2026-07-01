@@ -362,42 +362,47 @@ const LANGUAGE_LEVEL_LABELS: Record<number, string> = {
 };
 
 /**
- * Proficiency labels for a language: the explicit fluency text and/or the word
- * mapped from the numeric 1–5 level. Deduplicated, so a language with just a
- * fluency (or just a level) yields one pill and one with both yields two — never
- * the old "Level 0" placeholder.
+ * Proficiency labels for a language. The user fully controls these via the free
+ * fluency field, comma-separated for multiple pills (e.g. "Fluent, C1"). Only
+ * when no fluency text is set does the numeric 1–5 level fall back to a word, so
+ * the pills always say exactly what the user typed and "Level 0" never appears.
  */
 function languageProficiency(item: {
   fluency?: string | null;
   level?: number | null;
 }): string[] {
-  const parts: string[] = [];
   const fluency = item.fluency?.trim();
-  if (fluency) parts.push(fluency);
+  if (fluency) {
+    return fluency
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+  }
   if (item.level != null && item.level >= 1) {
     const levelWord = LANGUAGE_LEVEL_LABELS[item.level];
-    if (levelWord && !parts.includes(levelWord)) parts.push(levelWord);
+    return levelWord ? [levelWord] : [];
   }
-  return parts;
+  return [];
 }
 
 function renderLanguagesSection(
   document: LatexResumeDocument,
   title: string,
 ): string {
-  // "Language:" in Poppins, followed by a pill for each proficiency label
-  // (fluency and/or level), e.g. "English:  [Fluent] [Advanced]".
+  // "Language" in Poppins, then its proficiency pills right beside it. Pills of
+  // one language sit tight together; a wider gap separates languages so the
+  // grouping is clear. Everything flows inline and wraps to stay compact.
   const units = document.languages
     .filter((item) => item.language.trim().length > 0)
     .map((item) => {
-      const name = `{\\languagenamestyle{${escapeText(item.language)}:}}`;
-      const pills = pillsJoined(
-        languageProficiency(item).map((part) => escapeText(part)),
-      );
-      return pills ? `${name}\\hspace{4pt}${pills}` : name;
+      const name = `{\\languagenamestyle{${escapeText(item.language)}}}`;
+      const pills = languageProficiency(item)
+        .map((part) => `\\cvpill{${escapeText(part)}}`)
+        .join("\\hspace{2.5pt}");
+      return pills ? `${name}\\hspace{5pt}${pills}` : name;
     });
   if (units.length === 0) return "";
-  const line = units.join("\\hspace{12pt plus 4pt} ");
+  const line = units.join("\\hspace{16pt plus 5pt} ");
   return section(title, `\\begin{cvpills}${line}\\end{cvpills}`);
 }
 
