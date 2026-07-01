@@ -419,18 +419,20 @@ function buildBody(document: LatexResumeDocument): string {
   const titles = document.sectionTitles ?? getLatexResumeSectionTitles();
   const projectLinkStyle: ProjectLinkStyle =
     document.projectLinkStyle ?? "icon";
-  const order = document.sectionOrder ?? [
-    "profiles",
+  // Fixed section order for the danctrl theme (Summary renders before this list;
+  // profiles live in the header). Intentionally ignores the RxResume layout order
+  // so the danctrl CV always follows this arrangement.
+  const order: LatexResumeOrderedSectionKey[] = [
+    "skills",
     "experience",
     "education",
-    "projects",
-    "skills",
-    "languages",
-    "interests",
-    "awards",
     "certifications",
+    "projects",
+    "awards",
     "publications",
     "volunteer",
+    "languages",
+    "interests",
     "references",
   ];
 
