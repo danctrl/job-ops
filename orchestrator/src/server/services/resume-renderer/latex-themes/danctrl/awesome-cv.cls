@@ -219,6 +219,9 @@
 \newcommand*{\sectionstyle}[1]{{\fontsize{16pt}{1em}\ttfamily\bfseries\color{text}\@sectioncolor #1}}
 \newcommand*{\subsectionstyle}[1]{{\fontsize{12pt}{1em}\bodyfont\scshape\textcolor{text}{#1}}}
 \newcommand*{\paragraphstyle}{\fontsize{9.5pt}{1.4em}\bodyfontlight\upshape\color{text}}
+% Lead paragraph used for the (heading-less) summary: a touch larger and airier
+% than the body paragraph so it reads as an intro.
+\newcommand*{\summarystyle}{\fontsize{10.5pt}{1.55em}\bodyfontlight\upshape\color{darktext}}
 
 % For elements of entry
 \newcommand*{\entrytitlestyle}[1]{{\fontsize{10pt}{1em}\bodyfont\bfseries\color{darktext} #1}}

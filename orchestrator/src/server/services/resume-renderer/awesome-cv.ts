@@ -309,16 +309,15 @@ function renderSkillRows(
   return ["\\begin{cvskills}", rows.join("\n\n"), "\\end{cvskills}"].join("\n");
 }
 
-function renderSummary(document: LatexResumeDocument, title: string): string {
+function renderSummary(document: LatexResumeDocument): string {
   if (!document.summary) return "";
-  return section(
-    title,
-    [
-      "\\begin{cvparagraph}",
-      escapeText(document.summary),
-      "\\end{cvparagraph}",
-    ].join("\n"),
-  );
+  // No section heading — the summary stands on its own as a lead paragraph, set
+  // off from the header by a slightly larger gap than the normal section gaps.
+  return [
+    "\\vspace{4.5mm}",
+    `{\\summarystyle ${escapeText(document.summary)}\\par}`,
+    "\\vspace{1.5mm}",
+  ].join("\n");
 }
 
 function renderSkillsSection(
@@ -469,7 +468,7 @@ function buildBody(document: LatexResumeDocument): string {
   };
 
   return [
-    renderSummary(document, titles.summary),
+    renderSummary(document),
     renderCustomFieldsSection(document, titles.customFields),
     ...order.map((key) => builders[key]()),
   ]
