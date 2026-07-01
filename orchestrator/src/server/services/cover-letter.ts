@@ -145,17 +145,20 @@ function findProfileHandle(
  * basics.location is typed as a structured object (JSON Resume) but is a plain
  * string at runtime for RxResume profiles. Handle both.
  */
-function formatBasicsLocation(location: unknown): string | null {
+export function formatBasicsLocation(location: unknown): string | null {
   if (!location) return null;
   if (typeof location === "string") return location.trim() || null;
   if (typeof location === "object") {
-    const parts = ["city", "region", "countryCode"]
-      .map((key) => (location as Record<string, unknown>)[key])
-      .filter(
-        (value): value is string =>
-          typeof value === "string" && value.trim().length > 0,
-      );
-    return parts.join(", ") || null;
+    const obj = location as Record<string, unknown>;
+    const str = (key: string): string => {
+      const value = obj[key];
+      return typeof value === "string" ? value.trim() : "";
+    };
+    // Prefer "City, Region/Country"; be forgiving about which keys are filled.
+    const city = str("city");
+    const regionish = str("region") || str("country") || str("countryCode");
+    const parts = [city, regionish].filter(Boolean);
+    return parts.join(", ") || str("address") || null;
   }
   return null;
 }

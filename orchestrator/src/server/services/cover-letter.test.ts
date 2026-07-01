@@ -50,8 +50,40 @@ vi.mock("./writing-style", async (importOriginal) => {
   return { ...actual, getWritingStyle: vi.fn() };
 });
 
-import { generateCoverLetter, rerenderCoverLetter } from "./cover-letter";
+import {
+  formatBasicsLocation,
+  generateCoverLetter,
+  rerenderCoverLetter,
+} from "./cover-letter";
 import { getWritingStyle } from "./writing-style";
+
+describe("formatBasicsLocation", () => {
+  it("returns a plain string location as-is", () => {
+    expect(formatBasicsLocation("Berlin, Germany")).toBe("Berlin, Germany");
+  });
+
+  it("composes City, Region from a structured location object", () => {
+    expect(formatBasicsLocation({ city: "Berlin", region: "Germany" })).toBe(
+      "Berlin, Germany",
+    );
+  });
+
+  it("falls back to country / countryCode / address", () => {
+    expect(formatBasicsLocation({ city: "Berlin", country: "Germany" })).toBe(
+      "Berlin, Germany",
+    );
+    expect(formatBasicsLocation({ city: "Berlin", countryCode: "DE" })).toBe(
+      "Berlin, DE",
+    );
+    expect(formatBasicsLocation({ address: "Berlin, DE" })).toBe("Berlin, DE");
+  });
+
+  it("returns null for empty/missing location", () => {
+    expect(formatBasicsLocation(null)).toBeNull();
+    expect(formatBasicsLocation({})).toBeNull();
+    expect(formatBasicsLocation("  ")).toBeNull();
+  });
+});
 
 function makeJob(overrides: Partial<Job> = {}): Job {
   return {
