@@ -144,11 +144,12 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\item {Built a Podman homelab on RHEL.}");
   });
 
-  it("renders skills as cvskill rows", () => {
+  it("renders skills as category headings with keyword pills", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
-    expect(tex).toContain("\\begin{cvskills}");
-    expect(tex).toContain("{DevOps \\& Infrastructure}");
-    expect(tex).toContain("{Podman, Ansible}");
+    expect(tex).toContain("\\skillcategorystyle{DevOps \\& Infrastructure}");
+    expect(tex).toContain("\\begin{cvpills}");
+    expect(tex).toContain("\\cvpill{Podman}");
+    expect(tex).toContain("\\cvpill{Ansible}");
   });
 
   it("renders certifications as cvhonor with the title in the bold slot and no stray comma", () => {
@@ -188,11 +189,11 @@ describe("awesome-cv (danctrl) resume builder", () => {
     );
   });
 
-  it("lays languages out inline with a resolved fluency label", () => {
+  it("renders languages as pills with a resolved fluency label", () => {
     const tex = buildAwesomeCvDocument(baseDocument, template);
     expect(tex).toContain("\\cvsection{Languages}");
-    expect(tex).toContain("\\begin{cvparagraph}");
-    expect(tex).toContain("\\textbf{German}~--~Native");
+    expect(tex).toContain("\\begin{cvpills}");
+    expect(tex).toContain("\\cvpill{German – Native}");
     // The old "Level 0" placeholder must never appear.
     expect(tex).not.toContain("Level 0");
   });
@@ -205,7 +206,7 @@ describe("awesome-cv (danctrl) resume builder", () => {
       },
       template,
     );
-    expect(tex).toContain("\\textbf{Spanish}~--~Intermediate");
+    expect(tex).toContain("\\cvpill{Spanish – Intermediate}");
   });
 
   it("renders publications/volunteer/references as paragraphs without forced bullets", () => {

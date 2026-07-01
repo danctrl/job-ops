@@ -726,6 +726,26 @@
   \skilltypestyle{#1} & \skillsetstyle{#2} \\
 }
 
+% --- Skill / language pills -------------------------------------------------
+% Rounded, outlined chips for skills and languages. The chip text is real,
+% selectable PDF text, so ATS parsers still read every keyword.
+\definecolor{pillborder}{HTML}{CBD1C8}
+\definecolor{pillface}{HTML}{FFFFFF}
+\newcommand*{\skillcategorystyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
+\newtcbox{\cvpill}{%
+  on line, nobeforeafter, boxrule=0.5pt, arc=1.4mm, boxsep=0pt,
+  left=5pt, right=5pt, top=2pt, bottom=2pt,
+  colframe=pillborder, colback=pillface,
+  fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}}%
+}
+% A wrapping row of pills. Extra leading keeps wrapped rows from touching.
+\newenvironment{cvpills}{%
+  \par\setlength{\parindent}{0pt}\raggedright
+  \setlength{\baselineskip}{15pt}%
+}{%
+  \par
+}
+
 % Define an environment for cvitems(for cventry)
 \newenvironment{cvitems}{%
   \vspace{-3.0mm}

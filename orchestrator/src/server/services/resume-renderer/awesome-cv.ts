@@ -309,6 +309,15 @@ function renderSkillRows(
   return ["\\begin{cvskills}", rows.join("\n\n"), "\\end{cvskills}"].join("\n");
 }
 
+/** A wrapping row of outlined pills from a list of (already-safe) labels. */
+function pillRow(labels: string[]): string {
+  const pills = labels
+    .filter((label) => label.trim().length > 0)
+    .map((label) => `\\cvpill{${label}}`)
+    .join("\\hspace{4pt plus 2pt} ");
+  return `\\begin{cvpills}${pills}\\end{cvpills}`;
+}
+
 function renderSummary(document: LatexResumeDocument): string {
   if (!document.summary) return "";
   // No section heading — the summary stands on its own as a lead paragraph, set
@@ -324,7 +333,19 @@ function renderSkillsSection(
   document: LatexResumeDocument,
   title: string,
 ): string {
-  return section(title, renderSkillRows(document.skillGroups));
+  // Each category renders as a bold subheading with its keywords as pills.
+  const groups = document.skillGroups.filter(
+    (group) => group.keywords.length > 0 || group.name.trim(),
+  );
+  if (groups.length === 0) return "";
+  const blocks = groups.map((group) => {
+    const heading = group.name.trim()
+      ? `{\\skillcategorystyle{${escapeText(group.name)}}}\\par\\vspace{1.2mm}`
+      : "";
+    const pills = pillRow(group.keywords.map((keyword) => escapeText(keyword)));
+    return `${heading}${pills}`;
+  });
+  return section(title, blocks.join("\n\\vspace{2.5mm}\n"));
 }
 
 /** Map a reactive-resume 1–5 proficiency level to a human label. */
@@ -357,21 +378,17 @@ function renderLanguagesSection(
   document: LatexResumeDocument,
   title: string,
 ): string {
-  // Lay the languages out inline on a single row (name in bold, fluency after an
-  // en dash) rather than stacking one cvskill per language.
-  const parts = document.languages
+  // One pill per language, labelled "Language -- Fluency" (fluency text, or a
+  // word mapped from the numeric level; the level number itself is dropped).
+  const labels = document.languages
     .filter((item) => item.language.trim().length > 0)
     .map((item) => {
-      const name = `\\textbf{${escapeText(item.language)}}`;
+      const language = escapeText(item.language);
       const fluency = languageFluency(item);
-      return fluency ? `${name}~--~${escapeText(fluency)}` : name;
+      return fluency ? `${language} – ${escapeText(fluency)}` : language;
     });
-  if (parts.length === 0) return "";
-  const line = parts.join("\\quad\\textbullet\\quad ");
-  return section(
-    title,
-    ["\\begin{cvparagraph}", line, "\\end{cvparagraph}"].join("\n"),
-  );
+  if (labels.length === 0) return "";
+  return section(title, pillRow(labels));
 }
 
 function renderInterestsSection(
