@@ -11,7 +11,6 @@ import type {
   LatexResumeDocument,
   LatexResumeEntry,
   LatexResumeOrderedSectionKey,
-  LatexResumeProfileItem,
   LatexResumeSkillGroup,
 } from "./types";
 
@@ -410,11 +409,21 @@ function renderInterestsSection(
   document: LatexResumeDocument,
   title: string,
 ): string {
-  const groups: LatexResumeSkillGroup[] = document.interests.map((item) => ({
-    name: item.name,
-    keywords: item.keywords,
-  }));
-  return section(title, renderSkillRows(groups));
+  // No categories — just a flat, wrapping row of interest pills (each interest
+  // name and any keywords), deduplicated.
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  for (const item of document.interests) {
+    for (const raw of [item.name, ...item.keywords]) {
+      const value = raw?.trim();
+      if (value && !seen.has(value)) {
+        seen.add(value);
+        labels.push(value);
+      }
+    }
+  }
+  if (labels.length === 0) return "";
+  return section(title, pillRow(labels.map((label) => escapeText(label))));
 }
 
 function renderCustomFieldsSection(
