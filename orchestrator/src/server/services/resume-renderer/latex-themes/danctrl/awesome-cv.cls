@@ -663,9 +663,9 @@
     \ifstrempty{#3}{}{\entrypositionstyle{#3} & \\}
     \ifstrempty{#4}
       {}
-      {\\[-4mm]\multicolumn{2}{L{\textwidth}}{\begin{minipage}[t]{\textwidth}\descriptionstyle{#4}\end{minipage}} \\}
+      {\\[-6mm]\multicolumn{2}{L{\textwidth}}{\begin{minipage}[t]{\textwidth}\descriptionstyle{#4}\end{minipage}} \\}
   \end{tabular*}%
-  \vspace{3mm}%
+  \vspace{2.5mm}%
 }
 
 % Define an environment for cvsubentry
