@@ -740,7 +740,10 @@
   on line, nobeforeafter, boxrule=0.5pt, arc=1.5mm, boxsep=0pt,
   left=7pt, right=7pt, top=2.6pt, bottom=2.6pt,
   colframe=pillborder, colback=pillface,
-  fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}}%
+  fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}},
+  % A strut fixes the content height so pills with ascenders/umlauts/descenders
+  % (e.g. "Döner", "Chef") all render at the same height.
+  before upper=\strut%
 }
 % A wrapping row of pills. A small leading gap sits under the category heading;
 % the baseline skip keeps wrapped pill rows from touching.
