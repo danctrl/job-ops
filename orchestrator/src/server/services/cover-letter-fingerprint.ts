@@ -29,7 +29,13 @@ type CoverLetterFingerprintInput = Pick<
 >;
 
 type CoverLetterFreshnessInput = CoverLetterFingerprintInput &
-  Pick<Job, "coverLetterPath" | "coverLetterSource" | "coverLetterFingerprint">;
+  Pick<
+    Job,
+    | "coverLetterPath"
+    | "coverLetterSource"
+    | "coverLetterFingerprint"
+    | "coverLetterRegenerating"
+  >;
 
 export interface CoverLetterFingerprintContext {
   version: string;
@@ -129,6 +135,7 @@ export function getCoverLetterFreshness(
   context: CoverLetterFingerprintContext,
 ): JobPdfFreshness {
   if (!job.coverLetterPath) return "missing";
+  if (job.coverLetterRegenerating) return "regenerating";
   if (job.coverLetterSource === "uploaded") return "uploaded";
 
   const nextFingerprint = createCoverLetterFingerprint(job, context);

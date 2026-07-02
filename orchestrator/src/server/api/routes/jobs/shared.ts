@@ -124,6 +124,43 @@ export function queueTailoringAutoPdfRegenerationIfNeeded(
   });
 }
 
+export function queueCoverLetterAutoPdfRegenerationIfNeeded(
+  previousJob: Job,
+  nextJob: Job,
+  route: string,
+): void {
+  if (!shouldEnqueueCoverLetterAutoPdfRegeneration(previousJob, nextJob)) {
+    return;
+  }
+
+  queueMicrotask(() => {
+    void enqueueAutoPdfRegenerationForJob({
+      jobId: nextJob.id,
+      reason: "cover_letter_updated",
+      requestedBy: "user",
+    }).catch((error) => {
+      logger.warn(
+        "Failed to queue cover letter auto PDF regeneration after job update",
+        { route, jobId: nextJob.id, reason: "cover_letter_updated", error },
+      );
+    });
+  });
+}
+
+export function shouldEnqueueCoverLetterAutoPdfRegeneration(
+  previousJob: Job,
+  nextJob: Job,
+): boolean {
+  // Mirror the resume gate: only auto-rebuild a generated cover letter on a
+  // ready job, and only when the editable details actually changed.
+  if (nextJob.status !== "ready") return false;
+  if (nextJob.coverLetterSource !== "generated") return false;
+  return (
+    JSON.stringify(previousJob.coverLetterDetails ?? null) !==
+    JSON.stringify(nextJob.coverLetterDetails ?? null)
+  );
+}
+
 export const coverLetterDetailsSchema = z
   .object({
     body: z.string().max(20000).optional(),

@@ -10,6 +10,7 @@ import { type Request, type Response, Router } from "express";
 import {
   hydrateJobPdfFreshness,
   isJobUrlConflictError,
+  queueCoverLetterAutoPdfRegenerationIfNeeded,
   queueTailoringAutoPdfRegenerationIfNeeded,
   toJobsRouteError,
   updateJobSchema,
@@ -97,6 +98,11 @@ jobsMutationsRouter.patch("/:id", async (req: Request, res: Response) => {
     });
     ok(res, await hydrateJobPdfFreshness(job));
     queueTailoringAutoPdfRegenerationIfNeeded(
+      currentJob,
+      job,
+      "PATCH /api/jobs/:id",
+    );
+    queueCoverLetterAutoPdfRegenerationIfNeeded(
       currentJob,
       job,
       "PATCH /api/jobs/:id",

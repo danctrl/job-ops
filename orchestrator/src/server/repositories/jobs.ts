@@ -770,6 +770,8 @@ export async function setJobCoverLetter(input: {
       coverLetterPath: input.coverLetterPath,
       coverLetterGeneratedAt: now,
       coverLetterSource: input.source,
+      // Persisting a freshly rendered cover-letter PDF ends any regeneration.
+      coverLetterRegenerating: false,
       updatedAt: now,
       ...(input.details !== undefined
         ? { coverLetterDetails: serializeCoverLetterDetails(input.details) }
@@ -954,6 +956,7 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     coverLetterSource: row.coverLetterSource ?? null,
     coverLetterDetails: parseCoverLetterDetails(row.coverLetterDetails),
     coverLetterFingerprint: row.coverLetterFingerprint ?? null,
+    coverLetterRegenerating: row.coverLetterRegenerating ?? false,
     // Placeholder freshness: the authoritative "current" vs "stale" decision needs
     // the render context (renderer/theme/profile), resolved at the API layer via
     // applyCoverLetterFreshness. Default generated letters to "stale" so any

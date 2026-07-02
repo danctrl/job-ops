@@ -7,6 +7,11 @@ import type { SettingKey } from "@server/repositories/settings";
 import { getPrivateDataScope } from "@server/tenancy/private-scope";
 import type { Job } from "@shared/types";
 import { generateFinalPdf } from "../pipeline";
+import { rerenderCoverLetter } from "./cover-letter";
+import {
+  getCoverLetterFreshness,
+  resolveCoverLetterFingerprintContext,
+} from "./cover-letter-fingerprint";
 import {
   getJobPdfFreshness,
   resolvePdfFingerprintContext,
@@ -192,6 +197,38 @@ async function processQueuedAutoPdfRegeneration(input: {
         return "processed";
       }
 
+      if (input.reason === "cover_letter_updated") {
+        // Only auto-rebuild a cover letter that was already generated (mirrors
+        // the resume gate on pdfSource === "generated").
+        if (job.coverLetterSource !== "generated") {
+          return "processed";
+        }
+        if (job.coverLetterRegenerating) {
+          return "retry_later";
+        }
+        const coverLetterContext = await resolveCoverLetterFingerprintContext();
+        if (getCoverLetterFreshness(job, coverLetterContext) !== "stale") {
+          return "processed";
+        }
+
+        await jobsRepo.updateJob(job.id, { coverLetterRegenerating: true });
+        try {
+          const result = await rerenderCoverLetter(job.id);
+          if (!result.success) {
+            throw new Error(
+              result.error ?? "Auto cover letter regeneration failed.",
+            );
+          }
+          // rerenderCoverLetter -> setJobCoverLetter already cleared the flag.
+          return "processed";
+        } catch (error) {
+          await jobsRepo.updateJob(job.id, {
+            coverLetterRegenerating: false,
+          });
+          throw error;
+        }
+      }
+
       if (job.pdfSource !== "generated") {
         return "processed";
       }
@@ -234,6 +271,7 @@ async function enqueueAutoPdfRegenerationPayload(
       payload.tenantId,
       payload.userId ?? "tenant",
       payload.jobId,
+      payload.reason,
     ].join(":"),
     delayMs: options?.delayMs,
   });

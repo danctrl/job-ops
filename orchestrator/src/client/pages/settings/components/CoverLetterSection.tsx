@@ -221,10 +221,11 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
             <PdfCanvasPreview
               src={previewUrl}
               title="Cover letter sample preview"
-              className="h-[520px] w-full"
+              zoomable
+              className="mx-auto aspect-[210/297] w-full max-w-[460px]"
             />
           ) : (
-            <div className="flex h-[520px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
+            <div className="mx-auto flex aspect-[210/297] w-full max-w-[460px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Rendering sample preview
             </div>

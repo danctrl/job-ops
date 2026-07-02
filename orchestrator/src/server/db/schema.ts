@@ -252,6 +252,11 @@ export const jobs = sqliteTable(
     }),
     coverLetterDetails: text("cover_letter_details"),
     coverLetterFingerprint: text("cover_letter_fingerprint"),
+    coverLetterRegenerating: integer("cover_letter_regenerating", {
+      mode: "boolean",
+    })
+      .notNull()
+      .default(false),
     tracerLinksEnabled: integer("tracer_links_enabled", { mode: "boolean" })
       .notNull()
       .default(false),

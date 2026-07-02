@@ -1,4 +1,9 @@
 import * as api from "@client/api";
+import {
+  PDF_ZOOM_MAX,
+  PDF_ZOOM_MIN,
+  PDF_ZOOM_STEP,
+} from "@client/lib/pdf-preview";
 import type {
   DesignResumeDocument,
   LatexTheme,
@@ -33,9 +38,6 @@ type PreviewScrollSnapshot = {
 
 const PDF_PAGE_HORIZONTAL_PADDING = 24;
 const PDF_MAX_RENDER_WIDTH = 900;
-const PDF_ZOOM_STEP = 0.1;
-const PDF_ZOOM_MIN = 0.5;
-const PDF_ZOOM_MAX = 2;
 
 GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.mjs",

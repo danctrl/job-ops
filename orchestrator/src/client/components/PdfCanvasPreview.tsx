@@ -1,4 +1,9 @@
-import { Loader2 } from "lucide-react";
+import {
+  PDF_ZOOM_MAX,
+  PDF_ZOOM_MIN,
+  PDF_ZOOM_STEP,
+} from "@client/lib/pdf-preview";
+import { Loader2, Minus, Plus } from "lucide-react";
 import {
   GlobalWorkerOptions,
   getDocument,
@@ -19,26 +24,52 @@ type PdfCanvasPreviewProps = {
   /** Accessible label for the rendered document. */
   title: string;
   className?: string;
+  /** Show zoom controls (top-right) and render at the chosen zoom level. */
+  zoomable?: boolean;
 };
 
 /**
  * Renders a PDF to stacked <canvas> pages with pdf.js. Unlike an <iframe> on a
  * PDF blob (which loads the browser's native viewer, where links are clickable),
  * a canvas render has no annotation layer, so hyperlinks stay inactive — matching
- * the Resume Studio preview.
+ * the Resume Studio preview. With `zoomable`, the page scales relative to the
+ * fitted width and a zoom control is shown top-right.
  */
 export function PdfCanvasPreview({
   src,
   title,
   className,
+  zoomable = false,
 }: PdfCanvasPreviewProps) {
+  const viewerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const [fitWidth, setFitWidth] = useState(0);
+  const [zoomLevel, setZoomLevel] = useState(1);
+
+  // Track the available width so a page fits at 100% and zoom scales from there.
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const next = Math.max(1, viewer.clientWidth - PAGE_HORIZONTAL_PADDING);
+      setFitWidth((current) => (current === next ? current : next));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(viewer);
+    return () => observer.disconnect();
+  }, []);
+
+  const renderWidth = Math.max(
+    1,
+    Math.floor(fitWidth * (zoomable ? zoomLevel : 1)),
+  );
 
   useEffect(() => {
-    if (!src) return;
+    if (!src || renderWidth <= 1) return;
     let cancelled = false;
     let pdf: PDFDocumentProxy | null = null;
     setStatus("loading");
@@ -54,10 +85,6 @@ export function PdfCanvasPreview({
         container.replaceChildren();
 
         const outputScale = Math.max(1, window.devicePixelRatio || 1);
-        const renderWidth = Math.max(
-          1,
-          (container.clientWidth || 600) - PAGE_HORIZONTAL_PADDING,
-        );
 
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
           if (cancelled) return;
@@ -94,12 +121,55 @@ export function PdfCanvasPreview({
       cancelled = true;
       void pdf?.destroy();
     };
-  }, [src]);
+  }, [src, renderWidth]);
+
+  const handleZoomOut = () =>
+    setZoomLevel((z) =>
+      Math.max(PDF_ZOOM_MIN, Number((z - PDF_ZOOM_STEP).toFixed(2))),
+    );
+  const handleZoomIn = () =>
+    setZoomLevel((z) =>
+      Math.min(PDF_ZOOM_MAX, Number((z + PDF_ZOOM_STEP).toFixed(2))),
+    );
+  const handleZoomReset = () => setZoomLevel(1);
 
   return (
     <div
+      ref={viewerRef}
       className={`relative overflow-auto rounded-md border border-border/50 bg-background/30 p-3 ${className ?? ""}`}
     >
+      {zoomable ? (
+        <div className="sticky top-0 z-10 mb-2 flex justify-end">
+          <div className="flex items-center gap-1 rounded-full border border-border/70 bg-card/90 px-1.5 py-1 shadow-sm backdrop-blur">
+            <button
+              type="button"
+              onClick={handleZoomOut}
+              disabled={zoomLevel <= PDF_ZOOM_MIN}
+              aria-label="Zoom out"
+              className="rounded-full p-1 text-muted-foreground hover:text-foreground disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleZoomReset}
+              disabled={zoomLevel === 1}
+              className="min-w-[3rem] rounded-full px-2 py-0.5 text-center text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {Math.round(zoomLevel * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={handleZoomIn}
+              disabled={zoomLevel >= PDF_ZOOM_MAX}
+              aria-label="Zoom in"
+              className="rounded-full p-1 text-muted-foreground hover:text-foreground disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div ref={containerRef} aria-label={title} role="document" />
       {status !== "ready" ? (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
