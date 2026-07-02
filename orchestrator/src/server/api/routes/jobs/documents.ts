@@ -231,7 +231,11 @@ jobsDocumentsRouter.post(
       }
       // Default to rendering; the tailoring "Generate" passes render:false to
       // write the body only (resume-style) so the user can edit before building.
-      const render = req.body?.render !== false;
+      const rawRender = req.body?.render;
+      if (rawRender !== undefined && typeof rawRender !== "boolean") {
+        throw badRequest("`render` must be a boolean when provided.");
+      }
+      const render = rawRender !== false;
       const result = await generateCoverLetter(req.params.id, { render });
       if (!result.success) {
         throw new AppError({
@@ -363,6 +367,8 @@ jobsDocumentsRouter.post(
         source: "uploaded",
       });
       if (!updatedJob) {
+        // Job vanished between requireJob and the DB write — drop the orphaned file.
+        await rm(outputPath, { force: true });
         throw new AppError({
           status: 404,
           code: "NOT_FOUND",

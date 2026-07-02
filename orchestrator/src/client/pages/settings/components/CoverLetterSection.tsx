@@ -1,5 +1,9 @@
 import { PdfCanvasPreview } from "@client/components/PdfCanvasPreview";
-import { createCoverLetterSamplePreviewObjectUrl } from "@client/lib/private-pdf";
+import { showErrorToast } from "@client/lib/error-toast";
+import {
+  createCoverLetterSamplePreviewObjectUrl,
+  downloadCoverLetterSamplePreview,
+} from "@client/lib/private-pdf";
 import { useObjectUrl } from "@client/lib/useObjectUrl";
 import { SettingsSectionFrame } from "@client/pages/settings/components/SettingsSectionFrame";
 import type { UpdateSettingsInput } from "@shared/settings-schema.js";
@@ -14,7 +18,7 @@ import {
   LATEX_THEME_VALUES,
   type LatexTheme,
 } from "@shared/types.js";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import type React from "react";
 import { useCallback } from "react";
 import {
@@ -23,6 +27,7 @@ import {
   useFormContext,
   useWatch,
 } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -184,7 +189,30 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
         ) : null}
 
         <div className="space-y-1.5">
-          <span className="text-sm font-medium">Preview</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium">Preview</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!previewUrl}
+              onClick={() =>
+                void downloadCoverLetterSamplePreview(
+                  "cover-letter-sample.pdf",
+                  {
+                    renderer: rendererValue,
+                    theme: themeValue,
+                    latexTheme: latexThemeValue,
+                  },
+                ).catch((error) =>
+                  showErrorToast(error, "Could not download preview"),
+                )
+              }
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Download
+            </Button>
+          </div>
           {previewError ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
               {previewError}

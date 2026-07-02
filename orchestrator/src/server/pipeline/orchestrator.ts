@@ -935,7 +935,9 @@ export async function generateFinalPdf(
           theme:
             fingerprintContext.pdfRenderer === "typst"
               ? fingerprintContext.typstTheme
-              : null,
+              : fingerprintContext.pdfRenderer === "latex"
+                ? fingerprintContext.latexTheme
+                : null,
           tracer_links_enabled: job.tracerLinksEnabled,
           has_tailored_summary: Boolean(job.tailoredSummary),
           has_tailored_skills: Boolean(job.tailoredSkills),

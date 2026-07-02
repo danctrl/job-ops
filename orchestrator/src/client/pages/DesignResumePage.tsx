@@ -24,6 +24,7 @@ import {
   FileDown,
   Import,
   ListPlus,
+  Loader2,
   MoreHorizontal,
   PenSquare,
 } from "lucide-react";
@@ -82,6 +83,7 @@ export const DesignResumePage: React.FC = () => {
     activeDialogItem,
     pdfRenderer,
     typstTheme,
+    latexTheme,
     canDownloadPdf,
     pictureEnabled,
     pictureDisabledReason,
@@ -101,6 +103,7 @@ export const DesignResumePage: React.FC = () => {
     handleDeletePicture,
     handlePdfRendererChange,
     handleTypstThemeChange,
+    handleLatexThemeChange,
     handleMobileSectionSelect,
     getDesignResumeSectionBadge,
   } = useDesignResumeStudio();
@@ -211,9 +214,13 @@ export const DesignResumePage: React.FC = () => {
                 type="button"
                 variant="outline"
                 onClick={handleDownloadPdf}
-                disabled={!canDownloadPdf}
+                disabled={!canDownloadPdf || pdfDownloading}
               >
-                <FileDown className="mr-2 h-4 w-4" />
+                {pdfDownloading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileDown className="mr-2 h-4 w-4" />
+                )}
                 {pdfDownloading ? "Preparing PDF" : "Download PDF"}
               </Button>
 
@@ -224,7 +231,7 @@ export const DesignResumePage: React.FC = () => {
                 disabled={!status?.exists}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export
+                Export JSON
               </Button>
             </div>
 
@@ -261,9 +268,13 @@ export const DesignResumePage: React.FC = () => {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => handleDownloadPdf()}
-                  disabled={!canDownloadPdf}
+                  disabled={!canDownloadPdf || pdfDownloading}
                 >
-                  <FileDown className="mr-2 h-4 w-4" />
+                  {pdfDownloading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileDown className="mr-2 h-4 w-4" />
+                  )}
                   {pdfDownloading ? "Preparing PDF" : "Download PDF"}
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -463,11 +474,13 @@ export const DesignResumePage: React.FC = () => {
                 draft={draft}
                 pdfRenderer={pdfRenderer}
                 typstTheme={typstTheme}
+                latexTheme={latexTheme}
                 isUpdatingRenderer={rendererUpdating || settingsLoading}
                 isDirty={dirty}
                 saveState={saveState}
                 onPdfRendererChange={handlePdfRendererChange}
                 onTypstThemeChange={handleTypstThemeChange}
+                onLatexThemeChange={handleLatexThemeChange}
               />
             </div>
           </>

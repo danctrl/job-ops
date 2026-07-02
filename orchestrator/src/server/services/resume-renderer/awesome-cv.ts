@@ -23,10 +23,11 @@ function normalizeText(value: string): string {
 
 function escapeRawLatex(value: string): string {
   return value
-    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/\\/g, "￿")
     .replace(/([#$%&_{}])/g, "\\$1")
     .replace(/~/g, "\\textasciitilde{}")
-    .replace(/\^/g, "\\textasciicircum{}");
+    .replace(/\^/g, "\\textasciicircum{}")
+    .replace(/￿/g, "\\textbackslash{}");
 }
 
 /** Escape user text, converting a small set of inline HTML tags to LaTeX macros. */
@@ -64,10 +65,9 @@ function escapeText(value: string): string {
 function escapeUrl(value: string): string {
   return value
     .trim()
-    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/\\/g, "￿")
     .replace(/([#$%&_{}])/g, "\\$1")
-    .replace(/~/g, "\\textasciitilde{}")
-    .replace(/\^/g, "\\textasciicircum{}");
+    .replace(/￿/g, "\\textbackslash{}");
 }
 
 function renderLink(label: string, url?: string | null): string {
@@ -530,7 +530,7 @@ export function buildAwesomeCvDocument(
   template: string,
 ): string {
   return template
-    .replace("__FONTSIZE__", DEFAULT_FONT_SIZE)
-    .replace("__PERSONAL_INFO__", buildPersonalInfo(document))
-    .replace("__BODY__", buildBody(document));
+    .replace("__FONTSIZE__", () => DEFAULT_FONT_SIZE)
+    .replace("__PERSONAL_INFO__", () => buildPersonalInfo(document))
+    .replace("__BODY__", () => buildBody(document));
 }

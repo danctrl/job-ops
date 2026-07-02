@@ -14,6 +14,7 @@ import type {
   JobsListResponse,
   JobsRevisionResponse,
   JobTracerLinksResponse,
+  LatexTheme,
   PostApplicationJobEmailsResponse,
   StageEvent,
   StageEventMetadata,
@@ -290,6 +291,7 @@ export async function rerenderCoverLetter(id: string): Promise<Job> {
 export async function getCoverLetterSamplePreviewBlob(override?: {
   renderer?: CoverLetterRenderer;
   theme?: CoverLetterTheme;
+  latexTheme?: LatexTheme;
 }): Promise<Blob> {
   return fetchBlobApi("/cover-letter/preview-sample", {
     method: "POST",

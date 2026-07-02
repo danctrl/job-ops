@@ -25,7 +25,7 @@ type CoverLetterEditorProps = {
   // generate the body and build the PDF once the section is open.
   autoGenerate?: boolean;
   // Lifts the cover-letter PDF build so a parent CTA can trigger it.
-  onRegisterBuild?: (build: () => Promise<void>) => void;
+  onRegisterBuild?: (build: (() => Promise<void>) | null) => void;
 };
 
 const AUTOSAVE_DELAY_MS = 800;
@@ -101,7 +101,19 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   // Establish the baseline saved key once per job so the first render isn't dirty.
   useEffect(() => {
     if (savedKeyRef.current === "") {
-      savedKeyRef.current = JSON.stringify(detailsFromJob(job));
+      const seeded = detailsFromJob(job);
+      // Mirror the `details` memo (normalized addressLines) so the baseline
+      // matches detailsKey exactly and the first render isn't falsely dirty.
+      savedKeyRef.current = JSON.stringify({
+        body: seeded.body,
+        contactPerson: seeded.contactPerson,
+        companyName: seeded.companyName,
+        addressLines: seeded.addressLines
+          .map((line) => line.trim())
+          .filter(Boolean),
+        salutation: seeded.salutation,
+        closing: seeded.closing,
+      });
     }
   }, [job]);
 
@@ -222,6 +234,7 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({
   buildPdfRef.current = handleUpdatePdf;
   useEffect(() => {
     onRegisterBuild?.(() => buildPdfRef.current());
+    return () => onRegisterBuild?.(null);
   }, [onRegisterBuild]);
 
   return (

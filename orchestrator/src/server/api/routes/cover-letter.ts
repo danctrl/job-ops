@@ -4,6 +4,7 @@ import { renderCoverLetterSamplePreview } from "@server/services/cover-letter";
 import {
   COVER_LETTER_RENDERER_VALUES,
   COVER_LETTER_THEME_VALUES,
+  LATEX_THEME_VALUES,
 } from "@shared/types";
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
@@ -15,6 +16,7 @@ const samplePreviewSchema = z
   .object({
     renderer: z.enum(COVER_LETTER_RENDERER_VALUES).optional(),
     theme: z.enum(COVER_LETTER_THEME_VALUES).optional(),
+    latexTheme: z.enum(LATEX_THEME_VALUES).optional(),
   })
   .strict();
 

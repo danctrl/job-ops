@@ -42,8 +42,8 @@ interface TailoringWorkspaceEditorProps extends TailoringWorkspaceBaseProps {
   mode: "editor";
   onUpdate: () => void | Promise<void>;
   onRegisterSave?: (save: () => Promise<void>) => void;
-  onRegisterBuildPdf?: (build: () => Promise<void>) => void;
-  onRegisterCoverLetterBuild?: (build: () => Promise<void>) => void;
+  onRegisterBuildPdf?: (build: (() => Promise<void>) | null) => void;
+  onRegisterCoverLetterBuild?: (build: (() => Promise<void>) | null) => void;
   onBeforeGenerate?: () => boolean | Promise<boolean>;
 }
 
@@ -446,6 +446,7 @@ export const TailoringWorkspace: React.FC<TailoringWorkspaceProps> = (
 
   useEffect(() => {
     props.onRegisterBuildPdf?.(handleGeneratePdf);
+    return () => props.onRegisterBuildPdf?.(null);
   }, [props.onRegisterBuildPdf, handleGeneratePdf]);
 
   const handleUndoSummary = useCallback(() => {

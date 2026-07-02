@@ -18,21 +18,28 @@ const AUTO_PDF_REGEN_RETRY_DELAY_MS = 5000;
 const SETTINGS_INVALIDATION_KEYS = new Set<SettingKey>([
   "pdfRenderer",
   "typstTheme",
+  "latexTheme",
   "rxresumeBaseResumeId",
   "rxresumeUrl",
   "rxresumeApiKey",
 ]);
 
-function onlyInvalidatesTypstTheme(
+/**
+ * True when the only invalidating change is `themeKey`. A theme change only
+ * affects output produced by that renderer, so the caller can skip regeneration
+ * when a different renderer is active.
+ */
+function onlyInvalidatesThemeSetting(
   updatedSettingKeys: ReadonlyArray<SettingKey>,
+  themeKey: SettingKey,
 ): boolean {
-  let foundTypstTheme = false;
+  let foundThemeKey = false;
   for (const key of updatedSettingKeys) {
     if (!SETTINGS_INVALIDATION_KEYS.has(key)) continue;
-    if (key !== "typstTheme") return false;
-    foundTypstTheme = true;
+    if (key !== themeKey) return false;
+    foundThemeKey = true;
   }
-  return foundTypstTheme;
+  return foundThemeKey;
 }
 
 let workerPromise: Promise<void> | null = null;
@@ -279,9 +286,14 @@ export async function enqueueAutoPdfRegenerationForSettingsChanges(input: {
   );
   if (!shouldRegenerate) return 0;
 
-  if (onlyInvalidatesTypstTheme(input.updatedSettingKeys)) {
+  if (onlyInvalidatesThemeSetting(input.updatedSettingKeys, "typstTheme")) {
     const fingerprintContext = await resolvePdfFingerprintContext();
     if (fingerprintContext.pdfRenderer !== "typst") return 0;
+  }
+
+  if (onlyInvalidatesThemeSetting(input.updatedSettingKeys, "latexTheme")) {
+    const fingerprintContext = await resolvePdfFingerprintContext();
+    if (fingerprintContext.pdfRenderer !== "latex") return 0;
   }
 
   return enqueueAutoPdfRegenerationForReadyJobs({

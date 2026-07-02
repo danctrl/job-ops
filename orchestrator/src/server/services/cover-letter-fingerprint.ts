@@ -16,6 +16,7 @@ import type {
   CoverLetterTheme,
   Job,
   JobPdfFreshness,
+  LatexTheme,
   ResumeProfile,
 } from "@shared/types";
 import { getProfile } from "./profile";
@@ -34,6 +35,8 @@ export interface CoverLetterFingerprintContext {
   version: string;
   renderer: CoverLetterRenderer;
   theme: CoverLetterTheme;
+  // Shared with the resume; selects the LaTeX cover-letter template (jake|danctrl).
+  latexTheme: LatexTheme;
   // Header identity that the render pulls from the profile (name + contact line).
   identity: {
     name: string | null;
@@ -48,12 +51,14 @@ export function buildCoverLetterFingerprintContext(
   profile: ResumeProfile,
   renderer: CoverLetterRenderer,
   theme: CoverLetterTheme,
+  latexTheme: LatexTheme,
 ): CoverLetterFingerprintContext {
   const basics = profile.basics ?? {};
   return {
     version: COVER_LETTER_FINGERPRINT_VERSION,
     renderer,
     theme,
+    latexTheme,
     identity: {
       name: basics.name?.trim() || null,
       email: basics.email?.trim() || null,
@@ -64,9 +69,10 @@ export function buildCoverLetterFingerprintContext(
 }
 
 export async function resolveCoverLetterFingerprintContext(): Promise<CoverLetterFingerprintContext> {
-  const [rawRenderer, rawTheme, profile] = await Promise.all([
+  const [rawRenderer, rawTheme, rawLatexTheme, profile] = await Promise.all([
     getSetting("coverLetterRenderer"),
     getSetting("coverLetterTheme"),
+    getSetting("latexTheme"),
     getProfile(),
   ]);
 
@@ -76,8 +82,16 @@ export async function resolveCoverLetterFingerprintContext(): Promise<CoverLette
   const theme =
     settingsRegistry.coverLetterTheme.parse(rawTheme ?? undefined) ??
     settingsRegistry.coverLetterTheme.default();
+  const latexTheme =
+    settingsRegistry.latexTheme.parse(rawLatexTheme ?? undefined) ??
+    settingsRegistry.latexTheme.default();
 
-  return buildCoverLetterFingerprintContext(profile, renderer, theme);
+  return buildCoverLetterFingerprintContext(
+    profile,
+    renderer,
+    theme,
+    latexTheme,
+  );
 }
 
 export function createCoverLetterFingerprint(
@@ -89,6 +103,9 @@ export function createCoverLetterFingerprint(
     version: context.version,
     renderer: context.renderer,
     theme: context.theme,
+    // Only the LaTeX renderer uses latexTheme; including it unconditionally would
+    // needlessly churn Typst cover-letter fingerprints on unrelated changes.
+    ...(context.renderer === "latex" ? { latexTheme: context.latexTheme } : {}),
     identity: context.identity,
     employer: job.employer ?? null,
     location: job.location ?? null,

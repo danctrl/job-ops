@@ -48,6 +48,8 @@
 %-------------------------------------------------------------------------------
 % Needed to make fixed length table
 \RequirePackage{array}
+% Needed to embed the optional signature image on the cover letter
+\RequirePackage{graphicx}
 % Needed to handle list environment
 \RequirePackage{enumitem}
 % Needed to handle text alignment
@@ -442,6 +444,10 @@
 % Defines a message of closing for letter (cover letter only)
 % Usage: \letterclosing{<message>}
 \newcommand*{\letterclosing}[1]{\def\@letterclosing{#1}}
+
+% Defines an optional handwritten signature image (cover letter only). When set,
+% \makeletterclosing renders it above the typed name. Usage: \signature{<path>}
+\newcommand*{\signature}[1]{\def\@signature{#1}}
 
 % Defines an enclosure for letter (cover letter only, optional)
 % Usage: \letterenclosure[<enclosure name>]{<enclosure>}
@@ -848,7 +854,11 @@
 % Usage: \makeletterclosing
 \newcommand*{\makeletterclosing}{%
   \vspace{3.4mm}
-  \lettertextstyle{\@letterclosing} \\\\
+  \lettertextstyle{\@letterclosing} \\
+  % Room for the signature: the image itself when set, otherwise a blank line.
+  \ifthenelse{\isundefined{\@signature}}
+    {\\[2mm]}
+    {\\[2mm]\includegraphics[height=15mm]{\@signature} \\[1mm]}
   \letternamestyle{\@firstname\ \@lastname}
   \ifthenelse{\isundefined{\@letterenclosure}}
     {\\}

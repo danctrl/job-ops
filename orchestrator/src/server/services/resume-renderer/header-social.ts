@@ -124,10 +124,11 @@ const FALLBACK_ICON = "\\faLink";
 
 function escapeLatex(value: string): string {
   return value
-    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/\\/g, "￿")
     .replace(/([#$%&_{}])/g, "\\$1")
     .replace(/~/g, "\\textasciitilde{}")
-    .replace(/\^/g, "\\textasciicircum{}");
+    .replace(/\^/g, "\\textasciicircum{}")
+    .replace(/￿/g, "\\textbackslash{}");
 }
 
 function stripUrl(url: string): string {

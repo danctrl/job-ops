@@ -315,6 +315,19 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   // can trigger it when the draft is ready but the PDF isn't built yet.
   const buildPdfRef = useRef<(() => Promise<void>) | null>(null);
   const coverLetterBuildRef = useRef<(() => Promise<void>) | null>(null);
+  // Stable registrars so the child's registration effect doesn't re-run each render.
+  const registerBuildPdf = useCallback(
+    (build: (() => Promise<void>) | null) => {
+      buildPdfRef.current = build;
+    },
+    [],
+  );
+  const registerCoverLetterBuild = useCallback(
+    (build: (() => Promise<void>) | null) => {
+      coverLetterBuildRef.current = build;
+    },
+    [],
+  );
   const uploadPdfInputRef = useRef<HTMLInputElement | null>(null);
   const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
   const uploadDocumentInputRef = useRef<HTMLInputElement | null>(null);
@@ -1290,12 +1303,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             onDirtyChange={onPauseRefreshChange}
             focusCoverLetter={focusCoverLetter}
             onCoverLetterFocusConsumed={handleCoverLetterFocusConsumed}
-            onRegisterBuildPdf={(build) => {
-              buildPdfRef.current = build;
-            }}
-            onRegisterCoverLetterBuild={(build) => {
-              coverLetterBuildRef.current = build;
-            }}
+            onRegisterBuildPdf={registerBuildPdf}
+            onRegisterCoverLetterBuild={registerCoverLetterBuild}
           />
         </TabsContent>
 

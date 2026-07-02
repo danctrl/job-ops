@@ -83,7 +83,7 @@ interface TailoringSectionsProps {
   // letter" apply prompt), then call onCoverLetterFocusConsumed to clear it.
   focusCoverLetter?: boolean;
   onCoverLetterFocusConsumed?: () => void;
-  onRegisterCoverLetterBuild?: (build: () => Promise<void>) => void;
+  onRegisterCoverLetterBuild?: (build: (() => Promise<void>) | null) => void;
 }
 
 type SectionState =

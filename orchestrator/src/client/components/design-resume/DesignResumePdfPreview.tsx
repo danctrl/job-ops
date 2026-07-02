@@ -1,6 +1,7 @@
 import * as api from "@client/api";
 import type {
   DesignResumeDocument,
+  LatexTheme,
   PdfRenderer,
   TypstTheme,
 } from "@shared/types";
@@ -17,6 +18,7 @@ type DesignResumePdfPreviewProps = {
   draft: DesignResumeDocument;
   pdfRenderer: PdfRenderer;
   typstTheme: TypstTheme;
+  latexTheme: LatexTheme;
   isUpdatingRenderer: boolean;
   isDirty: boolean;
   saveState: "idle" | "saving" | "saved" | "error";
@@ -76,6 +78,7 @@ export function DesignResumePdfPreview({
   draft,
   pdfRenderer,
   typstTheme,
+  latexTheme,
   isUpdatingRenderer,
   isDirty,
   saveState,
@@ -95,8 +98,9 @@ export function DesignResumePdfPreview({
   const latestPdfDocumentRef = useRef<PDFDocumentProxy | null>(null);
 
   const revisionKey = useMemo(
-    () => `${draft.id}:${draft.revision}:${pdfRenderer}:${typstTheme}`,
-    [draft.id, draft.revision, pdfRenderer, typstTheme],
+    () =>
+      `${draft.id}:${draft.revision}:${pdfRenderer}:${typstTheme}:${latexTheme}`,
+    [draft.id, draft.revision, pdfRenderer, typstTheme, latexTheme],
   );
   const renderWidth = Math.max(0, Math.floor(fitWidth * zoomLevel));
   const zoomPercentLabel = `${Math.round(zoomLevel * 100)}%`;
@@ -200,7 +204,7 @@ export function DesignResumePdfPreview({
 
         trackProductEvent("resume_studio_pdf_preview_completed", {
           renderer: pdfRenderer,
-          theme: typstTheme,
+          theme: pdfRenderer === "latex" ? latexTheme : typstTheme,
           result: "success",
           latency_bucket: bucketLatencyMs(Date.now() - startedAt),
         });
@@ -219,7 +223,7 @@ export function DesignResumePdfPreview({
         setIsRenderingPages(false);
         trackProductEvent("resume_studio_pdf_preview_completed", {
           renderer: pdfRenderer,
-          theme: typstTheme,
+          theme: pdfRenderer === "latex" ? latexTheme : typstTheme,
           result: "error",
           latency_bucket: bucketLatencyMs(Date.now() - startedAt),
         });
@@ -231,6 +235,7 @@ export function DesignResumePdfPreview({
     revisionKey,
     saveState,
     typstTheme,
+    latexTheme,
   ]);
 
   useEffect(() => {

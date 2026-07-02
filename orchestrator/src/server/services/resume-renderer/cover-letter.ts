@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "@infra/logger";
+import { getDataDir } from "@server/config/dataDir";
 import type {
   CoverLetterRenderer,
   CoverLetterTheme,
@@ -21,6 +22,9 @@ const TYPST_TIMEOUT_MS = 60_000;
 const TECTONIC_TIMEOUT_MS = 120_000;
 const TYPST_OUTPUT_FILENAME = "cover-letter.pdf";
 const LATEX_OUTPUT_FILENAME = "cover-letter.pdf";
+// Optional handwritten signature, read from the user's data dir (never the
+// repo). When present it's staged next to the .tex and shown above the name.
+const SIGNATURE_FILENAME = "signature.png";
 
 /**
  * Resolve a directory that ships alongside this module, falling back to a
@@ -74,10 +78,11 @@ function escapeTypst(value: string): string {
 
 function escapeLatex(value: string): string {
   return normalizeText(value)
-    .replace(/\\/g, "\\textbackslash{}")
+    .replace(/\\/g, "￿")
     .replace(/([#$%&_{}])/g, "\\$1")
     .replace(/~/g, "\\textasciitilde{}")
-    .replace(/\^/g, "\\textasciicircum{}");
+    .replace(/\^/g, "\\textasciicircum{}")
+    .replace(/￿/g, "\\textbackslash{}");
 }
 
 function truncateOutput(value: string): string {
@@ -180,6 +185,12 @@ export interface RenderCoverLetterPdfArgs {
   closing: string;
   outputPath: string;
   jobId: string;
+  /**
+   * Filename of a signature image staged next to the .tex (danctrl only). When
+   * set, the closing renders the image above the typed name. The file itself is
+   * copied into the build dir by the renderer; it never lives in the repo.
+   */
+  signatureFilename?: string | null;
 }
 
 async function renderWithTemplate(args: {
@@ -256,13 +267,13 @@ async function renderCoverLetterTypst(
   );
 
   const template = rawTemplate
-    .replaceAll("__NAME__", escapeTypst(args.name))
-    .replace("__CONTACT__", escapeTypst(args.contactLine))
-    .replace("__DATE__", escapeTypst(args.date))
-    .replace("__RECIPIENT__", recipient || "#none")
-    .replace("__SALUTATION__", escapeTypst(args.salutation))
-    .replace("__BODY__", body)
-    .replace("__CLOSING__", escapeTypst(args.closing));
+    .replaceAll("__NAME__", () => escapeTypst(args.name))
+    .replace("__CONTACT__", () => escapeTypst(args.contactLine))
+    .replace("__DATE__", () => escapeTypst(args.date))
+    .replace("__RECIPIENT__", () => recipient || "#none")
+    .replace("__SALUTATION__", () => escapeTypst(args.salutation))
+    .replace("__BODY__", () => body)
+    .replace("__CLOSING__", () => escapeTypst(args.closing));
 
   await renderWithTemplate({
     template,
@@ -295,13 +306,13 @@ async function renderCoverLetterLatex(
   const rawTemplate = await readFile(getCoverLetterLatexTemplatePath(), "utf8");
 
   const template = rawTemplate
-    .replaceAll("__NAME__", escapeLatex(args.name))
-    .replace("__CONTACT__", escapeLatex(args.contactLine))
-    .replace("__DATE__", escapeLatex(args.date))
-    .replace("__RECIPIENT__", recipient)
-    .replace("__SALUTATION__", escapeLatex(args.salutation))
-    .replace("__BODY__", body)
-    .replace("__CLOSING__", escapeLatex(args.closing));
+    .replaceAll("__NAME__", () => escapeLatex(args.name))
+    .replace("__CONTACT__", () => escapeLatex(args.contactLine))
+    .replace("__DATE__", () => escapeLatex(args.date))
+    .replace("__RECIPIENT__", () => recipient)
+    .replace("__SALUTATION__", () => escapeLatex(args.salutation))
+    .replace("__BODY__", () => body)
+    .replace("__CLOSING__", () => escapeLatex(args.closing));
 
   await renderWithTemplate({
     template,
@@ -365,6 +376,9 @@ function buildDanctrlPersonalInfo(args: RenderCoverLetterPdfArgs): string {
   if (personal.quote) {
     lines.push(`\\quote{\`\`${escapeLatex(personal.quote)}''}`);
   }
+  if (args.signatureFilename) {
+    lines.push(`\\signature{${args.signatureFilename}}`);
+  }
 
   return lines.join("\n");
 }
@@ -389,23 +403,30 @@ export function buildDanctrlCoverLetterDocument(
     .join("\n\n");
 
   return template
-    .replace("__PERSONAL_INFO__", buildDanctrlPersonalInfo(args))
-    .replace("__RECIPIENT_NAME__", recipientName)
-    .replace("__RECIPIENT_ADDRESS__", recipientAddress)
-    .replace("__DATE__", escapeLatex(args.date))
-    .replace("__SALUTATION__", escapeLatex(args.salutation))
-    .replace("__CLOSING__", escapeLatex(args.closing))
-    .replace("__BODY__", body);
+    .replace("__PERSONAL_INFO__", () => buildDanctrlPersonalInfo(args))
+    .replace("__RECIPIENT_NAME__", () => recipientName)
+    .replace("__RECIPIENT_ADDRESS__", () => recipientAddress)
+    .replace("__DATE__", () => escapeLatex(args.date))
+    .replace("__SALUTATION__", () => escapeLatex(args.salutation))
+    .replace("__CLOSING__", () => escapeLatex(args.closing))
+    .replace("__BODY__", () => body);
 }
 
 async function renderCoverLetterDanctrl(
   args: RenderCoverLetterPdfArgs,
 ): Promise<void> {
+  // Include the signature only when the user has one in their data dir.
+  const signaturePath = join(getDataDir(), SIGNATURE_FILENAME);
+  const hasSignature = existsSync(signaturePath);
+  const effectiveArgs: RenderCoverLetterPdfArgs = hasSignature
+    ? { ...args, signatureFilename: SIGNATURE_FILENAME }
+    : args;
+
   const rawTemplate = await readFile(
     getCoverLetterDanctrlTemplatePath(),
     "utf8",
   );
-  const template = buildDanctrlCoverLetterDocument(rawTemplate, args);
+  const template = buildDanctrlCoverLetterDocument(rawTemplate, effectiveArgs);
 
   await renderWithTemplate({
     template,
@@ -423,7 +444,12 @@ async function renderCoverLetterDanctrl(
     sourceExtension: "tex",
     outputPath: args.outputPath,
     jobId: args.jobId,
-    prepareAssets: (tempDir) => prepareDanctrlAssets(tempDir),
+    prepareAssets: async (tempDir) => {
+      await prepareDanctrlAssets(tempDir);
+      if (hasSignature) {
+        await copyFile(signaturePath, join(tempDir, SIGNATURE_FILENAME));
+      }
+    },
   });
 }
 

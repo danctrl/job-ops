@@ -24,10 +24,15 @@ import { useTracerReadiness } from "@client/hooks/useTracerReadiness";
 import type {
   DesignResumeDocument,
   DesignResumeJson,
+  LatexTheme,
   PdfRenderer,
   TypstTheme,
 } from "@shared/types";
-import { PDF_RENDERER_LABELS, TYPST_THEME_LABELS } from "@shared/types";
+import {
+  LATEX_THEME_LABELS,
+  PDF_RENDERER_LABELS,
+  TYPST_THEME_LABELS,
+} from "@shared/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -77,6 +82,7 @@ export function useDesignResumeStudio() {
 
   const pdfRenderer = settings?.pdfRenderer?.value ?? "rxresume";
   const typstTheme = settings?.typstTheme?.value ?? "classic";
+  const latexTheme = settings?.latexTheme?.value ?? "jake";
   const canDownloadPdf = status?.exists && !pdfDownloading;
   const pictureEnabled = Boolean(tracerReadiness?.isPubliclyAvailable);
   const pictureDisabledReason =
@@ -363,7 +369,7 @@ export function useDesignResumeStudio() {
       await downloadDesignResumePdf(generated.fileName, generated.pdfUrl);
       trackProductEvent("resume_studio_pdf_downloaded", {
         renderer: pdfRenderer,
-        theme: typstTheme,
+        theme: pdfRenderer === "latex" ? latexTheme : typstTheme,
         after_edit: downloadedAfterEdit,
         result: "success",
       });
@@ -371,7 +377,7 @@ export function useDesignResumeStudio() {
     } catch (downloadError) {
       trackProductEvent("resume_studio_pdf_downloaded", {
         renderer: pdfRenderer,
-        theme: typstTheme,
+        theme: pdfRenderer === "latex" ? latexTheme : typstTheme,
         after_edit: downloadedAfterEdit,
         result: "error",
       });
@@ -493,6 +499,26 @@ export function useDesignResumeStudio() {
     }
   };
 
+  const handleLatexThemeChange = async (nextTheme: LatexTheme) => {
+    if (settingsLoading || nextTheme === latexTheme) return;
+
+    try {
+      setRendererUpdating(true);
+      const updatedSettings = await api.updateSettings({
+        latexTheme: nextTheme,
+      });
+      queryClient.setQueryData(queryKeys.settings.current(), updatedSettings);
+      toast.success(
+        `${LATEX_THEME_LABELS[nextTheme]} LaTeX template is active.`,
+      );
+      notifyReadyPdfRefresh();
+    } catch (updateError) {
+      showErrorToast(updateError, "Failed to update the LaTeX template.");
+    } finally {
+      setRendererUpdating(false);
+    }
+  };
+
   const activeSectionMeta = getSectionWorkspaceCopy(activeSection, draft);
   const activeGroup = activeSection
     ? DESIGN_RESUME_NAV_GROUPS.find((group) =>
@@ -571,6 +597,7 @@ export function useDesignResumeStudio() {
     activeDialogItem,
     pdfRenderer,
     typstTheme,
+    latexTheme,
     canDownloadPdf,
     pictureEnabled,
     pictureDisabledReason,
@@ -593,6 +620,7 @@ export function useDesignResumeStudio() {
     handleDeletePicture,
     handlePdfRendererChange,
     handleTypstThemeChange,
+    handleLatexThemeChange,
     handleMobileSectionSelect,
     getDesignResumeSectionBadge,
   };
