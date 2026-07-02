@@ -348,7 +348,10 @@ function renderSkillsSection(
     );
     return `\\cvpillskill{${escapeText(group.name)}}{${pills}}`;
   });
-  return section(title, blocks.join("\n"));
+  return section(
+    title,
+    `\\begin{cvpillskills}\n${blocks.join("\n")}\n\\end{cvpillskills}`,
+  );
 }
 
 /** Map a reactive-resume 1–5 proficiency level to a human label. */

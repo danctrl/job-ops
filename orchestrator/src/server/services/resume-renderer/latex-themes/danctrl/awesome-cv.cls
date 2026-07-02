@@ -469,9 +469,19 @@
 % Vertical gap between the personal-info row and the social-links row.
 \newcommand{\acvHeaderRowSkip}{1.3mm}
 
-% Others
-\newcommand{\acvSectionTopSkip}{3mm}
-\newcommand{\acvSectionContentTopSkip}{2.5mm}
+% Vertical rhythm ------------------------------------------------------------
+% One shared scale keeps every gap constant regardless of entry type. All of
+% these are applied with \addvspace so adjacent spaces MERGE to the larger value
+% instead of summing: the gap before a heading is therefore always
+% \acvSectionTopSkip, no matter what trailing space the previous entry left.
+%   \acvSectionTopSkip        space above every section heading
+%   \acvSectionContentTopSkip heading rule -> first entry/row
+%   \acvEntryGap              between entries within a section
+%   \acvEntryHeadBodySkip     entry subtitle -> its description/bullets
+\newcommand{\acvSectionTopSkip}{4.5mm}
+\newcommand{\acvSectionContentTopSkip}{2.2mm}
+\newcommand{\acvEntryGap}{2.6mm}
+\newcommand{\acvEntryHeadBodySkip}{0.8mm}
 
 
 %-------------------------------------------------------------------------------
@@ -598,7 +608,9 @@
   % bottom of a page; \nobreak then forbids a page break between the heading rule
   % and the first entry that follows it.
   \Needspace{8\baselineskip}
-  \vspace{\acvSectionTopSkip}
+  % \addvspace merges with the trailing space of the previous section's last
+  % entry, so the gap above every heading is exactly \acvSectionTopSkip.
+  \par\addvspace{\acvSectionTopSkip}
   \sectionstyle{#1}
   \phantomsection
   \color{sectiondivider}\vhrulefill{0.9pt}
@@ -626,10 +638,11 @@
 
 % Define an environment for cventry
 \newenvironment{cventries}{%
-  \vspace{\acvSectionContentTopSkip}
-  \begin{center}
+  % No center env: the entries are full-width and its vertical glue was a hidden
+  % source of uneven gaps. \addvspace sets the heading -> first entry gap.
+  \par\addvspace{\acvSectionContentTopSkip}%
 }{%
-  \end{center}
+  \par%
 }
 % Define an entry of cv information
 % Usage: \cventry{<position>}{<title>}{<location>}{<date>}{<description>}
@@ -637,18 +650,20 @@
   \setlength\tabcolsep{0pt}
   \setlength{\extrarowheight}{0pt}
   \hfuzz=2pt
-  % Header rows in a short (unbreakable) tabular; the bullet list flows after it
-  % as normal text so long entries can break across pages.
+  % The whole entry (header rows + description) sits in a full-width minipage so
+  % it stays together on one page; page breaks fall BETWEEN entries, never inside
+  % one, and a section heading never ends up alone (its first entry moves with it).
+  \noindent\begin{minipage}[t]{\linewidth}%
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} L{0.65\textwidth} R{0.35\textwidth}}
     \ifempty{#2#3}
       {\entrypositionstyle{#1} & \entrydatestyle{#4} \\}
       {\entrytitlestyle{#2} & \entrylocationstyle{#3} \\
       \entrypositionstyle{#1} & \entrydatestyle{#4} \\}
   \end{tabular*}%
-  % descriptionstyle restores the dark body colour + font for the bullet list
-  % (it's a group, not a box, so the list still breaks across pages).
-  \ifstrempty{#5}{}{\par\nobreak\descriptionstyle{#5}}%
-  \vspace{3mm}%
+  % descriptionstyle restores the dark body colour + font for the bullet list.
+  \ifstrempty{#5}{}{\par\nobreak\vspace{\acvEntryHeadBodySkip}\descriptionstyle{#5}}%
+  \end{minipage}%
+  \par\addvspace{\acvEntryGap}%
 }
 
 % Define a project entry. Like \cventry, but tuned for projects: it always emits
@@ -660,16 +675,16 @@
   \setlength\tabcolsep{0pt}
   \setlength{\extrarowheight}{0pt}
   \hfuzz=2pt
-  % Title/subtitle live in a short (unbreakable) tabular; the description flows
-  % after it as normal text so a long entry can break across pages instead of
-  % jumping as one block and orphaning the section heading.
+  % Same atomic minipage + shared rhythm as \cventry, so projects/prose sections
+  % line up identically with experience/education.
+  \noindent\begin{minipage}[t]{\linewidth}%
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} L{0.75\textwidth} R{0.25\textwidth}}
     \entrytitlestyle{#1} & \entrydatestyle{#2} \\
     \ifstrempty{#3}{}{\entrypositionstyle{#3} & \\}
   \end{tabular*}%
-  % justify counteracts the surrounding cventries center environment.
-  \ifstrempty{#4}{}{\par\nobreak\vspace{0.4mm}\begin{justify}\descriptionstyle{#4}\end{justify}}%
-  \vspace{2.5mm}%
+  \ifstrempty{#4}{}{\par\nobreak\vspace{\acvEntryHeadBodySkip}\begin{justify}\descriptionstyle{#4}\end{justify}}%
+  \end{minipage}%
+  \par\addvspace{\acvEntryGap}%
 }
 
 % Define an environment for cvsubentry
@@ -698,15 +713,13 @@
 
 % Define an environment for cvhonor
 \newenvironment{cvhonors}{%
-  \vspace{\acvSectionContentTopSkip}
-  \vspace{-2mm}
-  \begin{center}
-    \setlength\tabcolsep{0pt}
-    \setlength{\extrarowheight}{0pt}
-    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} C{1.5cm} L{\textwidth - 5.5cm} R{4.0cm}}
+  \par\addvspace{\acvSectionContentTopSkip}%
+  \setlength\tabcolsep{0pt}
+  \setlength{\extrarowheight}{0pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} C{1.5cm} L{\textwidth - 5.5cm} R{4.0cm}}
 }{%
-    \end{tabular*}
-  \end{center}
+  \end{tabular*}%
+  \par%
 }
 % Define a line of cv information(honor, award or something else)
 % Usage: \cvhonor{<position>}{<title>}{<location>}{<date>}
@@ -716,15 +729,13 @@
 
 % Define an environment for cvskill
 \newenvironment{cvskills}{%
-  \vspace{\acvSectionContentTopSkip}
-  \vspace{-2.0mm}
-  \begin{center}
-    \setlength\tabcolsep{4pt}
-    \setlength{\extrarowheight}{2pt}
-    \begin{tabular}{@{}>{\raggedright\bfseries}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}@{}}
+  \par\addvspace{\acvSectionContentTopSkip}%
+  \setlength\tabcolsep{4pt}
+  \setlength{\extrarowheight}{2pt}
+  \begin{tabular}{@{}>{\raggedright\bfseries}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}@{}}
 }{%
-    \end{tabular}
-  \end{center}
+  \end{tabular}%
+  \par%
 }
 % Define a line of cv information(skill)
 % Usage: \cvskill{<type>}{<skillset>}
@@ -752,11 +763,19 @@
 % A wrapping row of pills. A small leading gap sits under the category heading;
 % the baseline skip keeps wrapped pill rows from touching.
 \newenvironment{cvpills}{%
-  \par\nobreak\vspace{0.8mm}%
+  \par\addvspace{\acvSectionContentTopSkip}%
   \setlength{\parindent}{0pt}\raggedright
   \setlength{\baselineskip}{15pt}%
 }{%
   \par
+}
+
+% Wrapper around the \cvpillskill rows so the heading -> first row gap matches
+% every other section (the rows themselves aren't an env like cventries).
+\newenvironment{cvpillskills}{%
+  \par\addvspace{\acvSectionContentTopSkip}%
+}{%
+  \par%
 }
 
 % Compact skills row: bold category label on the left, wrapping pills on the
@@ -773,17 +792,17 @@
   \par\vspace{1.8mm}%
 }
 
-% Define an environment for cvitems(for cventry)
+% Define an environment for cvitems(for cventry). No negative vspaces: the entry
+% controls the gap above (\acvEntryHeadBodySkip) and below (\acvEntryGap), so the
+% bullet list has the same rhythm as a plain-paragraph description.
 \newenvironment{cvitems}{%
-  \vspace{-3.0mm}
   \begin{justify}
   \begin{itemize}[leftmargin=2ex, nosep, noitemsep]
     \setlength{\parskip}{0pt}
     \renewcommand{\labelitemi}{\textcolor{awesome}{\textbullet}}
 }{%
   \end{itemize}
-  \end{justify}
-  \vspace{-4.0mm}
+  \end{justify}%
 }
 
 
