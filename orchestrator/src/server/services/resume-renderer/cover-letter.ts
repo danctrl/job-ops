@@ -369,6 +369,38 @@ function buildDanctrlPersonalInfo(args: RenderCoverLetterPdfArgs): string {
   return lines.join("\n");
 }
 
+const BULLET_LINE = /^\s*[-*]\s+/;
+
+/**
+ * Render the danctrl letter body. A paragraph whose lines all start with "- " or
+ * "* " becomes an emerald bullet list (matching the CV); everything else stays a
+ * plain paragraph.
+ */
+function renderDanctrlLetterBody(paragraphs: string[]): string {
+  const blocks: string[] = [];
+  for (const paragraph of paragraphs) {
+    const trimmed = paragraph.trim();
+    if (!trimmed) continue;
+    const lines = trimmed
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const isList =
+      lines.length > 0 && lines.every((line) => BULLET_LINE.test(line));
+    if (isList) {
+      const items = lines
+        .map((line) => `  \\item ${escapeLatex(line.replace(BULLET_LINE, ""))}`)
+        .join("\n");
+      blocks.push(
+        `{\\renewcommand{\\labelitemi}{\\textcolor{awesome}{\\textbullet}}%\n\\begin{itemize}[leftmargin=1.6em, nosep, topsep=2pt, itemsep=1pt]\n${items}\n\\end{itemize}}`,
+      );
+    } else {
+      blocks.push(escapeLatex(lines.join(" ")));
+    }
+  }
+  return blocks.join("\n\n");
+}
+
 /** Fill the danctrl cover-letter template from the render args (pure, testable). */
 export function buildDanctrlCoverLetterDocument(
   template: string,
@@ -383,10 +415,7 @@ export function buildDanctrlCoverLetterDocument(
     .map((line) => escapeLatex(line))
     .join("\\\\\n");
 
-  const body = args.paragraphs
-    .filter((paragraph) => paragraph.trim().length > 0)
-    .map((paragraph) => escapeLatex(paragraph))
-    .join("\n\n");
+  const body = renderDanctrlLetterBody(args.paragraphs);
 
   return template
     .replace("__PERSONAL_INFO__", buildDanctrlPersonalInfo(args))

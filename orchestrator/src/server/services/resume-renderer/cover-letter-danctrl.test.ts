@@ -69,6 +69,24 @@ describe("danctrl cover letter builder", () => {
     expect(tex).not.toContain("__RECIPIENT_NAME__");
   });
 
+  it("renders a bullet paragraph as an emerald itemize list", () => {
+    const tex = buildDanctrlCoverLetterDocument(template, {
+      ...baseArgs,
+      paragraphs: [
+        "Intro paragraph.",
+        "- Rootless Podman on RHEL\n- Traefik & Authentik",
+      ],
+    });
+    expect(tex).toContain("\\begin{itemize}");
+    expect(tex).toContain(
+      "\\renewcommand{\\labelitemi}{\\textcolor{awesome}{\\textbullet}}",
+    );
+    expect(tex).toContain("\\item Rootless Podman on RHEL");
+    expect(tex).toContain("\\item Traefik \\& Authentik");
+    // Plain paragraphs stay plain.
+    expect(tex).toContain("Intro paragraph.");
+  });
+
   it("omits social commands when the corresponding data is absent", () => {
     const tex = buildDanctrlCoverLetterDocument(template, {
       ...baseArgs,
