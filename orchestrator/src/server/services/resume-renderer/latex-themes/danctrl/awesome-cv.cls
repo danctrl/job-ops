@@ -637,15 +637,15 @@
   \setlength\tabcolsep{0pt}
   \setlength{\extrarowheight}{0pt}
   \hfuzz=2pt
+  % Header rows in a short (unbreakable) tabular; the bullet list flows after it
+  % as normal text so long entries can break across pages.
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} L{0.65\textwidth} R{0.35\textwidth}}
     \ifempty{#2#3}
       {\entrypositionstyle{#1} & \entrydatestyle{#4} \\}
       {\entrytitlestyle{#2} & \entrylocationstyle{#3} \\
       \entrypositionstyle{#1} & \entrydatestyle{#4} \\}
-    \ifstrempty{#5}
-      {}
-      {\\[-3mm]\multicolumn{2}{L{\textwidth}}{\begin{minipage}[t]{\textwidth}\descriptionstyle{#5}\end{minipage}} \\}
   \end{tabular*}%
+  \ifstrempty{#5}{}{\par\nobreak#5}%
   \vspace{3mm}%
 }
 
@@ -658,13 +658,15 @@
   \setlength\tabcolsep{0pt}
   \setlength{\extrarowheight}{0pt}
   \hfuzz=2pt
+  % Title/subtitle live in a short (unbreakable) tabular; the description flows
+  % after it as normal text so a long entry can break across pages instead of
+  % jumping as one block and orphaning the section heading.
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} L{0.75\textwidth} R{0.25\textwidth}}
     \entrytitlestyle{#1} & \entrydatestyle{#2} \\
     \ifstrempty{#3}{}{\entrypositionstyle{#3} & \\}
-    \ifstrempty{#4}
-      {}
-      {\\[-6mm]\multicolumn{2}{L{\textwidth}}{\begin{minipage}[t]{\textwidth}\descriptionstyle{#4}\end{minipage}} \\}
   \end{tabular*}%
+  % justify counteracts the surrounding cventries center environment.
+  \ifstrempty{#4}{}{\par\nobreak\vspace{0.4mm}\begin{justify}\descriptionstyle{#4}\end{justify}}%
   \vspace{2.5mm}%
 }
 
