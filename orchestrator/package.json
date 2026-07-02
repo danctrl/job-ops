@@ -88,6 +88,7 @@
     "tailwindcss-animate": "^1.0.7",
     "tinykeys": "^3.1.0",
     "tsx": "^4.22.4",
+    "turndown": "^7.2.4",
     "vaul": "^1.1.2",
     "zod": "^3.23.8"
   },
@@ -110,6 +111,7 @@
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@types/react-transition-group": "^4.4.12",
+    "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.5.0",
     "concurrently": "^9.1.0",

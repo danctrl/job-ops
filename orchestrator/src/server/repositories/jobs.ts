@@ -3,6 +3,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { logger } from "@infra/logger";
 import { buildLocationEvidence } from "@shared/location-domain.js";
 import type {
   CoverLetterDetails,
@@ -23,6 +24,8 @@ import type {
   LocationEvidence,
   LocationEvidenceEntry,
 } from "@shared/types/location";
+import { normalizePostedDate } from "@shared/utils/date";
+import { normalizeLocation } from "@shared/utils/string";
 import {
   and,
   desc,
@@ -36,6 +39,10 @@ import {
   sql,
 } from "drizzle-orm";
 import { db, schema } from "../db/index";
+import {
+  normalizeJobDescription,
+  validateJobInput,
+} from "../services/job-normalization";
 import {
   getPrivateDataScope,
   privateDataScopeFilter,
@@ -503,7 +510,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     source: input.source,
     sourceJobId: input.sourceJobId ?? null,
     jobUrlDirect: input.jobUrlDirect ?? null,
-    datePosted: input.datePosted ?? null,
+    datePosted: normalizePostedDate(input.datePosted ?? null),
     title: input.title,
     employer: input.employer,
     employerUrl: input.employerUrl ?? null,
@@ -512,11 +519,11 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     disciplines: input.disciplines ?? null,
     deadline: input.deadline ?? null,
     salary: input.salary ?? null,
-    location: input.location ?? null,
+    location: input.location ? normalizeLocation(input.location) || null : null,
     locationEvidence: serializeLocationEvidence(input.locationEvidence),
     degreeRequired: input.degreeRequired ?? null,
     starting: input.starting ?? null,
-    jobDescription: input.jobDescription ?? null,
+    jobDescription: normalizeJobDescription(input.jobDescription ?? null),
     jobType: input.jobType ?? null,
     salarySource: input.salarySource ?? null,
     salaryInterval: input.salaryInterval ?? null,
@@ -581,6 +588,10 @@ export async function createJobs(
   inputOrInputs: CreateJobInput | CreateJobInput[],
 ): Promise<Job | { created: number; skipped: number }> {
   if (!Array.isArray(inputOrInputs)) {
+    const validation = validateJobInput(inputOrInputs);
+    if (!validation.ok) {
+      throw new Error(`Invalid job input: ${validation.reason}`);
+    }
     const inserted = await tryInsertJob(inputOrInputs);
     if (inserted) return inserted;
     const existing = await getJobByUrl(inputOrInputs.jobUrl);
@@ -607,6 +618,19 @@ export async function createJobs(
 
   let created = 0;
   let skipped = 0;
+  let invalid = 0;
+
+  for (const [url, entry] of byUrl) {
+    const validation = validateJobInput(entry.input);
+    if (!validation.ok) {
+      invalid += entry.count;
+      byUrl.delete(url);
+      logger.warn(
+        `Skipping malformed job entry (url=${url || "<none>"}): ${validation.reason}`,
+      );
+    }
+  }
+  skipped += invalid;
 
   const uniqueUrls = Array.from(byUrl.keys());
   if (uniqueUrls.length === 0) {

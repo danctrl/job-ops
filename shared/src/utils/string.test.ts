@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import {
+  htmlToText,
+  normalizeLocation,
+  normalizeWhitespace,
+  stripHtmlTags,
+} from "./string";
+
+describe("normalizeLocation", () => {
+  it("collapses adjacent duplicate city-state components", () => {
+    expect(normalizeLocation("Berlin, Berlin, Germany")).toBe(
+      "Berlin, Germany",
+    );
+    expect(normalizeLocation("Hamburg, Hamburg, Germany")).toBe(
+      "Hamburg, Germany",
+    );
+  });
+
+  it("is case-insensitive when comparing components", () => {
+    expect(normalizeLocation("berlin, Berlin, Germany")).toBe(
+      "berlin, Germany",
+    );
+  });
+
+  it("normalizes inner whitespace and stray spacing around commas", () => {
+    expect(normalizeLocation("Berlin ,  Berlin ,Germany")).toBe(
+      "Berlin, Germany",
+    );
+    expect(normalizeLocation("San   Francisco, CA")).toBe("San Francisco, CA");
+  });
+
+  it("keeps non-adjacent repeats and distinct components", () => {
+    expect(normalizeLocation("Berlin, Munich, Berlin")).toBe(
+      "Berlin, Munich, Berlin",
+    );
+    expect(normalizeLocation("Remote")).toBe("Remote");
+  });
+
+  it("drops empty components and returns empty string for blank input", () => {
+    expect(normalizeLocation(", ,Germany")).toBe("Germany");
+    expect(normalizeLocation("   ")).toBe("");
+  });
+});
+
+describe("htmlToText", () => {
+  it("strips tags and preserves paragraph breaks", () => {
+    const html = "<p>We are hiring.</p><p>Join <strong>us</strong>!</p>";
+    expect(htmlToText(html)).toBe("We are hiring.\nJoin us !");
+  });
+
+  it("converts <br> to newlines", () => {
+    expect(htmlToText("Line one<br>Line two<br/>Line three")).toBe(
+      "Line one\nLine two\nLine three",
+    );
+  });
+
+  it("turns list items into separate lines", () => {
+    const html = "<ul><li>Python</li><li>TypeScript</li></ul>";
+    expect(htmlToText(html)).toBe("Python\nTypeScript");
+  });
+
+  it("decodes common HTML entities", () => {
+    expect(htmlToText("R&amp;D team &lt;3 &quot;code&quot;")).toBe(
+      'R&D team <3 "code"',
+    );
+    expect(htmlToText("Ben &amp;amp; Jerry")).toBe("Ben &amp; Jerry");
+  });
+
+  it("is a no-op on clean markdown/plain text", () => {
+    const markdown = "# Role\n\n- Build features\n- Ship code";
+    expect(htmlToText(markdown)).toBe(markdown);
+    expect(htmlToText("Berlin, Germany")).toBe("Berlin, Germany");
+  });
+
+  it("does not treat markdown autolinks as HTML", () => {
+    expect(htmlToText("See <https://example.com> for details")).toBe(
+      "See <https://example.com> for details",
+    );
+  });
+
+  it("collapses excess blank lines to at most one", () => {
+    expect(htmlToText("<p>A</p><p></p><p></p><p>B</p>")).toBe("A\n\nB");
+  });
+});
+
+describe("stripHtmlTags / normalizeWhitespace", () => {
+  it("stripHtmlTags flattens to a single normalized line", () => {
+    expect(stripHtmlTags("<p>Hello</p>  <span>world</span>")).toBe(
+      "Hello world",
+    );
+  });
+
+  it("normalizeWhitespace collapses runs of whitespace", () => {
+    expect(normalizeWhitespace("  a\t\nb   c ")).toBe("a b c");
+  });
+});
