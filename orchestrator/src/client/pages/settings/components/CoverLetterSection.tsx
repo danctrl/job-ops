@@ -222,10 +222,10 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
               src={previewUrl}
               title="Cover letter sample preview"
               zoomable
-              className="mx-auto aspect-[210/297] w-full max-w-[460px]"
+              className="aspect-[210/98] w-full"
             />
           ) : (
-            <div className="mx-auto flex aspect-[210/297] w-full max-w-[460px] items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
+            <div className="flex aspect-[210/98] w-full items-center justify-center rounded-md border border-border/50 bg-background/30 text-sm text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Rendering sample preview
             </div>
