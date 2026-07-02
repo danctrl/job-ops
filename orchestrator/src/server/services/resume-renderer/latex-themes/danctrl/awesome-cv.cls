@@ -645,7 +645,9 @@
       {\entrytitlestyle{#2} & \entrylocationstyle{#3} \\
       \entrypositionstyle{#1} & \entrydatestyle{#4} \\}
   \end{tabular*}%
-  \ifstrempty{#5}{}{\par\nobreak#5}%
+  % descriptionstyle restores the dark body colour + font for the bullet list
+  % (it's a group, not a box, so the list still breaks across pages).
+  \ifstrempty{#5}{}{\par\nobreak\descriptionstyle{#5}}%
   \vspace{3mm}%
 }
 
