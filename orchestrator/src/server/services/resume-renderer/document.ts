@@ -354,16 +354,21 @@ function buildExperienceEntries(resumeJson: RecordLike): LatexResumeEntry[] {
 }
 
 function buildEducationEntries(resumeJson: RecordLike): LatexResumeEntry[] {
-  return getVisibleSectionItems(resumeJson, "education").map((item, index) => ({
-    title: toText(item.school, `Education ${index + 1}`),
-    subtitle:
-      joinNonEmpty([toText(item.degree), toText(item.area)], ", ") || null,
-    secondarySubtitle:
-      joinNonEmpty([toText(item.location), toText(item.grade)], " | ") || null,
-    date: toText(item.period) || null,
-    bullets: extractBullets(item.description),
-    url: toText(getByPath(item, "website.url")) || undefined,
-  }));
+  return getVisibleSectionItems(resumeJson, "education").map((item, index) => {
+    const area = joinNonEmpty([toText(item.degree), toText(item.area)], ", ");
+    const grade = toText(item.grade).trim();
+    return {
+      title: toText(item.school, `Education ${index + 1}`),
+      // Grade sits after the study area with a middot separator, not jammed
+      // against the location.
+      subtitle:
+        joinNonEmpty([area, grade ? `Grade: ${grade}` : ""], " · ") || null,
+      secondarySubtitle: toText(item.location) || null,
+      date: toText(item.period) || null,
+      bullets: extractBullets(item.description),
+      url: toText(getByPath(item, "website.url")) || undefined,
+    };
+  });
 }
 
 function buildProjectEntries(resumeJson: RecordLike): LatexResumeEntry[] {
