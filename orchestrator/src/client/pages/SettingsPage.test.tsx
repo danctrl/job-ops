@@ -9,6 +9,12 @@ import { _resetTracerReadinessCache } from "../hooks/useTracerReadiness";
 import { renderWithQueryClient } from "../test/renderWithQueryClient";
 import { SettingsPage } from "./SettingsPage";
 
+// PdfCanvasPreview imports pdfjs-dist at module load, which fails under jsdom.
+// The settings tests don't exercise PDF rendering, so stub the component out.
+vi.mock("@client/components/PdfCanvasPreview", () => ({
+  PdfCanvasPreview: () => null,
+}));
+
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
 
 const render = (ui: Parameters<typeof renderWithQueryClient>[0]) =>
