@@ -162,6 +162,11 @@ export function useDesignResumeStudio() {
     });
     setDraft(next);
     setDirty(false);
+    // A new design-resume revision changes every job's PDF fingerprint, so the
+    // server marks generated PDFs stale and auto-regenerates them. Invalidate
+    // the job caches so any open job/documents view re-derives freshness and
+    // reflects the rebuild (mirrors the tailoring autosave onUpdate path).
+    void queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all });
   };
 
   const ensureLatestPersistedDraft =

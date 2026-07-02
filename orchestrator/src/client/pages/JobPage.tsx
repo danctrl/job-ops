@@ -172,6 +172,17 @@ export const JobPage: React.FC = () => {
     queryKey: ["jobs", "detail", id ?? null] as const,
     queryFn: () => (id ? api.getJob(id) : Promise.resolve(null)),
     enabled: Boolean(id),
+    // The PDF rebuilds automatically after tailoring/CV/settings edits. Poll
+    // while it's stale or regenerating so the freshness pill and preview
+    // advance stale → regenerating → up-to-date without a manual refresh, and
+    // refetch on focus so returning from the Resume Studio picks up the change.
+    refetchInterval: (query) => {
+      const data = query.state.data ?? undefined;
+      if (isPdfRegenerating(data)) return 2000;
+      if (isPdfStale(data)) return 5000;
+      return false;
+    },
+    refetchOnWindowFocus: true,
   });
   const eventsQuery = useQuery<StageEvent[]>({
     queryKey: ["jobs", "stage-events", id ?? null] as const,
