@@ -317,7 +317,7 @@ export function DesignResumePdfPreview({
         <div
           ref={viewerRef}
           data-testid="design-resume-pdf-scroll-container"
-          className="h-full overflow-auto bg-[#d9d9d9] px-6 py-8"
+          className="h-full overflow-auto bg-background/30 px-6 py-8"
         >
           <div className="mx-auto flex min-w-fit flex-col items-center gap-6">
             {Array.from({ length: pageCount }, (_, index) => index + 1).map(
