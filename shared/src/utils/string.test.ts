@@ -1,10 +1,49 @@
 import { describe, expect, it } from "vitest";
 import {
   htmlToText,
+  normalizeJobTitle,
   normalizeLocation,
   normalizeWhitespace,
   stripHtmlTags,
 } from "./string";
+
+describe("normalizeJobTitle", () => {
+  it("strips German contract noise after a dash, incl. parenthetical", () => {
+    expect(
+      normalizeJobTitle(
+        "Produkt Owner – in Festanstellung (Voll- oder Teilzeit möglich)",
+      ),
+    ).toBe("Produkt Owner");
+  });
+
+  it("drops parenthetical contract/work-mode noise but keeps qualifiers", () => {
+    expect(normalizeJobTitle("Data Analyst (Vollzeit)")).toBe("Data Analyst");
+    expect(normalizeJobTitle("Data Analyst (remote, full-time)")).toBe(
+      "Data Analyst",
+    );
+    expect(normalizeJobTitle("Data Analyst (Healthcare)")).toBe(
+      "Data Analyst (Healthcare)",
+    );
+  });
+
+  it("strips trailing contract words with or without a separator", () => {
+    expect(normalizeJobTitle("Software Engineer | Vollzeit")).toBe(
+      "Software Engineer",
+    );
+    expect(normalizeJobTitle("Software Engineer - Full-time")).toBe(
+      "Software Engineer",
+    );
+  });
+
+  it("leaves clean titles untouched", () => {
+    expect(normalizeJobTitle("Senior Product Owner")).toBe(
+      "Senior Product Owner",
+    );
+    expect(normalizeJobTitle("Werkstudent Marketing")).toBe(
+      "Werkstudent Marketing",
+    );
+  });
+});
 
 describe("normalizeLocation", () => {
   it("collapses adjacent duplicate city-state components", () => {

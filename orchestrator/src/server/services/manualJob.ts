@@ -4,6 +4,7 @@
 
 import { logger } from "@infra/logger";
 import type { ManualJobDraft } from "@shared/types";
+import { normalizeJobTitle } from "@shared/utils/string";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 
@@ -90,111 +91,6 @@ const MANUAL_JOB_SCHEMA: JsonSchemaDefinition = {
   },
 };
 
-// Contract-status / work-mode terms that pollute pasted titles (DE + EN).
-// Compound phrases first so they are removed before their constituent parts.
-// Deliberately excludes role-defining words (Werkstudent, Praktikum, …) — those
-// are often the actual title, not noise.
-const TITLE_NOISE_TERMS = [
-  "voll- oder teilzeit",
-  "voll-/teilzeit",
-  "voll oder teilzeit",
-  "vollzeit oder teilzeit",
-  "vollzeit/teilzeit",
-  "in festanstellung",
-  "festanstellung",
-  "unbefristet",
-  "befristet",
-  "vollzeit",
-  "teilzeit",
-  "vor ort",
-  "homeoffice",
-  "home office",
-  "remote",
-  "hybrid",
-  "on-site",
-  "onsite",
-  "full-time",
-  "full time",
-  "part-time",
-  "part time",
-  "permanent",
-  "temporary",
-  "internship",
-  "working student",
-];
-
-// Connective / qualifier words that carry no title meaning on their own.
-const TITLE_FILLER_TERMS = new Set([
-  "möglich",
-  "oder",
-  "und",
-  "bzw",
-  "ggf",
-  "optional",
-  "wahlweise",
-  "sowie",
-  "je",
-  "nach",
-  "bis",
-  "zu",
-  "auch",
-  "gerne",
-  "ab",
-  "sofort",
-  "in",
-  "and",
-  "or",
-  "possible",
-]);
-
-// en/em dash, pipe, middot — plus a space-padded hyphen (so "Full-time" and
-// "on-site" keep their in-word hyphens while "Engineer - Remote" still splits).
-const TITLE_SEPARATORS = /\s+[–—|·-]\s+|[–—|·]/;
-
-// Gender markers in any script: (m/w/d), (w/m/d), (m/f/x), (all genders), (gn), (d).
-const GENDER_MARKER =
-  /\(\s*(?:[mwfdxi](?:\s*[/·–—-]\s*[mwfdxi])+|all\s+genders?|divers|gn|d)\s*\)/gi;
-
-/** True when a fragment is nothing but contract/work-mode noise + filler. */
-function isNoiseFragment(fragment: string): boolean {
-  let residue = fragment.toLowerCase();
-  if (!residue.trim()) return false;
-  for (const term of TITLE_NOISE_TERMS) {
-    residue = residue.split(term).join(" ");
-  }
-  const leftover = residue
-    .split(/[^\p{L}]+/u)
-    .filter((word) => word && !TITLE_FILLER_TERMS.has(word));
-  return leftover.length === 0;
-}
-
-/**
- * Strip contract-type, work-mode, and gender noise from a pasted job title so
- * the header shows only the role. Deterministic and language-agnostic (DE + EN)
- * because prompt-only cleaning is unreliable — especially for German postings
- * ("… – in Festanstellung (Voll- oder Teilzeit möglich)").
- */
-export function cleanJobTitle(raw: string): string {
-  let title = raw.normalize("NFC").replace(GENDER_MARKER, " ");
-
-  // Drop parenthetical/bracket groups that are purely noise (keep e.g. "(Data)").
-  title = title.replace(/[([{]([^)\]}]*)[)\]}]/g, (match, inner: string) =>
-    isNoiseFragment(inner) ? " " : match,
-  );
-
-  // Drop a trailing "<separator> …noise…" tail (e.g. "– in Festanstellung").
-  const parts = title.split(TITLE_SEPARATORS);
-  if (parts.length > 1 && isNoiseFragment(parts[parts.length - 1])) {
-    title = parts.slice(0, -1).join(" ");
-  }
-
-  return title
-    .replace(/\s{2,}/g, " ")
-    .replace(/[\s–—|·:,/-]+$/g, "")
-    .replace(/^[\s–—|·:,]+/g, "")
-    .trim();
-}
-
 export async function inferManualJobDetails(
   jobDescription: string,
 ): Promise<ManualJobInferenceResult> {
@@ -276,9 +172,9 @@ function normalizeDraft(parsed: ManualJobApiResponse): ManualJobDraft {
 
   // Map each field, only including non-empty strings
   if (parsed.title?.trim()) {
-    const cleaned = cleanJobTitle(parsed.title);
-    // Fall back to the trimmed original if cleaning stripped everything.
-    out.title = cleaned || parsed.title.trim();
+    // Shared normalizer strips gender/location/work-mode/contract noise; it
+    // already falls back to the trimmed original if nothing meaningful remains.
+    out.title = normalizeJobTitle(parsed.title);
   }
   if (parsed.employer?.trim()) out.employer = parsed.employer.trim();
   if (parsed.location?.trim()) out.location = parsed.location.trim();

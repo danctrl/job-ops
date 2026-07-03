@@ -1,46 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as settingsRepo from "../repositories/settings";
-import { cleanJobTitle, inferManualJobDetails } from "./manualJob";
-
-describe("cleanJobTitle", () => {
-  it("strips German contract/work-mode noise after a dash", () => {
-    expect(
-      cleanJobTitle(
-        "Produkt Owner – in Festanstellung (Voll- oder Teilzeit möglich)",
-      ),
-    ).toBe("Produkt Owner");
-  });
-
-  it("removes gender markers anywhere in the title", () => {
-    expect(cleanJobTitle("Backend Engineer (m/w/d)")).toBe("Backend Engineer");
-    expect(cleanJobTitle("Product Manager (all genders) - Remote")).toBe(
-      "Product Manager",
-    );
-  });
-
-  it("drops parenthetical contract noise but keeps meaningful qualifiers", () => {
-    expect(cleanJobTitle("Data Analyst (Vollzeit)")).toBe("Data Analyst");
-    expect(cleanJobTitle("Data Analyst (Healthcare)")).toBe(
-      "Data Analyst (Healthcare)",
-    );
-  });
-
-  it("strips English work-mode / contract tails", () => {
-    expect(cleanJobTitle("Software Engineer | Remote")).toBe(
-      "Software Engineer",
-    );
-    expect(cleanJobTitle("Software Engineer - Full-time")).toBe(
-      "Software Engineer",
-    );
-  });
-
-  it("leaves clean titles untouched", () => {
-    expect(cleanJobTitle("Senior Product Owner")).toBe("Senior Product Owner");
-    expect(cleanJobTitle("Werkstudent Marketing")).toBe(
-      "Werkstudent Marketing",
-    );
-  });
-});
+import { inferManualJobDetails } from "./manualJob";
 
 const settingsMocks = vi.hoisted(() => ({
   getSetting: vi.fn(),

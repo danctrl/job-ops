@@ -239,6 +239,68 @@ const BARE_WORKPLACE_RE = new RegExp(
   "i",
 );
 
+// Contract-type noise (DE + EN). German postings pin this to the title far more
+// than English ones ("… – in Festanstellung (Voll- oder Teilzeit möglich)").
+// Phrases used both for parenthetical purity checks and trailing-tail removal.
+const CONTRACT_PHRASES = [
+  "voll- oder teilzeit",
+  "voll-/teilzeit",
+  "vollzeit oder teilzeit",
+  "vollzeit/teilzeit",
+  "voll oder teilzeit",
+  "in festanstellung",
+  "festanstellung",
+  "unbefristet",
+  "befristet",
+  "vollzeit",
+  "teilzeit",
+  "full-time",
+  "full time",
+  "part-time",
+  "part time",
+  "permanent",
+  "temporary",
+];
+// Connective/qualifier words that carry no title meaning next to contract noise.
+const CONTRACT_FILLER = new Set([
+  "möglich",
+  "oder",
+  "und",
+  "bzw",
+  "ggf",
+  "optional",
+  "wahlweise",
+  "gerne",
+  "auch",
+  "in",
+  "je",
+  "nach",
+  "and",
+  "or",
+  "possible",
+]);
+const CONTRACT_ALT =
+  "in\\s+festanstellung|festanstellung|voll-?\\s*(?:oder|/)\\s*teilzeit|vollzeit|teilzeit|unbefristet|befristet|full[\\s-]?time|part[\\s-]?time|permanent|temporary";
+// Trailing "<separator> …contract…" and a lone trailing contract word.
+const SEP_CONTRACT_RE = new RegExp(
+  `\\s*[-–—|]\\s*(?:${CONTRACT_ALT})\\s*$`,
+  "i",
+);
+const BARE_CONTRACT_RE = new RegExp(`\\s+(?:${CONTRACT_ALT})\\s*$`, "i");
+
+// True when a parenthetical is purely contract/work-mode noise, e.g.
+// "(Vollzeit)", "(Voll- oder Teilzeit möglich)", "(remote, full-time)".
+function isContractTag(inner: string): boolean {
+  let s = inner.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!s) return false;
+  for (const phrase of CONTRACT_PHRASES) s = s.split(phrase).join(" ");
+  for (const word of WORKPLACE_WORDS) s = s.split(word).join(" ");
+  const leftover = s
+    .split(/[^\p{L}]+/u)
+    .filter((token) => token && !CONTRACT_FILLER.has(token));
+  return leftover.length === 0;
+}
+
 // True when a parenthetical's whole content is a place/workplace, e.g.
 // "(Berlin)", "(Munich, Germany)", "(Remote)", "(100% Remote Germany)".
 // Mixed content like "(remote, full-time)" is not a pure location -> kept.
@@ -257,12 +319,16 @@ export function normalizeJobTitle(value: string): string {
   let result = original.replace(
     /\s*[([]\s*([^()[\]]*?)\s*[)\]]\s*\*?/g,
     (match, inner: string) =>
-      isGenderTag(inner) || isLocationTag(inner) ? " " : match,
+      isGenderTag(inner) || isLocationTag(inner) || isContractTag(inner)
+        ? " "
+        : match,
   );
   result = result.replace(BARE_TRAILING_GENDER, "");
   result = result.replace(IN_CITY_RE, "");
   result = result.replace(SEP_LOCATION_RE, "");
   result = result.replace(BARE_WORKPLACE_RE, "");
+  result = result.replace(SEP_CONTRACT_RE, "");
+  result = result.replace(BARE_CONTRACT_RE, "");
   result = canonicalizeSeniority(result);
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")
