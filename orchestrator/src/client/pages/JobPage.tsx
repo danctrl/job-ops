@@ -92,6 +92,7 @@ import {
 } from "./job-page/JobPageLeftSidebar";
 import { JobPageRightSidebar } from "./job-page/JobPageRightSidebar";
 import { OverviewGhostwriterComposer } from "./job-page/OverviewGhostwriterComposer";
+import { defaultStatusToken, statusTokens } from "./orchestrator/constants";
 
 const normalizeMemoryView = (view: string | undefined): JobMemoryView => {
   if (view === "notes" || view === "note") return "note";
@@ -574,16 +575,22 @@ export const JobPage: React.FC = () => {
           <ArrowLeft className="h-4 w-4" />
           Back
         </Button>
-        {job && (
-          <Badge
-            variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-          >
-            {currentStage
-              ? STAGE_LABELS[currentStage as ApplicationStage] || currentStage
-              : job.status}
-          </Badge>
-        )}
+        {job &&
+          (() => {
+            // Color the status badge from the shared status token map so it
+            // matches the pill row (Saved=blue, Ready=yellow, applied/in-progress/
+            // processing=green, skipped=red, expired=grey). Application-stage
+            // labels (applied+) stay on the applied/in-progress green.
+            const token = statusTokens[job.status] ?? defaultStatusToken;
+            return (
+              <Badge variant="outline" className={token.badge}>
+                {currentStage
+                  ? STAGE_LABELS[currentStage as ApplicationStage] ||
+                    currentStage
+                  : token.label}
+              </Badge>
+            );
+          })()}
       </div>
 
       {!job && (
