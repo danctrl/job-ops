@@ -40,6 +40,11 @@ const ROLE_FAMILIES: ReadonlyArray<readonly [string, RegExp]> = [
   ],
 ];
 
+/** The known canonical families, exposed for LLM prompts / UI hints. */
+export const KNOWN_ROLE_FAMILIES: readonly string[] = ROLE_FAMILIES.map(
+  ([family]) => family,
+);
+
 export function deriveRoleFamily(
   title: string | null | undefined,
 ): string | null {

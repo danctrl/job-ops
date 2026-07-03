@@ -712,7 +712,15 @@ export async function updateJob(
       ...(updateFields.title !== undefined
         ? {
             title: normalizeJobTitle(updateFields.title),
-            roleFamily: deriveRoleFamily(normalizeJobTitle(updateFields.title)),
+            // Recompute the deterministic family on title edits, unless the
+            // caller explicitly set roleFamily (e.g. the LLM enrichment step).
+            ...(updateFields.roleFamily === undefined
+              ? {
+                  roleFamily: deriveRoleFamily(
+                    normalizeJobTitle(updateFields.title),
+                  ),
+                }
+              : {}),
           }
         : {}),
       ...(updateFields.location !== undefined

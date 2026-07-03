@@ -586,6 +586,7 @@ export interface UpdateJobInput {
   appliedAt?: string;
   sponsorMatchScore?: number;
   sponsorMatchNames?: string;
+  roleFamily?: string | null;
 }
 
 export interface CreateJobNoteInput {

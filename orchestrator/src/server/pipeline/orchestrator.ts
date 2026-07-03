@@ -53,6 +53,7 @@ import {
 } from "./run-details";
 import {
   discoverJobsStep,
+  enrichRoleFamiliesStep,
   importJobsStep,
   loadProfileStep,
   notifyPipelineWebhookStep,
@@ -469,6 +470,13 @@ export async function runPipeline(
       await persistResultSummary({
         stage: "scoring",
         jobsScored: scoredJobs.length,
+      });
+
+      ensureNotCancelled(scopeKey);
+      await enrichRoleFamiliesStep({
+        jobs: scoredJobs,
+        shouldCancel: () =>
+          getPipelineState(scopeKey).cancelRequestedAt !== null,
       });
 
       ensureNotCancelled(scopeKey);
