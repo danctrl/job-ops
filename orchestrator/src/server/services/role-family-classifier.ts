@@ -2,10 +2,10 @@
  * LLM-based job role-family classification.
  *
  * Assigns each job a short canonical "role family" used for grouping. The LLM
- * is the source of truth (full-LLM mode); the deterministic `deriveRoleFamily`
- * seed set at insert time remains as an instant value and a fallback when the
- * LLM is unavailable or a batch fails. Titles are sent in batches to keep the
- * token cost low, with a controlled-but-open vocabulary.
+ * is the sole source of truth (full-LLM mode); jobs are inserted with a null
+ * roleFamily and this step fills it. Titles are sent in batches to keep the
+ * token cost low, with a controlled-but-open vocabulary. When a batch fails
+ * the affected jobs simply keep their null family rather than breaking the run.
  */
 import { logger } from "@infra/logger";
 import { asyncPool } from "@server/utils/async-pool";

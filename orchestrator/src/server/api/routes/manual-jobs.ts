@@ -14,6 +14,7 @@ import { getSetting } from "@server/repositories/settings";
 import { generateJobBrief } from "@server/services/job-brief";
 import { inferManualJobDetails } from "@server/services/manualJob";
 import { getProfile } from "@server/services/profile";
+import { classifyRoleFamilies } from "@server/services/role-family-classifier";
 import { scoreJobSuitability } from "@server/services/scorer";
 import { settingsRegistry } from "@shared/settings-registry";
 import { type Request, type Response, Router } from "express";
@@ -316,6 +317,26 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
       degreeRequired: cleanOptional(job.degreeRequired) ?? undefined,
       starting: cleanOptional(job.starting) ?? undefined,
     });
+
+    // Best-effort LLM role-family classification (never block the manual add).
+    try {
+      const families = await classifyRoleFamilies([
+        {
+          id: createdJob.id,
+          title: createdJob.title,
+          employer: createdJob.employer,
+        },
+      ]);
+      const family = families.get(createdJob.id);
+      if (family) {
+        createdJob.roleFamily = family;
+        await jobsRepo.updateJob(createdJob.id, { roleFamily: family });
+      }
+    } catch (error) {
+      logger.warn("Manual job role-family classification skipped", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
 
     const skipTailoring = await resolveSkipTailoring(input.skipTailoring);
     if (skipTailoring) {

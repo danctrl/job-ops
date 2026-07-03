@@ -25,7 +25,6 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
-import { deriveRoleFamily } from "@shared/utils/role-family";
 import { normalizeJobTitle, normalizeLocation } from "@shared/utils/string";
 import {
   and,
@@ -515,7 +514,8 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     jobUrlDirect: input.jobUrlDirect ?? null,
     datePosted: normalizePostedDate(input.datePosted ?? null),
     title: normalizedTitle,
-    roleFamily: deriveRoleFamily(normalizedTitle),
+    // roleFamily is assigned by the LLM enrichment step, not at insert time.
+    roleFamily: null,
     employer: input.employer,
     employerUrl: input.employerUrl ?? null,
     jobUrl: input.jobUrl,
@@ -710,18 +710,7 @@ export async function updateJob(
       // Same normalization as insertJob so edits (e.g. pasting HTML into the
       // description box) stay consistent with discovered/manually-added jobs.
       ...(updateFields.title !== undefined
-        ? {
-            title: normalizeJobTitle(updateFields.title),
-            // Recompute the deterministic family on title edits, unless the
-            // caller explicitly set roleFamily (e.g. the LLM enrichment step).
-            ...(updateFields.roleFamily === undefined
-              ? {
-                  roleFamily: deriveRoleFamily(
-                    normalizeJobTitle(updateFields.title),
-                  ),
-                }
-              : {}),
-          }
+        ? { title: normalizeJobTitle(updateFields.title) }
         : {}),
       ...(updateFields.location !== undefined
         ? {

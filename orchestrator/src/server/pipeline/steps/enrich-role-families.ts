@@ -5,8 +5,8 @@ import type { Job } from "@shared/types";
 
 /**
  * Enrich discovered jobs with an LLM-assigned role family (full-LLM mode).
- * Best-effort: any failure is swallowed so the deterministic seed set at
- * insert time stands and the pipeline is never broken by classification.
+ * Best-effort: any failure is swallowed so jobs keep their null family and the
+ * pipeline is never broken by classification.
  */
 export async function enrichRoleFamiliesStep(args: {
   jobs: readonly Job[];
