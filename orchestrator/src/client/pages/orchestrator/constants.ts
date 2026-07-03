@@ -54,8 +54,8 @@ export const statusTokens: Record<
   },
   in_progress: {
     label: "In Progress",
-    badge: "border-cyan-500/30 bg-cyan-500/10 text-cyan-200",
-    dot: "bg-cyan-400",
+    badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+    dot: "bg-emerald-400",
   },
   skipped: {
     label: "Skipped",
