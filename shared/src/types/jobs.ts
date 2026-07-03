@@ -175,12 +175,11 @@ export interface AppliedDuplicateMatch {
 
 export interface JobBrief {
   role_summary: string;
+  skills_and_domain_highlights: string[];
+  tools_mentioned: string[];
   they_want: string[];
-  specifics: string[];
   company_offers: string[];
-  practical_details: string[];
   missing_or_unclear: string[];
-  repeated_signals: string[];
 }
 
 export interface Job {
@@ -558,6 +557,10 @@ export interface UpdateJobInput {
   applicationLink?: string | null;
   location?: string | null;
   salary?: string | null;
+  jobType?: string | null;
+  jobLevel?: string | null;
+  workFromHomeType?: string | null;
+  isRemote?: boolean | null;
   deadline?: string | null;
   status?: JobStatus;
   outcome?: JobOutcome | null;

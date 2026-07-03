@@ -70,10 +70,21 @@ export const JobBriefPane: React.FC<JobBriefPaneProps> = ({
         {brief.role_summary}
       </p>
 
-      {brief.specifics.length > 0 && (
+      {brief.skills_and_domain_highlights.length > 0 && (
         <HighlightsSection
           jobId={job.id}
-          items={brief.specifics}
+          title="Highlights"
+          items={brief.skills_and_domain_highlights}
+          prefersReducedMotion={prefersReducedMotion}
+        />
+      )}
+
+      {brief.tools_mentioned.length > 0 && (
+        <HighlightsSection
+          jobId={job.id}
+          title="Tools"
+          items={brief.tools_mentioned}
+          muted
           prefersReducedMotion={prefersReducedMotion}
         />
       )}
@@ -115,18 +126,24 @@ const FitLine: React.FC<{ job: Job }> = ({ job }) => {
 
 const HighlightsSection: React.FC<{
   jobId: string;
+  title: string;
   items: string[];
+  muted?: boolean;
   prefersReducedMotion: boolean | null;
-}> = ({ jobId, items, prefersReducedMotion }) => (
+}> = ({ jobId, title, items, muted = false, prefersReducedMotion }) => (
   <div className="w-full space-y-2">
     <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      Highlights
+      {title}
     </div>
     <div className="flex flex-wrap gap-1.5">
       {items.map((item, index) => (
         <motion.span
-          key={`${jobId}-highlight-${index}-${item}`}
-          className="inline-flex items-center whitespace-nowrap rounded-lg border border-border/45 bg-background px-2 py-1 text-foreground shadow-sm"
+          key={`${jobId}-${title}-${index}-${item}`}
+          className={
+            muted
+              ? "inline-flex items-center whitespace-nowrap rounded-lg border border-border/35 bg-muted/40 px-2 py-1 text-muted-foreground"
+              : "inline-flex items-center whitespace-nowrap rounded-lg border border-border/45 bg-background px-2 py-1 text-foreground shadow-sm"
+          }
           initial={
             prefersReducedMotion ? false : { opacity: 0, x: HIGHLIGHT_X_OFFSET }
           }
@@ -194,18 +211,23 @@ export function parseJobBrief(value: string | null): JobBrief | null {
   if (!value) return null;
 
   try {
-    const parsed = JSON.parse(value) as Partial<JobBrief>;
+    const parsed = JSON.parse(value) as Partial<JobBrief> & {
+      specifics?: unknown;
+    };
     if (!parsed || typeof parsed !== "object") return null;
     if (typeof parsed.role_summary !== "string") return null;
 
+    const skills = toStringList(parsed.skills_and_domain_highlights);
+    // Backward-compat: legacy briefs stored highlights under `specifics`.
+    const legacySpecifics = toStringList(parsed.specifics);
+
     return {
       role_summary: parsed.role_summary,
+      skills_and_domain_highlights: skills.length ? skills : legacySpecifics,
+      tools_mentioned: toStringList(parsed.tools_mentioned),
       they_want: toStringList(parsed.they_want),
-      specifics: toStringList(parsed.specifics),
       company_offers: toStringList(parsed.company_offers),
-      practical_details: toStringList(parsed.practical_details),
       missing_or_unclear: toStringList(parsed.missing_or_unclear),
-      repeated_signals: toStringList(parsed.repeated_signals),
     };
   } catch {
     return null;

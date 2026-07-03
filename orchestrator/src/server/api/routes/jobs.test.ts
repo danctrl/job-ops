@@ -1267,7 +1267,7 @@ describe.sequential("Jobs API routes", () => {
     });
     await updateJob(job.id, {
       jobBrief:
-        '{"role_summary":"Old brief","they_want":[],"specifics":[],"company_offers":[],"practical_details":[],"missing_or_unclear":[],"repeated_signals":[]}',
+        '{"role_summary":"Old brief","skills_and_domain_highlights":[],"tools_mentioned":[],"they_want":[],"company_offers":[],"missing_or_unclear":[]}',
     });
 
     const res = await fetch(`${baseUrl}/api/jobs/${job.id}`, {
@@ -1630,7 +1630,7 @@ describe.sequential("Jobs API routes", () => {
 
   it("rescoring a job updates the suitability fields", async () => {
     const { createJob } = await import("@server/repositories/jobs");
-    const { generateJobBrief } = await import("@server/services/job-brief");
+    const { extractJobPosting } = await import("@server/services/job-brief");
     const { scoreJobSuitability } = await import("@server/services/scorer");
     const { getProfile } = await import("@server/services/profile");
 
@@ -1639,9 +1639,18 @@ describe.sequential("Jobs API routes", () => {
       score: 77,
       reason: "Updated fit",
     });
-    vi.mocked(generateJobBrief).mockResolvedValue(
-      '{"role_summary":"Build tools","they_want":[],"specifics":[],"company_offers":[],"practical_details":[],"missing_or_unclear":[],"repeated_signals":[]}',
-    );
+    vi.mocked(extractJobPosting).mockResolvedValue({
+      jobBrief:
+        '{"role_summary":"Build tools","skills_and_domain_highlights":[],"tools_mentioned":[],"they_want":[],"company_offers":[],"missing_or_unclear":[]}',
+      structured: {
+        company_name: null,
+        location: null,
+        work_mode: null,
+        contract_type: null,
+        seniority_level: null,
+        salary_range: null,
+      },
+    });
 
     const job = await createJob({
       source: "manual",

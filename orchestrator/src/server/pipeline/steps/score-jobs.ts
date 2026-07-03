@@ -1,7 +1,10 @@
 import { logger } from "@infra/logger";
 import * as jobsRepo from "@server/repositories/jobs";
 import * as settingsRepo from "@server/repositories/settings";
-import { generateJobBrief } from "@server/services/job-brief";
+import {
+  extractJobPosting,
+  mergeStructuredIntoJob,
+} from "@server/services/job-brief";
 import { scoreJobSuitability } from "@server/services/scorer";
 import * as visaSponsors from "@server/services/visa-sponsors/index";
 import { asyncPool } from "@server/utils/async-pool";
@@ -69,9 +72,9 @@ export async function scoreJobsStep(args: {
       const scoringResultPromise = scoringInstructions
         ? scoreJobSuitability(job, args.profile, { scoringInstructions })
         : scoreJobSuitability(job, args.profile);
-      const [{ score, reason }, jobBrief] = await Promise.all([
+      const [{ score, reason }, extraction] = await Promise.all([
         scoringResultPromise,
-        generateJobBrief(job.jobDescription, { jobId: job.id }),
+        extractJobPosting(job.jobDescription, { jobId: job.id }),
       ]);
       if (args.shouldCancel?.()) return;
 
@@ -101,7 +104,10 @@ export async function scoreJobsStep(args: {
       await jobsRepo.updateJob(job.id, {
         suitabilityScore: score,
         suitabilityReason: reason,
-        jobBrief,
+        jobBrief: extraction?.jobBrief ?? null,
+        ...(extraction
+          ? mergeStructuredIntoJob(job, extraction.structured)
+          : {}),
         sponsorMatchScore,
         sponsorMatchNames,
         ...(shouldAutoSkip ? { status: "skipped" } : {}),
