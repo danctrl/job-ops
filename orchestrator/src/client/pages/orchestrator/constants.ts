@@ -33,9 +33,9 @@ export const statusTokens: Record<
   { label: string; badge: string; dot: string }
 > = {
   discovered: {
-    label: "Discovered",
-    badge: "border-sky-500/30 bg-sky-500/10 text-sky-200",
-    dot: "bg-amber-400",
+    label: "Saved",
+    badge: "border-blue-500/30 bg-blue-500/10 text-blue-200",
+    dot: "bg-blue-400",
   },
   processing: {
     label: "Processing",
@@ -44,8 +44,8 @@ export const statusTokens: Record<
   },
   ready: {
     label: "Ready",
-    badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-    dot: "bg-emerald-400",
+    badge: "border-amber-500/30 bg-amber-500/10 text-amber-200",
+    dot: "bg-amber-400",
   },
   applied: {
     label: "Applied",

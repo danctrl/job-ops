@@ -20,6 +20,7 @@ import { getProfile } from "@server/services/profile";
 import { classifyRoleFamilies } from "@server/services/role-family-classifier";
 import { scoreJobSuitability } from "@server/services/scorer";
 import { settingsRegistry } from "@shared/settings-registry";
+import type { JobStatus } from "@shared/types";
 import { type Request, type Response, Router } from "express";
 import { JSDOM } from "jsdom";
 import { z } from "zod";
@@ -377,8 +378,17 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
       baseJob = processedJob;
     }
 
+    // Tailored jobs land in Ready; import-without-tailoring lands in Saved
+    // (discovered). Both still get an async score + brief. Saved jobs keep the
+    // "discovered" status throughout (the score ring shows a loading state until
+    // the async scoring finishes).
+    const finalStatus: JobStatus = skipTailoring ? "discovered" : "ready";
+    const interimStatus: JobStatus = skipTailoring
+      ? "discovered"
+      : "processing";
+
     const scoringJob = await jobsRepo.updateJob(baseJob.id, {
-      status: "processing",
+      status: interimStatus,
     });
     if (!scoringJob) {
       return fail(res, notFound("Job not found"));
@@ -386,8 +396,8 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
 
     ok(res, scoringJob);
 
-    // Score + extract asynchronously so the import returns immediately with a
-    // processing state. Runs on both paths (tailored and import-without-tailoring).
+    // Score + extract asynchronously so the import returns immediately.
+    // Runs on both paths (tailored and import-without-tailoring).
     void (async () => {
       try {
         const rawProfile = await getProfile();
@@ -406,7 +416,7 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
           }),
         ]);
         await jobsRepo.updateJob(baseJob.id, {
-          status: "ready",
+          status: finalStatus,
           suitabilityScore: score,
           suitabilityReason: reason,
           jobBrief: extraction?.jobBrief ?? null,
@@ -419,7 +429,7 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
           jobId: baseJob.id,
           error,
         });
-        await jobsRepo.updateJob(baseJob.id, { status: "ready" });
+        await jobsRepo.updateJob(baseJob.id, { status: finalStatus });
       }
     })().catch((error) => {
       logger.warn("Manual job scoring task failed to start", {

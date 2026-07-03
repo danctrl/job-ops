@@ -179,7 +179,7 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
   const postingAge = formatPostingAgeLabel(job.datePosted);
   const jobStatusTooltip =
     job.status === "discovered" ? (
-      <p className="text-xs">Found by the pipeline. Not tailored yet.</p>
+      <p className="text-xs">Saved. Not tailored yet.</p>
     ) : job.status === "ready" ? (
       <p className="text-xs">Tailored and ready to apply.</p>
     ) : undefined;

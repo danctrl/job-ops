@@ -204,8 +204,8 @@ describe.sequential("Manual jobs API routes", () => {
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.ok).toBe(true);
-    // Import returns immediately in a processing state while scoring runs async.
-    expect(body.data.status).toBe("processing");
+    // Import-without-tailoring lands in Saved (discovered), not Ready.
+    expect(body.data.status).toBe("discovered");
     // Tailoring (summarize + PDF) is deferred; scoring still runs.
     expect(vi.mocked(processJob)).not.toHaveBeenCalled();
 
@@ -214,7 +214,8 @@ describe.sequential("Manual jobs API routes", () => {
 
     const followupRes = await fetch(`${baseUrl}/api/jobs/${body.data.id}`);
     const followupBody = await followupRes.json();
-    expect(followupBody.data.status).toBe("ready");
+    // Stays Saved after scoring; the score/brief are filled in.
+    expect(followupBody.data.status).toBe("discovered");
     expect(followupBody.data.suitabilityScore).toBe(64);
     // No tailoring ran, so there is no tailored summary/PDF.
     expect(followupBody.data.tailoredSummary ?? null).toBeNull();
@@ -240,8 +241,8 @@ describe.sequential("Manual jobs API routes", () => {
     });
     const body = await res.json();
     expect(res.status).toBe(200);
-    // Setting-driven skip still scores async, so it returns in a processing state.
-    expect(body.data.status).toBe("processing");
+    // Setting-driven skip lands in Saved (discovered) and scores async.
+    expect(body.data.status).toBe("discovered");
     expect(vi.mocked(processJob)).not.toHaveBeenCalled();
   });
 
