@@ -31,6 +31,11 @@ const makeNote = (overrides: Partial<JobNote>): JobNote => ({
   ...overrides,
 });
 
+// PdfCanvasPreview imports pdfjs-dist at module load, which fails under jsdom.
+vi.mock("@client/components/PdfCanvasPreview", () => ({
+  PdfCanvasPreview: () => null,
+}));
+
 vi.mock("@/client/components/design-resume/RichTextEditor", () => ({
   RichTextEditor: ({
     value,

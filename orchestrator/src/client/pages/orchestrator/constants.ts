@@ -201,12 +201,12 @@ export const tabs: Array<{
   label: string;
   statuses: JobStatus[];
 }> = [
-  { id: "ready", label: "Ready", statuses: ["ready", "processing"] },
   {
     id: "discovered",
-    label: "Discovered",
+    label: "Saved",
     statuses: ["discovered", "processing"],
   },
+  { id: "ready", label: "Ready", statuses: ["ready", "processing"] },
   { id: "applied", label: "Applied", statuses: ["applied"] },
   { id: "all", label: "All Jobs", statuses: [] },
 ];

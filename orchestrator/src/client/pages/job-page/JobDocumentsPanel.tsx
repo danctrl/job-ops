@@ -1,4 +1,5 @@
 import * as api from "@client/api";
+import { PdfCanvasPreview } from "@client/components/PdfCanvasPreview";
 import type { Job, JobDocument } from "@shared/types.js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -282,10 +283,13 @@ const CoverLetterPdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
   }
 
   return (
-    <iframe
-      title="Cover letter PDF"
+    <PdfCanvasPreview
       src={objectUrl}
-      className="h-[560px] w-full rounded-md border border-border/50 bg-background"
+      title="Cover letter PDF"
+      zoomable
+      fit="page"
+      initialZoom={1.5}
+      className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
     />
   );
 };
@@ -328,12 +332,11 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
     queryFn: () => api.getJobDocuments(job.id),
   });
 
-  const defaultAccordionValues = useMemo(() => {
-    const values: string[] = [];
-    if (job.pdfPath) values.push("resume-pdf");
-    if (job.coverLetterPath) values.push("cover-letter");
-    return values;
-  }, [job.pdfPath, job.coverLetterPath]);
+  // Resume + cover letter start expanded (job description is opened by JobPage).
+  const defaultAccordionValues = useMemo(
+    () => ["resume-pdf", "cover-letter"],
+    [],
+  );
 
   const handleRegenerateResume = async () => {
     try {

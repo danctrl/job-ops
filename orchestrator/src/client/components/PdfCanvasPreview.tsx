@@ -34,6 +34,8 @@ type PdfCanvasPreviewProps = {
    * without scrolling — sized for readability, not a thumbnail.
    */
   fit?: "width" | "page";
+  /** Starting zoom level (1 = fitted baseline). Only meaningful with `zoomable`. */
+  initialZoom?: number;
 };
 
 /**
@@ -49,6 +51,7 @@ export function PdfCanvasPreview({
   className,
   zoomable = false,
   fit = "width",
+  initialZoom = 1,
 }: PdfCanvasPreviewProps) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,7 +60,7 @@ export function PdfCanvasPreview({
   );
   const [fitWidth, setFitWidth] = useState(0);
   const [fitHeight, setFitHeight] = useState(0);
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [zoomLevel, setZoomLevel] = useState(initialZoom);
 
   // Track the available box so a page fits at 100% and zoom scales from there.
   useEffect(() => {
@@ -163,7 +166,7 @@ export function PdfCanvasPreview({
   return (
     <div
       ref={viewerRef}
-      className={`relative overflow-auto rounded-md border border-border/50 bg-background/30 p-3 ${className ?? ""}`}
+      className={`relative overflow-auto rounded-md border border-border/50 bg-neutral-200 p-3 dark:bg-neutral-800 ${className ?? ""}`}
     >
       {zoomable ? (
         <div className="sticky top-0 z-10 mb-2 flex justify-end">
