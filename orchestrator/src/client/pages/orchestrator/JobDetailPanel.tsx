@@ -1278,6 +1278,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         <TabsContent value="brief" className="space-y-4">
           {!brief && (
             <div className="grid gap-2 sm:grid-cols-2">
+              <Stat label="Role" value={selectedJob.roleFamily} />
               <Stat label="Location" value={selectedJob.location} tone="blue" />
               <Stat label="Salary" value={selectedJob.salary} tone="green" />
               <Stat label="Level" value={selectedJob.jobLevel} />
