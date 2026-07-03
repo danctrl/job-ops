@@ -210,11 +210,10 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
           <span>{job.employer}</span>
 
           <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground/70 mt-1">
-            {(job.location || job.isRemote) && (
+            {job.location && (
               <span className="flex items-center gap-1">
                 <MapPin className="size-4" />
-                {job.location?.trim()}
-                {job.isRemote && ", Remote"}
+                {job.location.trim()}
               </span>
             )}
             {deadline && (
@@ -286,14 +285,44 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
             />
           )}
 
-          {job.isRemote === true && (
-            <StatusIndicator
-              variant="emerald"
-              label="Remote"
-              dotColor="bg-emerald-400"
-              tooltip="The job claims to be remote"
-            />
-          )}
+          {(() => {
+            const workplace =
+              job.workFromHomeType === "remote" ||
+              job.workFromHomeType === "hybrid" ||
+              job.workFromHomeType === "onsite"
+                ? job.workFromHomeType
+                : job.isRemote === true
+                  ? "remote"
+                  : null;
+            if (workplace === "remote")
+              return (
+                <StatusIndicator
+                  variant="emerald"
+                  label="Remote"
+                  dotColor="bg-emerald-400"
+                  tooltip="The job claims to be remote"
+                />
+              );
+            if (workplace === "hybrid")
+              return (
+                <StatusIndicator
+                  variant="amber"
+                  label="Hybrid"
+                  dotColor="bg-amber-400"
+                  tooltip="Hybrid role (part remote, part on-site)"
+                />
+              );
+            if (workplace === "onsite")
+              return (
+                <StatusIndicator
+                  variant="sky"
+                  label="On-site"
+                  dotColor="bg-sky-400"
+                  tooltip="On-site role"
+                />
+              );
+            return null;
+          })()}
 
           {showSponsorInfo && (
             <SponsorPill

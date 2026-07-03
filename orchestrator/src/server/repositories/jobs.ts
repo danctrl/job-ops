@@ -25,7 +25,11 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
-import { normalizeJobTitle, normalizeLocation } from "@shared/utils/string";
+import { normalizeJobTitle } from "@shared/utils/string";
+import {
+  normalizeWorkplaceType,
+  stripWorkplaceFromLocation,
+} from "@shared/utils/workplace";
 import {
   and,
   desc,
@@ -504,6 +508,15 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
   const now = new Date().toISOString();
   const scope = getPrivateDataScope();
   const normalizedTitle = normalizeJobTitle(input.title);
+  const { location: cleanLocation, workplaceType: locationWorkplace } =
+    stripWorkplaceFromLocation(input.location ?? null);
+  // Collapse every workplace signal (location suffix, source field, isRemote
+  // flag) into one canonical type; the location keeps only the place.
+  const workplaceType = normalizeWorkplaceType([
+    locationWorkplace,
+    input.workFromHomeType ?? null,
+    input.isRemote === true ? "remote" : null,
+  ]);
 
   await db.insert(jobs).values({
     id,
@@ -523,7 +536,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     disciplines: input.disciplines ?? null,
     deadline: input.deadline ?? null,
     salary: input.salary ?? null,
-    location: input.location ? normalizeLocation(input.location) || null : null,
+    location: cleanLocation || null,
     locationEvidence: serializeLocationEvidence(input.locationEvidence),
     degreeRequired: input.degreeRequired ?? null,
     starting: input.starting ?? null,
@@ -534,7 +547,12 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     salaryMinAmount: input.salaryMinAmount ?? null,
     salaryMaxAmount: input.salaryMaxAmount ?? null,
     salaryCurrency: input.salaryCurrency ?? null,
-    isRemote: input.isRemote ?? null,
+    isRemote:
+      workplaceType === "remote"
+        ? true
+        : workplaceType
+          ? false
+          : (input.isRemote ?? null),
     jobLevel: input.jobLevel ?? null,
     jobFunction: input.jobFunction ?? null,
     listingType: input.listingType ?? null,
@@ -551,7 +569,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     companyRating: input.companyRating ?? null,
     companyReviewsCount: input.companyReviewsCount ?? null,
     vacancyCount: input.vacancyCount ?? null,
-    workFromHomeType: input.workFromHomeType ?? null,
+    workFromHomeType: workplaceType ?? input.workFromHomeType ?? null,
     status: "discovered",
     discoveredAt: now,
     createdAt: now,
@@ -713,11 +731,20 @@ export async function updateJob(
         ? { title: normalizeJobTitle(updateFields.title) }
         : {}),
       ...(updateFields.location !== undefined
-        ? {
-            location: updateFields.location
-              ? normalizeLocation(updateFields.location) || null
-              : null,
-          }
+        ? (() => {
+            const { location, workplaceType } = stripWorkplaceFromLocation(
+              updateFields.location,
+            );
+            return {
+              location: location || null,
+              ...(workplaceType
+                ? {
+                    workFromHomeType: workplaceType,
+                    isRemote: workplaceType === "remote",
+                  }
+                : {}),
+            };
+          })()
         : {}),
       ...(updateFields.jobDescription !== undefined
         ? {
