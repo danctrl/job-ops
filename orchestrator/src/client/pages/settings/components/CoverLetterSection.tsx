@@ -223,7 +223,6 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
               title="Cover letter sample preview"
               zoomable
               fit="page"
-              initialZoom={1.5}
               className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
             />
           ) : (

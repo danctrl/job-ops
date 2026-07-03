@@ -35,7 +35,7 @@ export const statusTokens: Record<
   discovered: {
     label: "Discovered",
     badge: "border-sky-500/30 bg-sky-500/10 text-sky-200",
-    dot: "bg-sky-400",
+    dot: "bg-amber-400",
   },
   processing: {
     label: "Processing",

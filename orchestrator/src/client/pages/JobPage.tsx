@@ -836,7 +836,6 @@ export const JobPage: React.FC = () => {
                     description={job.jobDescription}
                     jobUrl={job.jobUrl}
                     onSave={handleSaveJobDescription}
-                    defaultOpen
                   />
                 </div>
               </div>

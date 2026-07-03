@@ -250,10 +250,12 @@ const ResumePdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
   }
 
   return (
-    <iframe
-      title="Resume PDF"
+    <PdfCanvasPreview
       src={objectUrl}
-      className="h-[560px] w-full rounded-md border border-border/50 bg-background"
+      title="Resume PDF"
+      zoomable
+      fit="page"
+      className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
     />
   );
 };
@@ -288,7 +290,6 @@ const CoverLetterPdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
       title="Cover letter PDF"
       zoomable
       fit="page"
-      initialZoom={1.5}
       className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
     />
   );
@@ -332,11 +333,8 @@ export const JobDocumentsPanel: React.FC<JobDocumentsPanelProps> = ({
     queryFn: () => api.getJobDocuments(job.id),
   });
 
-  // Resume + cover letter start expanded (job description is opened by JobPage).
-  const defaultAccordionValues = useMemo(
-    () => ["resume-pdf", "cover-letter"],
-    [],
-  );
+  // Only the resume starts expanded; the cover letter stays collapsed.
+  const defaultAccordionValues = useMemo(() => ["resume-pdf"], []);
 
   const handleRegenerateResume = async () => {
     try {
