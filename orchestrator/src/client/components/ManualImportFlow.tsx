@@ -455,14 +455,15 @@ export const ManualImportFlow: React.FC<ManualImportFlowProps> = ({
         jobDescription: rawDescription,
       });
       const normalized = normalizeDraft(response.job, rawDescription.trim());
-      if (fetchedSourceUrl && !normalized.jobUrl) {
-        normalized.jobUrl = fetchedSourceUrl;
+      const inheritedUrl = fetchedSourceUrl ?? (fetchUrl.trim() || null);
+      if (inheritedUrl && !normalized.jobUrl) {
+        normalized.jobUrl = inheritedUrl;
       }
       setDraft(normalized);
       setWarning(response.warning ?? null);
       setImportSource(fetchedSourceUrl ? "fetched_url" : "pasted_description");
       setImportSourceHost(
-        getSourceHost(fetchedSourceUrl ?? "") ??
+        getSourceHost(inheritedUrl ?? "") ??
           getSourceHost(normalized.jobUrl) ??
           getSourceHost(normalized.applicationLink),
       );
