@@ -43,6 +43,7 @@ export interface ManualImportResult {
   jobId: string;
   source: ManualImportTrackingSource;
   sourceHost: string | null;
+  skipTailoring: boolean;
 }
 
 type ManualJobDraftState = {
@@ -501,6 +502,7 @@ export const ManualImportFlow: React.FC<ManualImportFlowProps> = ({
           importSourceHost ??
           getSourceHost(payload.jobUrl ?? "") ??
           getSourceHost(payload.applicationLink ?? ""),
+        skipTailoring,
       });
       onClose();
     } catch (err) {
