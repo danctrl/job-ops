@@ -137,15 +137,132 @@ function canonicalizeSeniority(title: string): string {
  * "Infrastructure Engineer (Kubernetes)"      -> unchanged
  * "DevOps Engineer Mobile"                    -> unchanged (real specialization)
  */
+// Curated location tokens that belong in the location field, not the title.
+// An allowlist (not "any capitalized word after 'in'") so domain phrases like
+// "in Finance" or "in Fintech" are never mistaken for a place.
+const TITLE_CITIES = [
+  "frankfurt am main",
+  "berlin",
+  "hamburg",
+  "münchen",
+  "munich",
+  "köln",
+  "cologne",
+  "frankfurt",
+  "stuttgart",
+  "düsseldorf",
+  "dusseldorf",
+  "dortmund",
+  "essen",
+  "leipzig",
+  "dresden",
+  "hannover",
+  "hanover",
+  "nürnberg",
+  "nuremberg",
+  "bremen",
+  "duisburg",
+  "bochum",
+  "wuppertal",
+  "bonn",
+  "münster",
+  "karlsruhe",
+  "mannheim",
+  "augsburg",
+  "wiesbaden",
+  "braunschweig",
+  "kiel",
+  "aachen",
+  "magdeburg",
+  "freiburg",
+  "mainz",
+  "lübeck",
+  "erfurt",
+  "rostock",
+  "kassel",
+  "potsdam",
+  "heidelberg",
+  "darmstadt",
+  "regensburg",
+  "ingolstadt",
+  "ulm",
+  "göttingen",
+  "wien",
+  "vienna",
+  "graz",
+  "linz",
+  "salzburg",
+  "innsbruck",
+  "zürich",
+  "zurich",
+  "genf",
+  "geneva",
+  "basel",
+  "bern",
+  "amsterdam",
+  "london",
+  "paris",
+  "madrid",
+  "barcelona",
+  "dublin",
+];
+const CITY_SET = new Set(TITLE_CITIES);
+const WORKPLACE_WORDS = new Set([
+  "remote",
+  "hybrid",
+  "onsite",
+  "on-site",
+  "on site",
+  "vor ort",
+  "home office",
+  "homeoffice",
+]);
+// Longest-first so multi-word cities win in the alternation.
+const CITY_ALT = TITLE_CITIES.slice()
+  .sort((a, b) => b.length - a.length)
+  .join("|");
+const COUNTRY_TAIL = "(?:\\s*[,/|]\\s*(?:germany|deutschland|europe|eu))?";
+// Trailing " in <City>" and trailing separator " - <City>|Remote" fragments.
+const IN_CITY_RE = new RegExp(
+  `\\s+in\\s+(?:${CITY_ALT})${COUNTRY_TAIL}\\s*$`,
+  "i",
+);
+const SEP_LOCATION_RE = new RegExp(
+  `\\s*[-–—|]\\s*(?:\\d+\\s*%\\s*)?(?:${CITY_ALT}|remote|hybrid|on[\\s-]?site|vor\\s+ort)${COUNTRY_TAIL}\\s*$`,
+  "i",
+);
+// A lone trailing workplace word (no separator), e.g. "Developer remote".
+// Restricted to workplace words — never bare city names, which are too easily
+// ordinary words (e.g. "Essen").
+const BARE_WORKPLACE_RE = new RegExp(
+  `\\s+(?:remote|hybrid|on[\\s-]?site|vor\\s+ort)${COUNTRY_TAIL}\\s*$`,
+  "i",
+);
+
+// True when a parenthetical's whole content is a place/workplace, e.g.
+// "(Berlin)", "(Munich, Germany)", "(Remote)", "(100% Remote Germany)".
+// Mixed content like "(remote, full-time)" is not a pure location -> kept.
+function isLocationTag(inner: string): boolean {
+  let s = inner.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!s) return false;
+  s = s.replace(/^\d+\s*%\s*/, "");
+  s = s.replace(/[\s,|/]+(?:germany|deutschland|europe|eu)$/, "").trim();
+  return CITY_SET.has(s) || WORKPLACE_WORDS.has(s);
+}
+
 export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
   if (!original) return original;
 
   let result = original.replace(
     /\s*[([]\s*([^()[\]]*?)\s*[)\]]\s*\*?/g,
-    (match, inner: string) => (isGenderTag(inner) ? " " : match),
+    (match, inner: string) =>
+      isGenderTag(inner) || isLocationTag(inner) ? " " : match,
   );
   result = result.replace(BARE_TRAILING_GENDER, "");
+  result = result.replace(IN_CITY_RE, "");
+  result = result.replace(SEP_LOCATION_RE, "");
+  result = result.replace(BARE_WORKPLACE_RE, "");
   result = canonicalizeSeniority(result);
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")

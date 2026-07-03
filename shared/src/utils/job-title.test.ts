@@ -38,9 +38,6 @@ describe("normalizeJobTitle", () => {
   });
 
   it("removes a mid-title tag and keeps the remainder", () => {
-    expect(normalizeJobTitle("DevOps Engineer (m/w/d) in Hamburg")).toBe(
-      "DevOps Engineer in Hamburg",
-    );
     expect(
       normalizeJobTitle("DevOps Engineer (d/m/w) – Betrieb & Entwicklung"),
     ).toBe("DevOps Engineer – Betrieb & Entwicklung");
@@ -55,16 +52,56 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("preserves non-gender parentheticals", () => {
+  it("preserves non-gender, non-location parentheticals", () => {
     for (const title of [
       "DevOps Engineer (remote, full-time)",
       "Infrastructure Software Engineer (Kubernetes)",
-      "Senior Infrastructure DevOps Engineer (100% Remote Germany)",
       "Cloud DevOps Engineer (D|XK)",
       "Mid-level / Senior Platform Engineer (SRE)",
     ]) {
       expect(normalizeJobTitle(title)).toBe(title);
     }
+  });
+
+  it("moves location fragments out of the title", () => {
+    expect(normalizeJobTitle("DevOps Engineer (m/w/d) in Hamburg")).toBe(
+      "DevOps Engineer",
+    );
+    expect(normalizeJobTitle("Senior Backend Engineer in München")).toBe(
+      "Senior Backend Engineer",
+    );
+    expect(normalizeJobTitle("Platform Engineer (Berlin)")).toBe(
+      "Platform Engineer",
+    );
+    expect(
+      normalizeJobTitle(
+        "Senior Infrastructure DevOps Engineer (100% Remote Germany)",
+      ),
+    ).toBe("Senior Infrastructure DevOps Engineer");
+    expect(normalizeJobTitle("DevOps Engineer - Berlin")).toBe(
+      "DevOps Engineer",
+    );
+    expect(normalizeJobTitle("Cloud Engineer (Munich, Germany)")).toBe(
+      "Cloud Engineer",
+    );
+    expect(normalizeJobTitle("Fullstack Developer remote")).toBe(
+      "Fullstack Developer",
+    );
+  });
+
+  it("keeps 'remote' when part of a longer phrase", () => {
+    expect(normalizeJobTitle("Senior Backend Engineer - remote friendly")).toBe(
+      "Senior Backend Engineer - remote friendly",
+    );
+  });
+
+  it("does not mistake a domain phrase for a location", () => {
+    expect(normalizeJobTitle("Data Engineer in Finance")).toBe(
+      "Data Engineer in Finance",
+    );
+    expect(normalizeJobTitle("Software Engineer in Fintech")).toBe(
+      "Software Engineer in Fintech",
+    );
   });
 
   it("handles multiple parentheticals, stripping only the gender one", () => {
@@ -83,7 +120,7 @@ describe("normalizeJobTitle", () => {
       normalizeJobTitle(
         "Senior DevOps/Cloud Engineer GCP (all genders) - 100 % Remote",
       ),
-    ).toBe("Senior DevOps/Cloud Engineer GCP - 100 % Remote");
+    ).toBe("Senior DevOps/Cloud Engineer GCP");
   });
 
   it("strips a bare trailing combo without parentheses", () => {
