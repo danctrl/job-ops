@@ -1293,6 +1293,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             description={selectedJob.jobDescription}
             jobUrl={selectedJob.jobUrl}
             onSave={isPostApplication ? undefined : handleSaveDescription}
+            defaultOpen={false}
           />
         </TabsContent>
 
