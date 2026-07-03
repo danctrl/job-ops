@@ -282,6 +282,11 @@ export const createAppSettings = (
     default: true,
     override: null,
   },
+  autoGenerateMaterialsForTopJobs: {
+    value: false,
+    default: false,
+    override: null,
+  },
   chatStyleTone: {
     value: "professional",
     default: "professional",

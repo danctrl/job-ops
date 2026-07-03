@@ -30,6 +30,8 @@ export function useSettings() {
     renderMarkdownInJobDescriptions:
       settings?.renderMarkdownInJobDescriptions?.value ?? true,
     autoTailorOnManualImport: settings?.autoTailorOnManualImport?.value ?? true,
+    autoGenerateMaterialsForTopJobs:
+      settings?.autoGenerateMaterialsForTopJobs?.value ?? false,
     refreshSettings,
   };
 }

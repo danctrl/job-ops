@@ -14,6 +14,7 @@ import { trackServerProductEvent } from "@infra/product-analytics";
 import { runWithRequestContext } from "@infra/request-context";
 import { getPrivateDataScope } from "@server/tenancy/private-scope";
 import { createLocationIntentFromLegacyInputs } from "@shared/location-domain.js";
+import { settingsRegistry } from "@shared/settings-registry";
 import type {
   JobStatus,
   PipelineConfig,
@@ -500,12 +501,24 @@ export async function runPipeline(
         jobsScored: scoredJobs.length,
         jobsSelected: jobsToProcess.length,
       });
-      const { processedCount } = await processJobsStep({
-        jobsToProcess,
-        processJob,
-        shouldCancel: () =>
-          getPipelineState(scopeKey).cancelRequestedAt !== null,
-      });
+      // Auto-generating materials for top-scored jobs is opt-in. When disabled
+      // (default), scored jobs stay in Saved and the user builds PDFs by hand
+      // to save LLM tokens and pre-filter before tailoring.
+      const autoGenerateRaw = await settingsRepo.getSetting(
+        "autoGenerateMaterialsForTopJobs",
+      );
+      const autoGenerateMaterials =
+        settingsRegistry.autoGenerateMaterialsForTopJobs.parse(
+          autoGenerateRaw ?? undefined,
+        ) ?? settingsRegistry.autoGenerateMaterialsForTopJobs.default();
+      const { processedCount } = autoGenerateMaterials
+        ? await processJobsStep({
+            jobsToProcess,
+            processJob,
+            shouldCancel: () =>
+              getPipelineState(scopeKey).cancelRequestedAt !== null,
+          })
+        : { processedCount: 0 };
       jobsProcessed = processedCount;
 
       resultSummary = updatePipelineRunResultSummary(resultSummary, {
@@ -843,10 +856,10 @@ export async function generateFinalPdf(
       jobStatusToRestore = job.status;
       await reservePdfUsage();
 
-      // Ready jobs already have a usable PDF, and discovered jobs stay in the
-      // Discovered column while the user prepares them (building no longer
-      // promotes them to Ready) — keep both in place and just flag regeneration.
-      // Other states use the transient "processing" status.
+      // Ready jobs already have a usable PDF; discovered (Saved) jobs stay
+      // visible in their column while building and are only promoted to Ready
+      // once the PDF commits. Both just flag regeneration here rather than
+      // flicking through the transient "processing" status used by other states.
       const keepsStatusDuringBuild =
         job.status === "ready" || job.status === "discovered";
       if (!keepsStatusDuringBuild) {

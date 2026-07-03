@@ -85,6 +85,7 @@ const DEFAULT_FORM_VALUES: UpdateSettingsInput = {
   showSponsorInfo: null,
   renderMarkdownInJobDescriptions: null,
   autoTailorOnManualImport: null,
+  autoGenerateMaterialsForTopJobs: null,
   chatStyleTone: "",
   chatStyleFormality: "",
   chatStyleConstraints: "",
@@ -351,6 +352,7 @@ const SECTION_FIELD_MAP: Record<
     "showSponsorInfo",
     "renderMarkdownInJobDescriptions",
     "autoTailorOnManualImport",
+    "autoGenerateMaterialsForTopJobs",
   ],
   backup: ["backupEnabled", "backupHour", "backupMaxCount"],
   "danger-zone": [],
@@ -430,6 +432,7 @@ const NULL_SETTINGS_PAYLOAD: UpdateSettingsInput = {
   showSponsorInfo: null,
   renderMarkdownInJobDescriptions: null,
   autoTailorOnManualImport: null,
+  autoGenerateMaterialsForTopJobs: null,
   chatStyleTone: null,
   chatStyleFormality: null,
   chatStyleConstraints: null,
@@ -506,6 +509,8 @@ const mapSettingsToForm = (data: AppSettings): UpdateSettingsInput => ({
   renderMarkdownInJobDescriptions:
     data.renderMarkdownInJobDescriptions.override,
   autoTailorOnManualImport: data.autoTailorOnManualImport.override,
+  autoGenerateMaterialsForTopJobs:
+    data.autoGenerateMaterialsForTopJobs.override,
   chatStyleTone: data.chatStyleTone.override ?? "",
   chatStyleFormality: data.chatStyleFormality.override ?? "",
   chatStyleConstraints: data.chatStyleConstraints.override ?? "",
@@ -699,6 +704,10 @@ const getDerivedSettings = (settings: AppSettings | null) => {
       autoTailorOnManualImport: {
         effective: settings?.autoTailorOnManualImport?.value ?? true,
         default: settings?.autoTailorOnManualImport?.default ?? true,
+      },
+      autoGenerateMaterialsForTopJobs: {
+        effective: settings?.autoGenerateMaterialsForTopJobs?.value ?? false,
+        default: settings?.autoGenerateMaterialsForTopJobs?.default ?? false,
       },
     },
     chat: {
@@ -1262,6 +1271,10 @@ export const SettingsPage: React.FC = () => {
         autoTailorOnManualImport: nullIfSame(
           data.autoTailorOnManualImport,
           display.autoTailorOnManualImport.default,
+        ),
+        autoGenerateMaterialsForTopJobs: nullIfSame(
+          data.autoGenerateMaterialsForTopJobs,
+          display.autoGenerateMaterialsForTopJobs.default,
         ),
         chatStyleTone: normalizeString(data.chatStyleTone),
         chatStyleFormality: normalizeString(data.chatStyleFormality),

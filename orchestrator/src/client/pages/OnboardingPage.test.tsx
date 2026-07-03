@@ -247,6 +247,7 @@ describe("OnboardingPage", () => {
       showSponsorInfo: true,
       renderMarkdownInJobDescriptions: true,
       autoTailorOnManualImport: true,
+      autoGenerateMaterialsForTopJobs: false,
     });
     vi.mocked(useRxResumeConfigState).mockReturnValue({
       storedRxResume: { hasV5ApiKey: true, hasBaseUrl: true },
@@ -432,6 +433,7 @@ describe("OnboardingPage", () => {
       showSponsorInfo: true,
       renderMarkdownInJobDescriptions: true,
       autoTailorOnManualImport: true,
+      autoGenerateMaterialsForTopJobs: false,
     });
 
     await renderPage();
