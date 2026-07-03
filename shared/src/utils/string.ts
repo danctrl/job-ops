@@ -73,3 +73,61 @@ export function htmlToText(value: string): string {
       .trim()
   );
 }
+
+// A single gender/diversity token part, e.g. the "m", "w", "d" in "m/w/d".
+const GENDER_PART = "(?:m|w|f|d|x|i|g|n|gn|div|divers|diverse)";
+// Slash/pipe-separated combos: "m/w/d", "w/m/d", "d/f/m", "m/f/x", "m/w/gn".
+const SLASH_GENDER = new RegExp(
+  `^${GENDER_PART}(?:\\s*[/|]\\s*${GENDER_PART})+$`,
+  "i",
+);
+// Standalone worded tokens.
+const WORD_GENDER =
+  /^(?:all\s+genders?|any\s+genders?|gender[\s-]*neutral|geschlechtsneutral|alle\s+geschlechter|divers|diverse|gn|human)$/i;
+// A gender combo trailing the title after an optional separator, for sources
+// that omit the parentheses (e.g. "Data Engineer - m/w/d"). Kept strict (>=2
+// parts) so internal role lists like "AWS / GCP" or a trailing single letter
+// are never touched.
+const BARE_TRAILING_GENDER = new RegExp(
+  `\\s*[-–—|,/]?\\s*${GENDER_PART}(?:\\s*[/|]\\s*${GENDER_PART}){1,4}\\s*\\*?$`,
+  "i",
+);
+
+function isGenderTag(inner: string): boolean {
+  const cleaned = inner.trim();
+  return SLASH_GENDER.test(cleaned) || WORD_GENDER.test(cleaned);
+}
+
+/**
+ * Remove gender/diversity qualifiers from a job title while preserving every
+ * other parenthetical (e.g. "(Senior)", "(Remote)", "(Kubernetes)", "(SRE)").
+ *
+ * Only bracketed/parenthesized groups whose content matches a known
+ * gender/diversity token are stripped — a blanket "remove all parentheses"
+ * would delete meaningful qualifiers. A conservative trailing bare combo
+ * (after a separator) is also removed for sources that omit the parentheses.
+ *
+ * "Cloud DevOps Engineer (all genders)"     -> "Cloud DevOps Engineer"
+ * "(Junior) Cloud Developer (f/m/d)"        -> "(Junior) Cloud Developer"
+ * "DevOps Engineer (m/w/d) in Hamburg"      -> "DevOps Engineer in Hamburg"
+ * "Datacenter Network Engineer (m/w/d)*"    -> "Datacenter Network Engineer"
+ * "Infrastructure Engineer (Kubernetes)"    -> unchanged
+ */
+export function normalizeJobTitle(value: string): string {
+  const original = normalizeWhitespace(value);
+  if (!original) return original;
+
+  let result = original.replace(
+    /\s*[([]\s*([^()[\]]*?)\s*[)\]]\s*\*?/g,
+    (match, inner: string) => (isGenderTag(inner) ? " " : match),
+  );
+  result = result.replace(BARE_TRAILING_GENDER, "");
+  result = result
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([),.\]])/g, "$1")
+    .replace(/^[\s\-–—|,/]+|[\s\-–—|,/]+$/g, "")
+    .trim();
+
+  return result || original;
+}

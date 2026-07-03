@@ -25,7 +25,7 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
-import { normalizeLocation } from "@shared/utils/string";
+import { normalizeJobTitle, normalizeLocation } from "@shared/utils/string";
 import {
   and,
   desc,
@@ -511,7 +511,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     sourceJobId: input.sourceJobId ?? null,
     jobUrlDirect: input.jobUrlDirect ?? null,
     datePosted: normalizePostedDate(input.datePosted ?? null),
-    title: input.title,
+    title: normalizeJobTitle(input.title),
     employer: input.employer,
     employerUrl: input.employerUrl ?? null,
     jobUrl: input.jobUrl,
@@ -703,6 +703,25 @@ export async function updateJob(
     .update(jobs)
     .set({
       ...updateFields,
+      // Same normalization as insertJob so edits (e.g. pasting HTML into the
+      // description box) stay consistent with discovered/manually-added jobs.
+      ...(updateFields.title !== undefined
+        ? { title: normalizeJobTitle(updateFields.title) }
+        : {}),
+      ...(updateFields.location !== undefined
+        ? {
+            location: updateFields.location
+              ? normalizeLocation(updateFields.location) || null
+              : null,
+          }
+        : {}),
+      ...(updateFields.jobDescription !== undefined
+        ? {
+            jobDescription: normalizeJobDescription(
+              updateFields.jobDescription,
+            ),
+          }
+        : {}),
       ...(clearsBriefForDescriptionEdit ? { jobBrief: null } : {}),
       ...(locationEvidence !== undefined
         ? { locationEvidence: serializeLocationEvidence(locationEvidence) }
