@@ -17,6 +17,8 @@ GlobalWorkerOptions.workerSrc = new URL(
 ).toString();
 
 const PAGE_HORIZONTAL_PADDING = 24;
+const PAGE_VERTICAL_PADDING = 24;
+const ZOOM_BAR_ALLOWANCE = 44;
 
 type PdfCanvasPreviewProps = {
   /** Object URL (or URL) of the PDF to render. */
@@ -26,20 +28,27 @@ type PdfCanvasPreviewProps = {
   className?: string;
   /** Show zoom controls (top-right) and render at the chosen zoom level. */
   zoomable?: boolean;
+  /**
+   * "width" (default) fits each page to the container width (scrolls vertically).
+   * "page" fits the whole page inside the container's box so it is fully visible
+   * without scrolling — sized for readability, not a thumbnail.
+   */
+  fit?: "width" | "page";
 };
 
 /**
  * Renders a PDF to stacked <canvas> pages with pdf.js. Unlike an <iframe> on a
  * PDF blob (which loads the browser's native viewer, where links are clickable),
  * a canvas render has no annotation layer, so hyperlinks stay inactive — matching
- * the Resume Studio preview. With `zoomable`, the page scales relative to the
- * fitted width and a zoom control is shown top-right.
+ * the Resume Studio preview. With `zoomable`, a zoom control is shown top-right
+ * and scales from the fitted baseline.
  */
 export function PdfCanvasPreview({
   src,
   title,
   className,
   zoomable = false,
+  fit = "width",
 }: PdfCanvasPreviewProps) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -47,29 +56,40 @@ export function PdfCanvasPreview({
     "loading",
   );
   const [fitWidth, setFitWidth] = useState(0);
+  const [fitHeight, setFitHeight] = useState(0);
   const [zoomLevel, setZoomLevel] = useState(1);
 
-  // Track the available width so a page fits at 100% and zoom scales from there.
+  // Track the available box so a page fits at 100% and zoom scales from there.
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer || typeof ResizeObserver === "undefined") return;
     const update = () => {
-      const next = Math.max(1, viewer.clientWidth - PAGE_HORIZONTAL_PADDING);
-      setFitWidth((current) => (current === next ? current : next));
+      const nextWidth = Math.max(
+        1,
+        viewer.clientWidth - PAGE_HORIZONTAL_PADDING,
+      );
+      const nextHeight = Math.max(
+        1,
+        viewer.clientHeight -
+          PAGE_VERTICAL_PADDING -
+          (zoomable ? ZOOM_BAR_ALLOWANCE : 0),
+      );
+      setFitWidth((current) => (current === nextWidth ? current : nextWidth));
+      setFitHeight((current) =>
+        current === nextHeight ? current : nextHeight,
+      );
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(viewer);
     return () => observer.disconnect();
-  }, []);
+  }, [zoomable]);
 
-  const renderWidth = Math.max(
-    1,
-    Math.floor(fitWidth * (zoomable ? zoomLevel : 1)),
-  );
+  const zoomFactor = zoomable ? zoomLevel : 1;
 
   useEffect(() => {
-    if (!src || renderWidth <= 1) return;
+    if (!src || fitWidth <= 1) return;
+    if (fit === "page" && fitHeight <= 1) return;
     let cancelled = false;
     let pdf: PDFDocumentProxy | null = null;
     setStatus("loading");
@@ -92,7 +112,14 @@ export function PdfCanvasPreview({
           if (cancelled) return;
 
           const baseViewport = page.getViewport({ scale: 1 });
-          const scale = renderWidth / baseViewport.width;
+          const widthScale = fitWidth / baseViewport.width;
+          // "page" fit uses the smaller of width/height scale so the entire
+          // page lands inside the box; "width" fills the width and scrolls.
+          const baseScale =
+            fit === "page"
+              ? Math.min(widthScale, fitHeight / baseViewport.height)
+              : widthScale;
+          const scale = Math.max(0.05, baseScale * zoomFactor);
           const viewport = page.getViewport({ scale });
           const canvas = document.createElement("canvas");
           const context = canvas.getContext("2d");
@@ -121,7 +148,7 @@ export function PdfCanvasPreview({
       cancelled = true;
       void pdf?.destroy();
     };
-  }, [src, renderWidth]);
+  }, [src, fitWidth, fitHeight, zoomFactor, fit]);
 
   const handleZoomOut = () =>
     setZoomLevel((z) =>
