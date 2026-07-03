@@ -32,6 +32,7 @@ const makeJob = (overrides: Partial<JobListItem> = {}): JobListItem => ({
   appliedDuplicateMatch: null,
   jobType: null,
   jobFunction: null,
+  roleFamily: null,
   pdfRegenerating: false,
   resumeFreshness: "missing",
   salaryMinAmount: null,

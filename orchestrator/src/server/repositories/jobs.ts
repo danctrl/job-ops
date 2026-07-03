@@ -25,6 +25,7 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
+import { deriveRoleFamily } from "@shared/utils/role-family";
 import { normalizeJobTitle, normalizeLocation } from "@shared/utils/string";
 import {
   and,
@@ -193,6 +194,7 @@ export async function getJobListItems(
     tracerLinksEnabled: jobs.tracerLinksEnabled,
     jobType: jobs.jobType,
     jobFunction: jobs.jobFunction,
+    roleFamily: jobs.roleFamily,
     salaryMinAmount: jobs.salaryMinAmount,
     salaryMaxAmount: jobs.salaryMaxAmount,
     salaryCurrency: jobs.salaryCurrency,
@@ -502,6 +504,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
   const id = randomUUID();
   const now = new Date().toISOString();
   const scope = getPrivateDataScope();
+  const normalizedTitle = normalizeJobTitle(input.title);
 
   await db.insert(jobs).values({
     id,
@@ -511,7 +514,8 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     sourceJobId: input.sourceJobId ?? null,
     jobUrlDirect: input.jobUrlDirect ?? null,
     datePosted: normalizePostedDate(input.datePosted ?? null),
-    title: normalizeJobTitle(input.title),
+    title: normalizedTitle,
+    roleFamily: deriveRoleFamily(normalizedTitle),
     employer: input.employer,
     employerUrl: input.employerUrl ?? null,
     jobUrl: input.jobUrl,
@@ -706,7 +710,10 @@ export async function updateJob(
       // Same normalization as insertJob so edits (e.g. pasting HTML into the
       // description box) stay consistent with discovered/manually-added jobs.
       ...(updateFields.title !== undefined
-        ? { title: normalizeJobTitle(updateFields.title) }
+        ? {
+            title: normalizeJobTitle(updateFields.title),
+            roleFamily: deriveRoleFamily(normalizeJobTitle(updateFields.title)),
+          }
         : {}),
       ...(updateFields.location !== undefined
         ? {
@@ -1021,6 +1028,7 @@ function mapRowToJob(row: typeof jobs.$inferSelect): Job {
     isRemote: row.isRemote ?? null,
     jobLevel: row.jobLevel ?? null,
     jobFunction: row.jobFunction ?? null,
+    roleFamily: row.roleFamily ?? null,
     listingType: row.listingType ?? null,
     emails: row.emails ?? null,
     companyIndustry: row.companyIndustry ?? null,

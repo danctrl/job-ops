@@ -199,6 +199,7 @@ export const jobs = sqliteTable(
     isRemote: integer("is_remote", { mode: "boolean" }),
     jobLevel: text("job_level"),
     jobFunction: text("job_function"),
+    roleFamily: text("role_family"),
     listingType: text("listing_type"),
     emails: text("emails"),
     companyIndustry: text("company_industry"),

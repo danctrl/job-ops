@@ -1216,6 +1216,7 @@ const migrations = [
        ORDER BY se.occurred_at DESC, se.id DESC
        LIMIT 1
      ), 'applied') = 'closed'`,
+  `ALTER TABLE jobs ADD COLUMN role_family TEXT`,
 ];
 
 console.log("🔧 Running database migrations...");

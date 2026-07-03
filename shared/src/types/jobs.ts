@@ -247,6 +247,7 @@ export interface Job {
   isRemote: boolean | null;
   jobLevel: string | null;
   jobFunction: string | null;
+  roleFamily: string | null;
   listingType: string | null;
   emails: string | null;
   companyIndustry: string | null;
@@ -293,6 +294,7 @@ export type JobListItem = Pick<
   | "appliedDuplicateMatch"
   | "jobType"
   | "jobFunction"
+  | "roleFamily"
   | "pdfRegenerating"
   | "resumeFreshness"
   | "salaryMinAmount"

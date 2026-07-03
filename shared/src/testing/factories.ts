@@ -64,6 +64,7 @@ export const createJob = (overrides: Partial<Job> = {}): Job => ({
   isRemote: null,
   jobLevel: null,
   jobFunction: null,
+  roleFamily: null,
   listingType: null,
   emails: null,
   companyIndustry: null,

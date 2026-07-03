@@ -130,6 +130,7 @@ export function toJobListItem(job: WatchlistJobResult): JobListItem {
     appliedDuplicateMatch: null,
     jobType: null,
     jobFunction: null,
+    roleFamily: null,
     pdfRegenerating: false,
     resumeFreshness: "missing",
     salaryMinAmount: null,

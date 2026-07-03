@@ -73,6 +73,7 @@ export function toJobListItem(
     source: job.source,
     sourceJobId: job.sourceJobId,
     title: job.title,
+    roleFamily: job.roleFamily,
     employer: job.employer,
     jobUrl: job.jobUrl,
     applicationLink: job.applicationLink,
