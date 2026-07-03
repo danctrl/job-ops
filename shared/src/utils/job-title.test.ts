@@ -95,4 +95,37 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Platform Engineer")).toBe("Platform Engineer");
     expect(normalizeJobTitle("  Senior   SRE  ")).toBe("Senior SRE");
   });
+
+  it("strips newer diversity tokens and slash-joined word combos", () => {
+    expect(
+      normalizeJobTitle("DevSecOps/DevOps Engineer (all identities)"),
+    ).toBe("DevSecOps/DevOps Engineer");
+    expect(normalizeJobTitle("Engineer (all genders / all identities)")).toBe(
+      "Engineer",
+    );
+    expect(normalizeJobTitle("Engineer (FLINTA*)")).toBe("Engineer");
+    expect(normalizeJobTitle("Ingenieur (mensch)")).toBe("Ingenieur");
+  });
+
+  it("canonicalizes seniority abbreviations", () => {
+    expect(normalizeJobTitle("(Sr.) DevOps Engineer")).toBe(
+      "Senior DevOps Engineer",
+    );
+    expect(normalizeJobTitle("Jr. Data Engineer")).toBe("Junior Data Engineer");
+    expect(normalizeJobTitle("(Sr.) DevOps Engineer (m/w/d)")).toBe(
+      "Senior DevOps Engineer",
+    );
+  });
+
+  it("keeps real specialization and seniority (not noise)", () => {
+    for (const title of [
+      "DevOps Engineer Mobile",
+      "DevOps & Data Architecture Intern",
+      "Senior DevOps Engineer, Infrastructure",
+      "DevOps Engineer - Microsoft Platform Team",
+      "Senior DevOps Engineer",
+    ]) {
+      expect(normalizeJobTitle(title)).toBe(title);
+    }
+  });
 });

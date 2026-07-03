@@ -77,13 +77,18 @@ export function htmlToText(value: string): string {
 // A single gender/diversity token part, e.g. the "m", "w", "d" in "m/w/d".
 const GENDER_PART = "(?:m|w|f|d|x|i|g|n|gn|div|divers|diverse)";
 // Slash/pipe-separated combos: "m/w/d", "w/m/d", "d/f/m", "m/f/x", "m/w/gn".
-const SLASH_GENDER = new RegExp(
-  `^${GENDER_PART}(?:\\s*[/|]\\s*${GENDER_PART})+$`,
+// Worded gender/diversity tokens (multi-character), e.g. "all genders",
+// "all identities", "FLINTA*", "mensch". These strip as a standalone tag.
+const GENDER_WORD =
+  "all\\s+genders?|any\\s+genders?|all\\s+identities|any\\s+identit(?:y|ies)|gender[\\s-]*neutral|gender\\s+diverse|geschlechtsneutral|alle\\s+geschlechter|divers|diverse|gn|human|mensch(?:en)?|male|female|non[\\s-]?binary|flinta\\*?|finta\\*?|flint\\*?";
+// One part of a slash/pipe combo: a worded token OR a bare gender letter.
+const GENDER_COMBO_PART = new RegExp(
+  `^(?:${GENDER_WORD}|m|w|f|d|x|i|g|n|div)$`,
   "i",
 );
-// Standalone worded tokens.
-const WORD_GENDER =
-  /^(?:all\s+genders?|any\s+genders?|gender[\s-]*neutral|geschlechtsneutral|alle\s+geschlechter|divers|diverse|gn|human)$/i;
+// A standalone tag must be a worded token, never a bare single letter, so
+// "(m)"/"(x)" survive while "(gn)"/"(human)"/"(all identities)" are stripped.
+const GENDER_STANDALONE = new RegExp(`^(?:${GENDER_WORD})$`, "i");
 // A gender combo trailing the title after an optional separator, for sources
 // that omit the parentheses (e.g. "Data Engineer - m/w/d"). Kept strict (>=2
 // parts) so internal role lists like "AWS / GCP" or a trailing single letter
@@ -94,24 +99,43 @@ const BARE_TRAILING_GENDER = new RegExp(
 );
 
 function isGenderTag(inner: string): boolean {
-  const cleaned = inner.trim();
-  return SLASH_GENDER.test(cleaned) || WORD_GENDER.test(cleaned);
+  const cleaned = inner.trim().replace(/\*+$/, "").trim();
+  if (!cleaned) return false;
+  const parts = cleaned
+    .split(/\s*[/|]\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 1) return GENDER_STANDALONE.test(parts[0]);
+  return parts.every((part) => GENDER_COMBO_PART.test(part));
+}
+
+// Canonicalize seniority abbreviations: "(Sr.)"/"Sr." -> "Senior", "Jr." ->
+// "Junior". Only whole-token forms (parenthesized or with a trailing period)
+// so we never touch letters inside a word.
+function canonicalizeSeniority(title: string): string {
+  return title
+    .replace(/\(\s*sr\.?\s*\)/gi, "Senior")
+    .replace(/\(\s*jr\.?\s*\)/gi, "Junior")
+    .replace(/\bsr\.(?=\s|$)/gi, "Senior")
+    .replace(/\bjr\.(?=\s|$)/gi, "Junior");
 }
 
 /**
- * Remove gender/diversity qualifiers from a job title while preserving every
- * other parenthetical (e.g. "(Senior)", "(Remote)", "(Kubernetes)", "(SRE)").
+ * Clean a job title: remove gender/diversity qualifiers and canonicalize
+ * seniority abbreviations, while preserving every meaningful part
+ * (specialization, team, seniority words, role combos).
  *
- * Only bracketed/parenthesized groups whose content matches a known
- * gender/diversity token are stripped — a blanket "remove all parentheses"
- * would delete meaningful qualifiers. A conservative trailing bare combo
- * (after a separator) is also removed for sources that omit the parentheses.
+ * Gender/diversity tags are matched against an allowlist — a blanket "remove
+ * all parentheses" would delete real qualifiers like "(Remote)", "(SRE)",
+ * "(Senior)". A conservative trailing bare combo (after a separator) is also
+ * removed for sources that omit the parentheses.
  *
- * "Cloud DevOps Engineer (all genders)"     -> "Cloud DevOps Engineer"
- * "(Junior) Cloud Developer (f/m/d)"        -> "(Junior) Cloud Developer"
- * "DevOps Engineer (m/w/d) in Hamburg"      -> "DevOps Engineer in Hamburg"
- * "Datacenter Network Engineer (m/w/d)*"    -> "Datacenter Network Engineer"
- * "Infrastructure Engineer (Kubernetes)"    -> unchanged
+ * "Cloud DevOps Engineer (all genders)"      -> "Cloud DevOps Engineer"
+ * "DevSecOps/DevOps Engineer (all identities)" -> "DevSecOps/DevOps Engineer"
+ * "(Sr.) DevOps Engineer"                     -> "Senior DevOps Engineer"
+ * "DevOps Engineer (m/w/d) in Hamburg"        -> "DevOps Engineer in Hamburg"
+ * "Infrastructure Engineer (Kubernetes)"      -> unchanged
+ * "DevOps Engineer Mobile"                    -> unchanged (real specialization)
  */
 export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
@@ -122,6 +146,7 @@ export function normalizeJobTitle(value: string): string {
     (match, inner: string) => (isGenderTag(inner) ? " " : match),
   );
   result = result.replace(BARE_TRAILING_GENDER, "");
+  result = canonicalizeSeniority(result);
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")
     .replace(/\s{2,}/g, " ")
