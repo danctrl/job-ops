@@ -11,7 +11,10 @@ import { logger } from "@infra/logger";
 import { processJob } from "@server/pipeline/index";
 import * as jobsRepo from "@server/repositories/jobs";
 import { getSetting } from "@server/repositories/settings";
-import { generateJobBrief } from "@server/services/job-brief";
+import {
+  extractJobPosting,
+  mergeStructuredIntoJob,
+} from "@server/services/job-brief";
 import { inferManualJobDetails } from "@server/services/manualJob";
 import { getProfile } from "@server/services/profile";
 import { classifyRoleFamilies } from "@server/services/role-family-classifier";
@@ -339,38 +342,42 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
     }
 
     const skipTailoring = await resolveSkipTailoring(input.skipTailoring);
-    if (skipTailoring) {
-      ok(res, createdJob);
-      return;
-    }
 
-    const processResult = await processJob(createdJob.id, {
-      analyticsOrigin: "manual_job_create",
-    });
-    if (!processResult.success) {
-      logger.warn("Manual job auto-processing failed", {
-        jobId: createdJob.id,
-        error: processResult.error ?? "Unknown error",
+    // Tailoring (summarize + PDF generation) is the expensive, token-heavy step
+    // that "Import without tailoring" defers. Scoring and JD-brief extraction are
+    // cheap and always run so the job surfaces a real score and brief regardless
+    // — otherwise an unscored job renders as a misleading AI-error badge.
+    let baseJob = createdJob;
+    if (!skipTailoring) {
+      const processResult = await processJob(createdJob.id, {
+        analyticsOrigin: "manual_job_create",
       });
-      return fail(
-        res,
-        new AppError({
-          status: 502,
-          code: "UPSTREAM_ERROR",
-          message:
-            processResult.error ||
-            "Imported job but failed to move it to ready automatically",
-          details: { jobId: createdJob.id },
-        }),
-      );
+      if (!processResult.success) {
+        logger.warn("Manual job auto-processing failed", {
+          jobId: createdJob.id,
+          error: processResult.error ?? "Unknown error",
+        });
+        return fail(
+          res,
+          new AppError({
+            status: 502,
+            code: "UPSTREAM_ERROR",
+            message:
+              processResult.error ||
+              "Imported job but failed to move it to ready automatically",
+            details: { jobId: createdJob.id },
+          }),
+        );
+      }
+
+      const processedJob = await jobsRepo.getJobById(createdJob.id);
+      if (!processedJob) {
+        return fail(res, notFound("Job not found"));
+      }
+      baseJob = processedJob;
     }
 
-    const processedJob = await jobsRepo.getJobById(createdJob.id);
-    if (!processedJob) {
-      return fail(res, notFound("Job not found"));
-    }
-
-    const scoringJob = await jobsRepo.updateJob(processedJob.id, {
+    const scoringJob = await jobsRepo.updateJob(baseJob.id, {
       status: "processing",
     });
     if (!scoringJob) {
@@ -379,7 +386,8 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
 
     ok(res, scoringJob);
 
-    // Score asynchronously so the import returns immediately with a processing state.
+    // Score + extract asynchronously so the import returns immediately with a
+    // processing state. Runs on both paths (tailored and import-without-tailoring).
     void (async () => {
       try {
         const rawProfile = await getProfile();
@@ -391,28 +399,31 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
           throw new Error("Invalid resume profile format");
         }
         const profile = rawProfile as Record<string, unknown>;
-        const [{ score, reason }, jobBrief] = await Promise.all([
-          scoreJobSuitability(processedJob, profile),
-          generateJobBrief(processedJob.jobDescription, {
-            jobId: processedJob.id,
+        const [{ score, reason }, extraction] = await Promise.all([
+          scoreJobSuitability(baseJob, profile),
+          extractJobPosting(baseJob.jobDescription, {
+            jobId: baseJob.id,
           }),
         ]);
-        await jobsRepo.updateJob(processedJob.id, {
+        await jobsRepo.updateJob(baseJob.id, {
           status: "ready",
           suitabilityScore: score,
           suitabilityReason: reason,
-          jobBrief,
+          jobBrief: extraction?.jobBrief ?? null,
+          ...(extraction
+            ? mergeStructuredIntoJob(baseJob, extraction.structured)
+            : {}),
         });
       } catch (error) {
         logger.warn("Manual job scoring failed", {
-          jobId: processedJob.id,
+          jobId: baseJob.id,
           error,
         });
-        await jobsRepo.updateJob(processedJob.id, { status: "ready" });
+        await jobsRepo.updateJob(baseJob.id, { status: "ready" });
       }
     })().catch((error) => {
       logger.warn("Manual job scoring task failed to start", {
-        jobId: processedJob.id,
+        jobId: baseJob.id,
         error,
       });
     });

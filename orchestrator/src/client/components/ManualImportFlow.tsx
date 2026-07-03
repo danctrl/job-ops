@@ -721,9 +721,9 @@ export const ManualImportFlow: React.FC<ManualImportFlowProps> = ({
                   Tailor automatically after import
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  Off saves LLM tokens — the job lands in Discovered and you can
-                  tailor it later from the job detail view. Default comes from
-                  Settings → Display.
+                  Off defers only the resume &amp; PDF tailoring — the job is
+                  still scored and briefed, and you can tailor it later from the
+                  job detail view. Default comes from Settings → Display.
                 </p>
               </div>
             </div>
