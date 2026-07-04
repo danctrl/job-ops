@@ -419,16 +419,29 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
           throw new Error("Invalid resume profile format");
         }
         const profile = rawProfile as Record<string, unknown>;
-        const [{ score, reason }, extraction] = await Promise.all([
-          scoreJobSuitability(baseJob, profile),
+        // Decouple scoring from brief extraction: a scoring failure must not
+        // discard a brief that extraction produced (and vice versa). Scoring is
+        // caught to null; extractJobPosting already returns null on failure.
+        const [scoreResult, extraction] = await Promise.all([
+          scoreJobSuitability(baseJob, profile).catch((error) => {
+            logger.warn("Manual job scoring failed", {
+              jobId: baseJob.id,
+              error: error instanceof Error ? error.message : String(error),
+            });
+            return null;
+          }),
           extractJobPosting(baseJob.jobDescription, {
             jobId: baseJob.id,
           }),
         ]);
         await jobsRepo.updateJob(baseJob.id, {
           status: finalStatus,
-          suitabilityScore: score,
-          suitabilityReason: reason,
+          ...(scoreResult
+            ? {
+                suitabilityScore: scoreResult.score,
+                suitabilityReason: scoreResult.reason,
+              }
+            : {}),
           jobBrief: extraction?.jobBrief ?? null,
           ...(extraction
             ? mergeStructuredIntoJob(baseJob, extraction.structured)
