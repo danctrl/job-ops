@@ -471,6 +471,65 @@ function thousandsToK(value: string): string {
   });
 }
 
+// Words allowed to sit next to the figure in a salary string. Anything else
+// (equity, package, budget, competitive, industry, ...) marks the value as
+// benefits prose, not a salary, and the whole thing is rejected.
+const SALARY_ALLOWED_WORDS = new Set([
+  "k",
+  "ote",
+  "gross",
+  "net",
+  "netto",
+  "brutto",
+  "per",
+  "pa",
+  "year",
+  "yr",
+  "annum",
+  "annual",
+  "annually",
+  "month",
+  "monthly",
+  "mo",
+  "hour",
+  "hourly",
+  "hr",
+  "day",
+  "daily",
+  "and",
+  "to",
+  "up",
+  "from",
+  "circa",
+  "ca",
+  "approx",
+  "ab",
+  "bis",
+  "jahr",
+  "jährlich",
+  "monat",
+  "monatlich",
+  "stunde",
+  "eur",
+  "usd",
+  "gbp",
+  "chf",
+  "pln",
+]);
+
+// A salary must be a compact compensation figure — a currency-tagged amount, a
+// k-amount, or a 4+ digit number — with only qualifier words alongside it.
+// Rejects prose/benefits sentences ("Industry-competitive salaries (plus
+// equity package, €1,000 ... budget)") so junk never reaches the salary field.
+function isSalaryLike(s: string): boolean {
+  if (!/(?:[€$£zł]\s?\d|\d\s?k\b|\d{4,})/i.test(s)) return false;
+  const words = s.toLowerCase().match(/[a-zäöüß.]+/g) ?? [];
+  return words.every((word) => {
+    const cleaned = word.replace(/\./g, "");
+    return !cleaned || SALARY_ALLOWED_WORDS.has(cleaned);
+  });
+}
+
 /**
  * Validate and unify a salary string so the same figure reads consistently.
  * "€80-90k OTE" -> "€80–90k OTE", "EUR 80000 - 90000" -> "€80k–90k".
@@ -480,8 +539,10 @@ function thousandsToK(value: string): string {
  * - thousands "k"/"K" lowercase, no space before it
  * - range separators (-, –, —, "to", "bis") become an en dash with no spaces
  * - a symbol hugs its amount ("€ 80" -> "€80")
+ *
  * Qualifiers such as OTE (On-Target Earnings), gross/brutto are preserved.
- * Returns null for empty input.
+ * Returns null for empty input OR anything that reads as prose/benefits rather
+ * than a compensation figure — so no source can leak a sentence into salary.
  */
 export function normalizeSalary(raw: string | null | undefined): string | null {
   let s = normalizeWhitespace(raw ?? "");
@@ -495,5 +556,13 @@ export function normalizeSalary(raw: string | null | undefined): string | null {
     "$1–$2",
   );
   s = s.replace(/([€$£])\s+(?=\d)/g, "$1");
-  return normalizeWhitespace(s) || null;
+  // Move a lone floating/trailing currency symbol (one not already hugging its
+  // amount) to the front for a consistent "€80k–90k" shape
+  // ("80k–90k € gross" -> "€80k–90k gross", "45k–55k £" -> "£45k–55k").
+  const symbols = s.match(/[€$£]/g);
+  if (symbols && symbols.length === 1 && /[€$£](?!\d)/.test(s)) {
+    s = symbols[0] + normalizeWhitespace(s.replace(/[€$£]/, ""));
+  }
+  s = normalizeWhitespace(s);
+  return s && isSalaryLike(s) ? s : null;
 }

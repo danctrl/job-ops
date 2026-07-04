@@ -226,7 +226,7 @@ describe("normalizeSalary", () => {
 
   it("maps currency codes to symbols and hugs the amount", () => {
     expect(normalizeSalary("USD 120k")).toBe("$120k");
-    expect(normalizeSalary("45k to 55k GBP")).toBe("45k–55k £");
+    expect(normalizeSalary("45k to 55k GBP")).toBe("£45k–55k");
   });
 
   it("collapses full thousands to k-notation", () => {
@@ -238,10 +238,24 @@ describe("normalizeSalary", () => {
     expect(normalizeSalary("82750")).toBe("82750");
   });
 
-  it("returns null for empty input and leaves non-numeric notes alone", () => {
+  it("returns null for empty, non-figure, or prose/benefits input", () => {
     expect(normalizeSalary(null)).toBeNull();
     expect(normalizeSalary("  ")).toBeNull();
-    expect(normalizeSalary("Competitive")).toBe("Competitive");
+    // No actual figure -> not a salary.
+    expect(normalizeSalary("Competitive")).toBeNull();
+    // Benefits prose that happens to contain a number -> rejected.
+    expect(
+      normalizeSalary(
+        "Industry-competitive local salaries (plus equity package, €1,000 annual personal development budget, and home office budget)",
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps a clean figure that carries only qualifier words", () => {
+    expect(normalizeSalary("80000 - 90000 EUR gross per year")).toBe(
+      "€80k–90k gross per year",
+    );
+    expect(normalizeSalary("up to €65k")).toBe("up to €65k");
   });
 });
 
