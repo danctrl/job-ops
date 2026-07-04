@@ -38,7 +38,11 @@ const MANUAL_JOB_SCHEMA: JsonSchemaDefinition = {
     type: "object",
     properties: {
       title: { type: "string", description: "Job title" },
-      employer: { type: "string", description: "Company/employer name" },
+      employer: {
+        type: "string",
+        description:
+          "Full legal company name incl. the legal form when present (e.g. 'Avision GmbH')",
+      },
       location: { type: "string", description: "Job location" },
       salary: { type: "string", description: "Salary information" },
       deadline: { type: "string", description: "Application deadline" },
@@ -130,7 +134,7 @@ Do not guess or invent data. Ignore navigation, headers, footers, and other non-
 
 Keys:
 - title (pure job title only — exclude gender markers like "(m/w/d)", contract-type or work-mode suffixes like "in Festanstellung" / "Vollzeit" / "Remote", and any req/ID codes)
-- employer (company name)
+- employer (full legal company name exactly as written in the posting, INCLUDING the legal form when present — e.g. "Avision GmbH", "Zertificon Solutions GmbH", "Solaris SE". Do not drop or add a legal form.)
 - location (job location)
 - salary (salary/compensation info)
 - deadline (application deadline)
