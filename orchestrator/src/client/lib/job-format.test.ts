@@ -1,6 +1,16 @@
 import { createJob } from "@shared/testing/factories.js";
 import { describe, expect, it } from "vitest";
-import { formatContractType, formatWorkmode } from "./job-format";
+import { formatContractType, formatLevel, formatWorkmode } from "./job-format";
+
+describe("formatLevel", () => {
+  it("capitalizes the level and returns null when empty", () => {
+    expect(formatLevel("mid")).toBe("Mid");
+    expect(formatLevel("entry")).toBe("Entry");
+    expect(formatLevel("Junior")).toBe("Junior");
+    expect(formatLevel(null)).toBeNull();
+    expect(formatLevel("  ")).toBeNull();
+  });
+});
 
 describe("formatWorkmode", () => {
   it("maps the work-from-home type to a label", () => {

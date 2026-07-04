@@ -26,6 +26,7 @@ import type {
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
 import {
+  extractJobLevel,
   normalizeEmployer,
   normalizeJobTitle,
   normalizeSalary,
@@ -558,7 +559,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
         : workplaceType
           ? false
           : (input.isRemote ?? null),
-    jobLevel: input.jobLevel ?? null,
+    jobLevel: input.jobLevel ?? extractJobLevel(input.title),
     jobFunction: input.jobFunction ?? null,
     listingType: input.listingType ?? null,
     emails: input.emails ?? null,

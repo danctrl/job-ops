@@ -7,7 +7,11 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatJobSourceLabel, sourceLabel } from "@/lib/utils";
 import { useSettings } from "../hooks/useSettings";
-import { formatContractType, formatWorkmode } from "../lib/job-format";
+import {
+  formatContractType,
+  formatLevel,
+  formatWorkmode,
+} from "../lib/job-format";
 import { formatPostingAgeLabel } from "../lib/job-posting-age";
 import { appliedDuplicateIndicator } from "../pages/orchestrator/constants";
 import {
@@ -283,6 +287,14 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
               tooltip={postingAge.tooltip}
               tooltipClassName="max-w-xs"
               className="cursor-help"
+            />
+          )}
+
+          {formatLevel(job.jobLevel) && (
+            <StatusIndicator
+              label={formatLevel(job.jobLevel)}
+              dotColor="bg-indigo-400"
+              tooltip="Seniority level"
             />
           )}
 

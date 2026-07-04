@@ -6,6 +6,13 @@ const WORKMODE_LABELS: Record<string, string> = {
   onsite: "On-site",
 };
 
+/** Display a seniority level, capitalizing extractor values like "mid"/"entry". */
+export function formatLevel(level: string | null | undefined): string | null {
+  const trimmed = level?.trim();
+  if (!trimmed) return null;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 /** Resolve a job's work mode to a display label, or null when unknown. */
 export function formatWorkmode(job: Job): string | null {
   const type =

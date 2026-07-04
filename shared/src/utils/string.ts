@@ -250,11 +250,8 @@ function canonicalizeSeniority(title: string): string {
 }
 
 // Parenthetical seniority is a German-posting artifact:
-// "(Junior) Product Manager", "(Associate) Product Manager". The word carries
-// real seniority meaning; only the wrapping parens are noise. Unwrap the word
-// (preserving its casing) so it reads as a normal title. Specialization
-// parentheticals like "(AI)"/"(Kubernetes)" are never matched — only the
-// seniority allowlist is unwrapped.
+// "(Junior) Product Manager", "(Associate) Product Manager". Unwrap to a bare
+// word first so the leading-level detector can lift it into the Level field.
 const PAREN_SENIORITY_RE =
   /\(\s*(junior|senior|associate|lead|principal|staff|trainee|intern|working\s+student|werkstudent(?:in)?|praktikant(?:in)?)\s*\)/gi;
 
@@ -262,16 +259,61 @@ function unwrapParentheticalSeniority(title: string): string {
   return title.replace(PAREN_SENIORITY_RE, "$1");
 }
 
+// Seniority level detected at the title's start, mapped to a canonical label.
+// The level is lifted out of the title into the Level field, so it shows only
+// in the brief status row — never in the title. Deliberately excludes
+// ambiguous words like "Lead"/"Staff" ("Lead Generation", "Staff Accountant").
+const LEVEL_PATTERNS: Array<[RegExp, string]> = [
+  [/^(?:senior|sr\.?)\b/i, "Senior"],
+  [/^(?:junior|jr\.?)\b/i, "Junior"],
+  [/^associate\b/i, "Associate"],
+  [/^principal\b/i, "Principal"],
+  [/^trainee\b/i, "Trainee"],
+  [/^(?:working\s+student|werkstudent(?:in)?)\b/i, "Werkstudent"],
+  [/^(?:praktikant(?:in)?|internship|intern)\b/i, "Intern"],
+  [/^graduate\b/i, "Graduate"],
+  [/^entry[\s-]?level\b/i, "Entry-level"],
+  [/^mid[\s-]?level\b/i, "Mid-level"],
+];
+
+// Detect a leading level word and the role remaining after it. Returns null
+// when the level is the whole title (so "Associate" alone stays a title).
+function detectLeadingLevel(
+  title: string,
+): { level: string; rest: string } | null {
+  const trimmed = title.trimStart();
+  for (const [pattern, level] of LEVEL_PATTERNS) {
+    const match = trimmed.match(pattern);
+    if (!match) continue;
+    const rest = trimmed.slice(match[0].length).replace(/^[\s,–—-]+/, "").trim();
+    if (rest) return { level, rest };
+  }
+  return null;
+}
+
 /**
- * Clean a job title down to the role. Every parenthetical/bracket qualifier is
- * stripped — gender/diversity, location, contract/work-mode, tools, and
- * business domains all belong in the brief, not the title. Seniority is the
- * one exception: abbreviations are canonicalized and parenthesized seniority
- * is unwrapped to a bare word. Non-parenthesized trailing tails (gender combo,
- * city, contract) that sources append after a separator are also removed.
+ * Extract the canonical seniority level from a raw title ("Junior AI Project
+ * Manager" -> "Junior", "(Sr.) DevOps Engineer" -> "Senior"), or null. Used to
+ * populate the Level field when the extractor did not provide one.
+ */
+export function extractJobLevel(rawTitle: string): string | null {
+  const canonical = unwrapParentheticalSeniority(
+    canonicalizeSeniority(normalizeWhitespace(rawTitle)),
+  );
+  return detectLeadingLevel(canonical)?.level ?? null;
+}
+
+/**
+ * Clean a job title down to the role. Every qualifier is stripped and lives in
+ * the brief instead: parenthetical/bracket tags (gender/diversity, location,
+ * contract/work-mode, tools, domains), separator-led tails, and the leading
+ * seniority level (which is surfaced via {@link extractJobLevel} in the Level
+ * field). Non-parenthesized trailing tails (gender combo, city, contract,
+ * market segment) are also removed.
  *
  * "Cloud DevOps Engineer (all genders)"    -> "Cloud DevOps Engineer"
- * "(Sr.) DevOps Engineer"                  -> "Senior DevOps Engineer"
+ * "(Sr.) DevOps Engineer"                  -> "DevOps Engineer"
+ * "Junior AI Project Manager"              -> "AI Project Manager"
  * "DevOps Engineer (m/w/d) in Hamburg"     -> "DevOps Engineer"
  * "Infrastructure Engineer (Kubernetes)"   -> "Infrastructure Engineer"
  * "Product Manager (AI)"                    -> "Product Manager"
@@ -394,11 +436,12 @@ export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
   if (!original) return original;
 
-  // Seniority is the one qualifier we keep — canonicalize abbreviations and
-  // unwrap parenthesized seniority to a bare word BEFORE stripping parens, so
-  // "(Junior) X" survives as "Junior X" instead of vanishing.
-  let result = canonicalizeSeniority(original);
-  result = unwrapParentheticalSeniority(result);
+  // Lift the leading seniority level out of the title (it shows in the Level
+  // field / brief status row). Canonicalize abbreviations and unwrap
+  // parenthesized seniority first so "(Sr.)"/"(Junior)" are detected too.
+  let result = unwrapParentheticalSeniority(canonicalizeSeniority(original));
+  const leadingLevel = detectLeadingLevel(result);
+  if (leadingLevel) result = leadingLevel.rest;
   // Every remaining parenthetical/bracket group is a qualifier that belongs in
   // the brief, not the title: gender/diversity, location, contract/work-mode,
   // tools, and business domains. Strip them all.

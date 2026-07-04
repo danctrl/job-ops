@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  extractJobLevel,
   htmlToText,
   normalizeEmployer,
   normalizeJobTitle,
@@ -36,15 +37,20 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("unwraps parenthetical seniority to a bare word (kept, not stripped)", () => {
+  it("lifts the leading seniority level out of the title", () => {
     expect(normalizeJobTitle("(Associate) Product Manager")).toBe(
-      "Associate Product Manager",
+      "Product Manager",
     );
     expect(normalizeJobTitle("(Junior) AI Project Manager")).toBe(
-      "Junior AI Project Manager",
+      "AI Project Manager",
     );
-    expect(normalizeJobTitle("(Junior) Retail Media Manager")).toBe(
-      "Junior Retail Media Manager",
+    expect(normalizeJobTitle("Senior Product Owner")).toBe("Product Owner");
+    expect(normalizeJobTitle("(Sr.) DevOps Engineer")).toBe("DevOps Engineer");
+    // The level word as the whole title stays (nothing else to keep).
+    expect(normalizeJobTitle("Associate")).toBe("Associate");
+    // Ambiguous leading words are not treated as a level.
+    expect(normalizeJobTitle("Lead Generation Specialist")).toBe(
+      "Lead Generation Specialist",
     );
   });
 
@@ -72,29 +78,29 @@ describe("normalizeJobTitle", () => {
     );
     expect(
       normalizeJobTitle("Associate Product Manager - Tax Enablement"),
-    ).toBe("Associate Product Manager");
+    ).toBe("Product Manager");
     expect(normalizeJobTitle("Product Manager, Delivery Promise")).toBe(
       "Product Manager",
     );
     expect(
       normalizeJobTitle("Junior IT-Projektmanager – SAP & Intralogistik"),
-    ).toBe("Junior IT-Projektmanager");
+    ).toBe("IT-Projektmanager");
     expect(
       normalizeJobTitle("Junior Product Manager -Bulgaria/Turkey/Pakistan"),
-    ).toBe("Junior Product Manager");
+    ).toBe("Product Manager");
     // Internal hyphens and dual-role slashes stay.
     expect(normalizeJobTitle("Go-To-Market Analyst")).toBe(
       "Go-To-Market Analyst",
     );
     expect(
       normalizeJobTitle("Associate Product Owner / Business Analyst"),
-    ).toBe("Associate Product Owner / Business Analyst");
+    ).toBe("Product Owner / Business Analyst");
   });
 
   it("strips a trailing bare city from the title", () => {
     expect(
       normalizeJobTitle("Associate Product Owner Traineeprogramm Berlin"),
-    ).toBe("Associate Product Owner Traineeprogramm");
+    ).toBe("Product Owner Traineeprogramm");
   });
 
   it("strips a trailing market-segment qualifier", () => {
@@ -110,13 +116,24 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("leaves clean titles untouched", () => {
-    expect(normalizeJobTitle("Senior Product Owner")).toBe(
-      "Senior Product Owner",
-    );
-    expect(normalizeJobTitle("Werkstudent Marketing")).toBe(
-      "Werkstudent Marketing",
-    );
+  it("leaves clean level-free titles untouched", () => {
+    expect(normalizeJobTitle("Product Owner")).toBe("Product Owner");
+    expect(normalizeJobTitle("Data Analyst")).toBe("Data Analyst");
+  });
+});
+
+describe("extractJobLevel", () => {
+  it("reads the leading seniority level, canonicalized", () => {
+    expect(extractJobLevel("Junior AI Project Manager")).toBe("Junior");
+    expect(extractJobLevel("(Sr.) DevOps Engineer")).toBe("Senior");
+    expect(extractJobLevel("(Associate) Product Manager")).toBe("Associate");
+    expect(extractJobLevel("Werkstudent Marketing")).toBe("Werkstudent");
+  });
+
+  it("returns null when there is no leading level", () => {
+    expect(extractJobLevel("Product Owner")).toBeNull();
+    expect(extractJobLevel("Lead Generation Specialist")).toBeNull();
+    expect(extractJobLevel("Associate")).toBeNull();
   });
 });
 

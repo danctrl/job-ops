@@ -979,7 +979,7 @@ describe.sequential("Jobs API routes", () => {
       "https://example.com/apply/core-fields-updated",
     );
     expect(body.data.location).toBe("London, UK");
-    expect(body.data.salary).toBe("GBP 100k");
+    expect(body.data.salary).toBe("£100k");
     expect(body.data.deadline).toBe("2026-03-31");
     expect(body.data.jobDescription).toBe("Updated description");
     expect(typeof body.meta.requestId).toBe("string");
@@ -1059,7 +1059,7 @@ describe.sequential("Jobs API routes", () => {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: "Tracer Already On (Edited)",
+          title: "Tracer Already On Edited",
           tracerLinksEnabled: true,
         }),
       });
@@ -1067,7 +1067,7 @@ describe.sequential("Jobs API routes", () => {
 
       expect(res.status).toBe(200);
       expect(body.ok).toBe(true);
-      expect(body.data.title).toBe("Tracer Already On (Edited)");
+      expect(body.data.title).toBe("Tracer Already On Edited");
       expect(body.data.tracerLinksEnabled).toBe(true);
       expect(mockFetch).not.toHaveBeenCalledWith(
         "https://my-jobops.example.com/health",
