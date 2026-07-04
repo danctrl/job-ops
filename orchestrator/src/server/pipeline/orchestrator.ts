@@ -15,6 +15,7 @@ import { runWithRequestContext } from "@infra/request-context";
 import { getPrivateDataScope } from "@server/tenancy/private-scope";
 import { createLocationIntentFromLegacyInputs } from "@shared/location-domain.js";
 import { settingsRegistry } from "@shared/settings-registry";
+import { normalizeJobTitle } from "@shared/utils/string";
 import type {
   JobStatus,
   PipelineConfig,
@@ -701,7 +702,10 @@ export async function summarizeJob(
             tailoredSummary = tailoringResult.data.summary;
           }
           if (shouldUpdateHeadline) {
-            tailoredHeadline = tailoringResult.data.headline;
+            // The AI headline echoes the JD title verbatim; normalize it the
+            // same way job.title is so the resume PDF shows the clean role, not
+            // the long raw variant (gender tags, seniority, contract, tail).
+            tailoredHeadline = normalizeJobTitle(tailoringResult.data.headline);
           }
           if (shouldUpdateSkills) {
             tailoredSkills = JSON.stringify(tailoringResult.data.skills);
