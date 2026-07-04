@@ -78,10 +78,19 @@ describe("normalizeEmployer", () => {
     expect(normalizeEmployer("Jobs at Acme")).toBe("Acme");
   });
 
-  it("leaves clean and double-brand names untouched", () => {
-    expect(normalizeEmployer("N26")).toBe("N26");
+  it("keeps the brand from a 'legal entity // brand' join", () => {
     expect(normalizeEmployer("DRTJ Organic Cosmetics GmbH // UND GRETEL")).toBe(
-      "DRTJ Organic Cosmetics GmbH // UND GRETEL",
+      "UND GRETEL",
+    );
+    expect(
+      normalizeEmployer("bei DRTJ Organic Cosmetics GmbH // UND GRETEL"),
+    ).toBe("UND GRETEL");
+  });
+
+  it("leaves clean names untouched", () => {
+    expect(normalizeEmployer("N26")).toBe("N26");
+    expect(normalizeEmployer("Marriott Hotels & Resorts")).toBe(
+      "Marriott Hotels & Resorts",
     );
   });
 });

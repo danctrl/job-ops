@@ -365,9 +365,9 @@ export function normalizeJobTitle(value: string): string {
  * - careers-page wrappers:
  *   "Careers at Marriott"    -> "Marriott"
  *   "Jobs at Acme"           -> "Acme"
- *
- * Double-brand names ("DRTJ ... // UND GRETEL") are left intact — picking a
- * side would drop the recognizable brand, so that stays a human decision.
+ * - "legal entity // brand" joins (startupjobs), keep the brand — it is the
+ *   recognizable name and matches how the same company appears elsewhere:
+ *   "DRTJ Organic Cosmetics GmbH // UND GRETEL" -> "UND GRETEL"
  */
 export function normalizeEmployer(value: string): string {
   const original = normalizeWhitespace(value);
@@ -375,5 +375,9 @@ export function normalizeEmployer(value: string): string {
   let s = original;
   s = s.replace(/^bei\s+/i, "");
   s = s.replace(/^(?:careers?|jobs)\s+at\s+/i, "");
+  const parts = s.split(/\s*\/\/\s*/);
+  if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
+    s = parts[1];
+  }
   return normalizeWhitespace(s) || original;
 }
