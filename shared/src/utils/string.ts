@@ -120,6 +120,19 @@ function canonicalizeSeniority(title: string): string {
     .replace(/\bjr\.(?=\s|$)/gi, "Junior");
 }
 
+// Parenthetical seniority is a German-posting artifact:
+// "(Junior) Product Manager", "(Associate) Product Manager". The word carries
+// real seniority meaning; only the wrapping parens are noise. Unwrap the word
+// (preserving its casing) so it reads as a normal title. Specialization
+// parentheticals like "(AI)"/"(Kubernetes)" are never matched — only the
+// seniority allowlist is unwrapped.
+const PAREN_SENIORITY_RE =
+  /\(\s*(junior|senior|associate|lead|principal|staff|trainee|intern|working\s+student|werkstudent(?:in)?|praktikant(?:in)?)\s*\)/gi;
+
+function unwrapParentheticalSeniority(title: string): string {
+  return title.replace(PAREN_SENIORITY_RE, "$1");
+}
+
 /**
  * Clean a job title: remove gender/diversity qualifiers and canonicalize
  * seniority abbreviations, while preserving every meaningful part
@@ -330,6 +343,7 @@ export function normalizeJobTitle(value: string): string {
   result = result.replace(SEP_CONTRACT_RE, "");
   result = result.replace(BARE_CONTRACT_RE, "");
   result = canonicalizeSeniority(result);
+  result = unwrapParentheticalSeniority(result);
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")
     .replace(/\s{2,}/g, " ")
@@ -338,4 +352,28 @@ export function normalizeJobTitle(value: string): string {
     .trim();
 
   return result || original;
+}
+
+/**
+ * Clean an employer name for storage/display. Strips scraping artifacts that
+ * leak from source pages while preserving the real name and legal form
+ * (GmbH, SE, AG). Applied once at persistence, so search and manual imports
+ * share the same cleanup.
+ *
+ * - startupjobs prefixes every company with German "bei " (= "at"):
+ *   "bei HUM Systems GmbH"   -> "HUM Systems GmbH"
+ * - careers-page wrappers:
+ *   "Careers at Marriott"    -> "Marriott"
+ *   "Jobs at Acme"           -> "Acme"
+ *
+ * Double-brand names ("DRTJ ... // UND GRETEL") are left intact — picking a
+ * side would drop the recognizable brand, so that stays a human decision.
+ */
+export function normalizeEmployer(value: string): string {
+  const original = normalizeWhitespace(value);
+  if (!original) return original;
+  let s = original;
+  s = s.replace(/^bei\s+/i, "");
+  s = s.replace(/^(?:careers?|jobs)\s+at\s+/i, "");
+  return normalizeWhitespace(s) || original;
 }

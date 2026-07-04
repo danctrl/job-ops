@@ -25,7 +25,7 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
-import { normalizeJobTitle } from "@shared/utils/string";
+import { normalizeEmployer, normalizeJobTitle } from "@shared/utils/string";
 import {
   normalizeWorkplaceType,
   stripWorkplaceFromLocation,
@@ -508,6 +508,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
   const now = new Date().toISOString();
   const scope = getPrivateDataScope();
   const normalizedTitle = normalizeJobTitle(input.title);
+  const normalizedEmployer = normalizeEmployer(input.employer);
   const { location: cleanLocation, workplaceType: locationWorkplace } =
     stripWorkplaceFromLocation(input.location ?? null);
   // Collapse every workplace signal (location suffix, source field, isRemote
@@ -529,7 +530,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     title: normalizedTitle,
     // roleFamily is assigned by the LLM enrichment step, not at insert time.
     roleFamily: null,
-    employer: input.employer,
+    employer: normalizedEmployer,
     employerUrl: input.employerUrl ?? null,
     jobUrl: input.jobUrl,
     applicationLink: input.applicationLink ?? null,
@@ -729,6 +730,9 @@ export async function updateJob(
       // description box) stay consistent with discovered/manually-added jobs.
       ...(updateFields.title !== undefined
         ? { title: normalizeJobTitle(updateFields.title) }
+        : {}),
+      ...(updateFields.employer !== undefined
+        ? { employer: normalizeEmployer(updateFields.employer) }
         : {}),
       ...(updateFields.location !== undefined
         ? (() => {

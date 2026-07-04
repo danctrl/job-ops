@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   htmlToText,
+  normalizeEmployer,
   normalizeJobTitle,
   normalizeLocation,
   normalizeWhitespace,
@@ -35,12 +36,52 @@ describe("normalizeJobTitle", () => {
     );
   });
 
+  it("unwraps parenthetical seniority prefixes but keeps specialization parens", () => {
+    expect(normalizeJobTitle("(Associate) Product Manager")).toBe(
+      "Associate Product Manager",
+    );
+    expect(normalizeJobTitle("(Junior) AI Project Manager")).toBe(
+      "Junior AI Project Manager",
+    );
+    expect(normalizeJobTitle("(Junior) Retail Media Manager")).toBe(
+      "Junior Retail Media Manager",
+    );
+    // Specialization/qualifier parentheticals are untouched.
+    expect(normalizeJobTitle("Product Manager (AI)")).toBe(
+      "Product Manager (AI)",
+    );
+    expect(normalizeJobTitle("Infrastructure Engineer (Kubernetes)")).toBe(
+      "Infrastructure Engineer (Kubernetes)",
+    );
+  });
+
   it("leaves clean titles untouched", () => {
     expect(normalizeJobTitle("Senior Product Owner")).toBe(
       "Senior Product Owner",
     );
     expect(normalizeJobTitle("Werkstudent Marketing")).toBe(
       "Werkstudent Marketing",
+    );
+  });
+});
+
+describe("normalizeEmployer", () => {
+  it("strips the startupjobs German 'bei ' prefix, keeping the legal form", () => {
+    expect(normalizeEmployer("bei HUM Systems GmbH")).toBe("HUM Systems GmbH");
+    expect(normalizeEmployer("bei Lautsprecher Teufel GmbH")).toBe(
+      "Lautsprecher Teufel GmbH",
+    );
+  });
+
+  it("strips careers-page wrappers", () => {
+    expect(normalizeEmployer("Careers at Marriott")).toBe("Marriott");
+    expect(normalizeEmployer("Jobs at Acme")).toBe("Acme");
+  });
+
+  it("leaves clean and double-brand names untouched", () => {
+    expect(normalizeEmployer("N26")).toBe("N26");
+    expect(normalizeEmployer("DRTJ Organic Cosmetics GmbH // UND GRETEL")).toBe(
+      "DRTJ Organic Cosmetics GmbH // UND GRETEL",
     );
   });
 });
