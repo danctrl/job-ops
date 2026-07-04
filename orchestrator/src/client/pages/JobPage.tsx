@@ -486,6 +486,22 @@ export const JobPage: React.FC = () => {
     }
   };
 
+  // Resume only — used by the Resume section's Download button so it never
+  // pulls the cover letter along with it.
+  const handleDownloadResume = async () => {
+    if (!job || !job.pdfPath || pdfActionsDisabled) return;
+    const filenames = buildPdfFilenames({
+      personName,
+      employer: job.employer,
+      language: filenameLanguage,
+    });
+    try {
+      await downloadJobPdf(job.id, filenames.resume);
+    } catch (error) {
+      showErrorToast(error, "Could not download resume PDF");
+    }
+  };
+
   const handleDownloadPdf = async () => {
     if (!job) return;
     const filenames = buildPdfFilenames({
@@ -820,7 +836,7 @@ export const JobPage: React.FC = () => {
                       );
                     });
                   }}
-                  onDownloadPdf={() => void handleDownloadPdf()}
+                  onDownloadPdf={() => void handleDownloadResume()}
                   onDownloadCoverLetter={() =>
                     void downloadJobCoverLetter(
                       job.id,
