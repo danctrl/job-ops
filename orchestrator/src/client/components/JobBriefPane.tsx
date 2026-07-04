@@ -50,6 +50,7 @@ export const JobBriefPane: React.FC<JobBriefPaneProps> = ({
           className,
         )}
       >
+        <BriefStatusRow job={job} className="mb-3" />
         <FitLine job={job} />
         <p className="mt-2 text-xs text-muted-foreground">
           Recalculate match to generate a concise JD brief.
@@ -66,6 +67,8 @@ export const JobBriefPane: React.FC<JobBriefPaneProps> = ({
       animate={{ opacity: 1 }}
       transition={CARD_ENTER_TRANSITION}
     >
+      <BriefStatusRow job={job} />
+
       <p className="text-lg font-bold leading-7 text-foreground">
         {brief.role_summary}
       </p>
@@ -120,6 +123,84 @@ const FitLine: React.FC<{ job: Job }> = ({ job }) => {
         )}
         {job.suitabilityReason}
       </span>
+    </div>
+  );
+};
+
+const WORKMODE_LABELS: Record<string, string> = {
+  remote: "Remote",
+  hybrid: "Hybrid",
+  onsite: "On-site",
+};
+
+function formatWorkmode(job: Job): string | null {
+  const type =
+    job.workFromHomeType === "remote" ||
+    job.workFromHomeType === "hybrid" ||
+    job.workFromHomeType === "onsite"
+      ? job.workFromHomeType
+      : job.isRemote === true
+        ? "remote"
+        : null;
+  return type ? WORKMODE_LABELS[type] : null;
+}
+
+const CONTRACT_LABELS: Record<string, string> = {
+  fulltime: "Full-time",
+  parttime: "Part-time",
+  internship: "Internship",
+  contract: "Contract",
+  temporary: "Temporary",
+  permanent: "Permanent",
+  freelance: "Freelance",
+  workingstudent: "Werkstudent",
+  werkstudent: "Werkstudent",
+};
+
+/** Canonicalize a messy job_type ("Full Time", "fulltime", "Full Time, Part
+ *  Time") into clean labels ("Full-time", "Full-time / Part-time"). */
+function formatContractType(raw: string | null): string | null {
+  if (!raw) return null;
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const part of raw.split(/[,/|]/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase().replace(/[\s._-]/g, "");
+    const label =
+      CONTRACT_LABELS[key] ??
+      trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+    if (!seen.has(label)) {
+      seen.add(label);
+      labels.push(label);
+    }
+  }
+  return labels.length ? labels.join(" / ") : null;
+}
+
+/** Work mode + contract type as a single status row at the top of the brief —
+ *  the one place these live, so they don't repeat in the header or stat grid. */
+const BriefStatusRow: React.FC<{ job: Job; className?: string }> = ({
+  job,
+  className,
+}) => {
+  const workmode = formatWorkmode(job);
+  const contract = formatContractType(job.jobType);
+  if (!workmode && !contract) return null;
+
+  return (
+    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+      {workmode && (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border/45 bg-background px-2.5 py-1 text-xs font-medium text-foreground shadow-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary/70" />
+          {workmode}
+        </span>
+      )}
+      {contract && (
+        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-border/35 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+          {contract}
+        </span>
+      )}
     </div>
   );
 };

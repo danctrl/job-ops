@@ -1283,7 +1283,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
               <Stat label="Salary" value={selectedJob.salary} tone="green" />
               <Stat label="Level" value={selectedJob.jobLevel} />
               <Stat label="Function" value={selectedJob.jobFunction} />
-              <Stat label="Type" value={selectedJob.jobType} />
               <Stat label="Discipline" value={selectedJob.disciplines} />
             </div>
           )}

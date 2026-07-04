@@ -39,6 +39,26 @@ describe("JobBriefPane", () => {
     expect(screen.getByText("Sponsorship not stated")).toBeVisible();
   });
 
+  it("shows work mode and a canonicalized contract type as a status row", () => {
+    const job = createJob({
+      workFromHomeType: "hybrid",
+      jobType: "Full Time, Part Time",
+      jobBrief: JSON.stringify({
+        role_summary: "Own the roadmap.",
+        skills_and_domain_highlights: [],
+        tools_mentioned: [],
+        they_want: [],
+        company_offers: [],
+        missing_or_unclear: [],
+      }),
+    });
+
+    render(<JobBriefPane job={job} />);
+
+    expect(screen.getByText("Hybrid")).toBeVisible();
+    expect(screen.getByText("Full-time / Part-time")).toBeVisible();
+  });
+
   it("falls back to legacy `specifics` for highlights", () => {
     const job = createJob({
       jobBrief: JSON.stringify({

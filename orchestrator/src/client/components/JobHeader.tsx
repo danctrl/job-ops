@@ -285,44 +285,7 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
             />
           )}
 
-          {(() => {
-            const workplace =
-              job.workFromHomeType === "remote" ||
-              job.workFromHomeType === "hybrid" ||
-              job.workFromHomeType === "onsite"
-                ? job.workFromHomeType
-                : job.isRemote === true
-                  ? "remote"
-                  : null;
-            if (workplace === "remote")
-              return (
-                <StatusIndicator
-                  variant="emerald"
-                  label="Remote"
-                  dotColor="bg-emerald-400"
-                  tooltip="The job claims to be remote"
-                />
-              );
-            if (workplace === "hybrid")
-              return (
-                <StatusIndicator
-                  variant="amber"
-                  label="Hybrid"
-                  dotColor="bg-amber-400"
-                  tooltip="Hybrid role (part remote, part on-site)"
-                />
-              );
-            if (workplace === "onsite")
-              return (
-                <StatusIndicator
-                  variant="sky"
-                  label="On-site"
-                  dotColor="bg-sky-400"
-                  tooltip="On-site role"
-                />
-              );
-            return null;
-          })()}
+          {/* Work mode + contract type live in the brief status row now. */}
 
           {showSponsorInfo && (
             <SponsorPill
