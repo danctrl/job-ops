@@ -99,6 +99,7 @@ OUTPUT FORMAT (JSON):
       "jobTitle",
       "employer",
       "location",
+      "workplaceType",
       "salary",
       "degreeRequired",
       "disciplines",
@@ -115,6 +116,12 @@ SCORING CRITERIA:
 - Industry/domain fit: 0-15 points
 - Career growth potential: 0-15 points
 
+LOCATION RULE: Judge location against Work mode below, not just the office city.
+If Work mode is remote, the role satisfies the location preference regardless of
+where the office is — do not penalize a distant office or occasional travel. Only
+penalize location for on-site/hybrid roles whose office is not commutable, or when
+the description mandates relocation or frequent on-site presence.
+
 CANDIDATE PROFILE:
 {{profileJson}}
 
@@ -122,6 +129,7 @@ JOB LISTING:
 Title: {{jobTitle}}
 Employer: {{employer}}
 Location: {{location}}
+Work mode: {{workplaceType}}
 Salary: {{salary}}
 Degree Required: {{degreeRequired}}
 Disciplines: {{disciplines}}
