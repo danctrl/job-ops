@@ -43,15 +43,21 @@ describe("formatContractType", () => {
     expect(formatContractType("internship")).toBe("Internship");
   });
 
-  it("joins multiple types and dedupes", () => {
-    expect(formatContractType("Full Time, Part Time")).toBe(
-      "Full-time / Part-time",
-    );
+  it("collapses a multi-value string to a single canonical label", () => {
+    // Full-time outranks part-time when both appear.
+    expect(formatContractType("Full Time, Part Time")).toBe("Full-time");
     expect(formatContractType("full-time, fulltime")).toBe("Full-time");
   });
 
-  it("returns null for empty input", () => {
+  it("maps German employment types", () => {
+    expect(formatContractType("Vollzeit")).toBe("Full-time");
+    expect(formatContractType("Werkstudent")).toBe("Werkstudent");
+    expect(formatContractType("Praktikum")).toBe("Internship");
+  });
+
+  it("returns null for empty or unrecognized input", () => {
     expect(formatContractType(null)).toBeNull();
     expect(formatContractType("")).toBeNull();
+    expect(formatContractType("m/w/d")).toBeNull();
   });
 });

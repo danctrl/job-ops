@@ -77,20 +77,13 @@ describe("generateJobBrief", () => {
       tools_mentioned: ["Terraform"],
       they_want: ["TypeScript", "React"],
       company_offers: ["Mentorship"],
-      // No structured block was returned, so every structural gap is generated
-      // deterministically (fixed order) and the LLM's content gap is appended.
-      missing_or_unclear: [
-        "Salary range not stated",
-        "Contract type (full-time/part-time) not specified",
-        "Work mode (remote/hybrid/onsite) not specified",
-        "Exact location not specified",
-        "Seniority level not specified",
-        "Sponsorship not stated",
-      ],
+      // The brief now carries only content gaps; structural gaps are derived
+      // from the canonical job row on the client (computeStructuralGaps).
+      missing_or_unclear: ["Sponsorship not stated"],
     });
   });
 
-  it("suppresses structural gaps that the structured block fills and drops LLM structural duplicates", async () => {
+  it("keeps only content gaps and drops LLM structural duplicates", async () => {
     callJsonMock.mockResolvedValue({
       success: true,
       data: {
@@ -116,8 +109,8 @@ describe("generateJobBrief", () => {
 
     const result = await generateJobBrief("JD", { jobId: "job-2" });
 
+    // Structural restatements are dropped; only genuine content gaps remain.
     expect(JSON.parse(result as string).missing_or_unclear).toEqual([
-      "Salary range not stated",
       "Reporting line unclear",
     ]);
   });

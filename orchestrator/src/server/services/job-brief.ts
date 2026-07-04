@@ -1,5 +1,7 @@
 import { logger } from "@infra/logger";
 import type { Job, JobBrief, UpdateJobInput } from "@shared/types";
+import { normalizeContractType } from "@shared/utils/contract";
+import { parseSalary } from "@shared/utils/salary";
 import { normalizeWorkplaceType } from "@shared/utils/workplace";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
@@ -26,56 +28,22 @@ export interface JobExtraction {
 
 type RawExtraction = JobBrief & { structured?: Partial<StructuredExtraction> };
 
-const WORK_MODES = new Set(["remote", "hybrid", "onsite"]);
-const CONTRACT_TYPES = new Set([
-  "full-time",
-  "part-time",
-  "freelance",
-  "internship",
-]);
 const SENIORITY_LEVELS = new Set(["entry", "mid", "senior", "lead"]);
 
-/**
- * Structural gaps are phrased in code, never by the LLM. A null structured
- * field yields exactly one fixed label so the "Missing or unclear" list reads
- * identically across every job — the model only supplies content gaps it can't
- * express as a structured field. Order here is the display order. `company_name`
- * is intentionally excluded: it has its own column and a missing employer is not
- * a brief-level gap worth surfacing.
- */
-const STRUCTURAL_FIELD_LABELS: ReadonlyArray<
-  [keyof StructuredExtraction, string]
-> = [
-  ["salary_range", "Salary range not stated"],
-  ["contract_type", "Contract type (full-time/part-time) not specified"],
-  ["work_mode", "Work mode (remote/hybrid/onsite) not specified"],
-  ["location", "Exact location not specified"],
-  ["seniority_level", "Seniority level not specified"],
-];
-
 // Drops LLM content gaps that restate a structural attribute — those are
-// generated deterministically, so an LLM copy would be a near-duplicate.
+// derived from the canonical job fields on the client (computeStructuralGaps),
+// so an LLM copy would duplicate them.
 const STRUCTURAL_GAP_PATTERN =
   /\b(salary|salaries|compensation|pay|wage|remuneration|contract type|full[- ]?time|part[- ]?time|fixed[- ]?term|permanent|freelance|internship|remote|hybrid|on[- ]?site|work mode|workplace|location|city|seniority|years? of experience|experience level)\b/i;
 
 /**
- * Assemble the "Missing or unclear" list deterministically: fixed labels for any
- * null structured field, followed by the LLM's content-only gaps (with anything
- * restating a structural attribute filtered out to avoid duplicates).
+ * Return only the LLM's CONTENT gaps, dropping anything that restates a
+ * structural attribute (salary/contract/work mode/location/seniority). Those
+ * structural gaps are derived from the canonical job row on the client, so the
+ * gap list and the displayed field values share one source and cannot diverge.
  */
-function buildMissingOrUnclear(
-  structured: StructuredExtraction,
-  llmContentGaps: string[],
-): string[] {
-  const structuralGaps = STRUCTURAL_FIELD_LABELS.filter(
-    ([field]) => structured[field] == null,
-  ).map(([, label]) => label);
-
-  const contentGaps = llmContentGaps.filter(
-    (gap) => !STRUCTURAL_GAP_PATTERN.test(gap),
-  );
-
-  return [...structuralGaps, ...contentGaps];
+function buildMissingOrUnclear(llmContentGaps: string[]): string[] {
+  return llmContentGaps.filter((gap) => !STRUCTURAL_GAP_PATTERN.test(gap));
 }
 
 const SYSTEM_PROMPT = `
@@ -90,7 +58,7 @@ STRICT RULE: every datum belongs to EXACTLY ONE category. Information must NOT a
 - company_name: cleaned company name including legal form if present (e.g. "pulsation IT GmbH"), without phrases like "sucht", "stellt ein", or "is hiring". Empty string if unknown.
 - location: city or region only. Never include remote/hybrid/onsite words here. Empty string if unknown.
 - work_mode: exactly one of "remote", "hybrid", "onsite". Empty string if unknown.
-- contract_type: exactly one of "full-time", "part-time", "freelance", "internship". Empty string if unknown.
+- contract_type: the employment type as stated — e.g. full-time, part-time, freelance, internship, working student (Werkstudent), apprenticeship (Ausbildung), temporary/fixed-term (befristet), or permanent (Festanstellung). Empty string if unknown.
 - seniority_level: exactly one of "entry", "mid", "senior", "lead". Empty string if unknown.
 - salary_range: exactly as stated in the text (keep currency and interval). Empty string if not stated. Never invent a number.
 
@@ -158,7 +126,7 @@ const JOB_BRIEF_SCHEMA: JsonSchemaDefinition = {
             "One of: remote, hybrid, onsite. Empty string if unknown.",
           ),
           contract_type: structuredString(
-            "One of: full-time, part-time, freelance, internship. Empty string if unknown.",
+            "The employment type as stated (e.g. full-time, part-time, freelance, internship, working student/Werkstudent, apprenticeship/Ausbildung, temporary/befristet, permanent/Festanstellung). Empty string if unknown.",
           ),
           seniority_level: structuredString(
             "One of: entry, mid, senior, lead. Empty string if unknown.",
@@ -258,13 +226,10 @@ export async function extractJobPosting(
     }
 
     const structured = normalizeStructured(result.data.structured);
-    // Structural gaps are derived from the structured fields in code, not from
-    // the LLM, so the phrasing is 100% consistent. The LLM only contributes
-    // content gaps (already in brief.missing_or_unclear at this point).
-    brief.missing_or_unclear = buildMissingOrUnclear(
-      structured,
-      brief.missing_or_unclear,
-    );
+    // The brief carries only content gaps; structural gaps (salary/contract/
+    // work mode/location/seniority) are derived from the canonical job row on
+    // the client so they always match the displayed values.
+    brief.missing_or_unclear = buildMissingOrUnclear(brief.missing_or_unclear);
 
     return {
       jobBrief: JSON.stringify(brief),
@@ -316,14 +281,16 @@ export function mergeStructuredIntoJob(
     update.location = structured.location;
   }
   if (structured.salary_range && isEmpty(job.salary)) {
-    update.salary = structured.salary_range;
+    update.salary =
+      parseSalary(structured.salary_range)?.text ?? structured.salary_range;
   }
-  if (structured.work_mode && isEmpty(job.workFromHomeType)) {
-    const workplaceType = normalizeWorkplaceType([structured.work_mode]);
-    if (workplaceType) {
-      update.workFromHomeType = workplaceType;
-      update.isRemote = workplaceType === "remote";
-    }
+  // Work mode is authoritative from the JD. `structured.work_mode` is already
+  // canonical (remote/hybrid/onsite or null). Overwrite whenever present — a
+  // non-canonical scraper value must not survive and render blank while the gap
+  // list, computed from the same field, silently disagrees (the reported bug).
+  if (structured.work_mode) {
+    update.workFromHomeType = structured.work_mode;
+    update.isRemote = structured.work_mode === "remote";
   }
 
   return update;
@@ -401,8 +368,8 @@ function normalizeStructured(
   return {
     company_name: text(raw.company_name),
     location: text(raw.location),
-    work_mode: oneOf(raw.work_mode, WORK_MODES),
-    contract_type: oneOf(raw.contract_type, CONTRACT_TYPES),
+    work_mode: normalizeWorkplaceType([text(raw.work_mode)]),
+    contract_type: normalizeContractType(text(raw.contract_type)),
     seniority_level: oneOf(raw.seniority_level, SENIORITY_LEVELS),
     salary_range: text(raw.salary_range),
   };

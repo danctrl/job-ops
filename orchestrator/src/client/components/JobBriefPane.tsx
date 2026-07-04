@@ -1,4 +1,5 @@
 import type { Job, JobBrief } from "@shared/types.js";
+import { computeStructuralGaps } from "@shared/utils/job-gaps.js";
 import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type React from "react";
@@ -24,14 +25,22 @@ export const JobBriefPane: React.FC<JobBriefPaneProps> = ({
   const brief = parseJobBrief(job.jobBrief);
   const prefersReducedMotion = useReducedMotion();
 
+  // Structural gaps are derived from the canonical job row — the SAME fields the
+  // UI displays — so the "Missing or unclear" list can never disagree with a
+  // shown value, and it renders even before a brief exists.
+  const structuralGaps = useMemo(() => computeStructuralGaps(job), [job]);
+
   const bulletSections = useMemo(() => {
     if (!brief) return [];
     return [
       { title: "Company offers", items: brief.company_offers },
       { title: "They want", items: brief.they_want },
-      { title: "Missing or unclear", items: brief.missing_or_unclear },
+      {
+        title: "Missing or unclear",
+        items: [...structuralGaps, ...brief.missing_or_unclear],
+      },
     ];
-  }, [brief]);
+  }, [brief, structuralGaps]);
 
   const bulletSectionsWithOffset = useMemo(() => {
     let offset = 0;
@@ -51,6 +60,18 @@ export const JobBriefPane: React.FC<JobBriefPaneProps> = ({
         )}
       >
         <FitLine job={job} />
+        {structuralGaps.length > 0 && (
+          <div className="mt-3">
+            <BulletSection
+              jobId={job.id}
+              title="Missing or unclear"
+              items={structuralGaps}
+              startIndex={0}
+              fadeOnly={false}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          </div>
+        )}
         <p className="mt-2 text-xs text-muted-foreground">
           Recalculate match to generate a concise JD brief.
         </p>

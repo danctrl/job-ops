@@ -50,6 +50,19 @@ export function normalizeWorkplaceType(
 }
 
 /**
+ * Resolve a job's canonical work mode from its stored `workFromHomeType` string
+ * and the separate `isRemote` boolean, using the same collapse rule. This is the
+ * single gate both the UI display and the "Missing or unclear" check use, so a
+ * job can never show a work mode that the gap list also reports as missing.
+ */
+export function resolveWorkMode(
+  workFromHomeType: string | null | undefined,
+  isRemote?: boolean | null,
+): WorkplaceType | null {
+  return normalizeWorkplaceType([workFromHomeType, isRemote ? "remote" : null]);
+}
+
+/**
  * Split a raw location into a clean place string and its workplace type.
  * Workplace words belong in the workplace field, not the location, e.g.
  * "Berlin, Germany | On-site" -> { location: "Berlin, Germany", workplaceType: "onsite" }.

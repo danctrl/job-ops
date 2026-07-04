@@ -21,6 +21,8 @@ import { classifyRoleFamilies } from "@server/services/role-family-classifier";
 import { scoreJobSuitability } from "@server/services/scorer";
 import { settingsRegistry } from "@shared/settings-registry";
 import type { JobStatus } from "@shared/types";
+import { normalizeContractType } from "@shared/utils/contract";
+import { parseSalary } from "@shared/utils/salary";
 import { type Request, type Response, Router } from "express";
 import { JSDOM } from "jsdom";
 import { z } from "zod";
@@ -303,6 +305,10 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
       }
     }
 
+    // Canonicalize contract + salary from the final (possibly user-edited)
+    // values so the persisted row is structured and clean, matching the search
+    // path — not left as raw text to be fixed up later by async extraction.
+    const parsedSalary = parseSalary(cleanOptional(job.salary));
     const createdJob = await jobsRepo.createJob({
       source,
       sourceJobId: sourceJobId ?? undefined,
@@ -311,10 +317,14 @@ manualJobsRouter.post("/import", async (req: Request, res: Response) => {
       jobUrl: job.jobUrl.trim(),
       applicationLink: cleanOptional(job.applicationLink) ?? undefined,
       location: cleanOptional(job.location) ?? undefined,
-      salary: cleanOptional(job.salary) ?? undefined,
+      salary: parsedSalary?.text ?? undefined,
+      salaryMinAmount: parsedSalary?.min ?? undefined,
+      salaryMaxAmount: parsedSalary?.max ?? undefined,
+      salaryCurrency: parsedSalary?.currency ?? undefined,
+      salaryInterval: parsedSalary?.period ?? undefined,
       deadline: cleanOptional(job.deadline) ?? undefined,
       jobDescription: job.jobDescription.trim(),
-      jobType: cleanOptional(job.jobType) ?? undefined,
+      jobType: normalizeContractType(cleanOptional(job.jobType)) ?? undefined,
       jobLevel: cleanOptional(job.jobLevel) ?? undefined,
       jobFunction: cleanOptional(job.jobFunction) ?? undefined,
       disciplines: cleanOptional(job.disciplines) ?? undefined,

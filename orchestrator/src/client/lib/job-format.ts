@@ -1,4 +1,9 @@
 import type { Job } from "@shared/types.js";
+import {
+  CONTRACT_TYPE_LABELS,
+  normalizeContractType,
+} from "@shared/utils/contract.js";
+import { resolveWorkMode } from "@shared/utils/workplace.js";
 
 const WORKMODE_LABELS: Record<string, string> = {
   remote: "Remote",
@@ -15,50 +20,18 @@ export function formatLevel(level: string | null | undefined): string | null {
 
 /** Resolve a job's work mode to a display label, or null when unknown. */
 export function formatWorkmode(job: Job): string | null {
-  const type =
-    job.workFromHomeType === "remote" ||
-    job.workFromHomeType === "hybrid" ||
-    job.workFromHomeType === "onsite"
-      ? job.workFromHomeType
-      : job.isRemote === true
-        ? "remote"
-        : null;
+  const type = resolveWorkMode(job.workFromHomeType, job.isRemote);
   return type ? WORKMODE_LABELS[type] : null;
 }
 
-const CONTRACT_LABELS: Record<string, string> = {
-  fulltime: "Full-time",
-  parttime: "Part-time",
-  internship: "Internship",
-  contract: "Contract",
-  temporary: "Temporary",
-  permanent: "Permanent",
-  freelance: "Freelance",
-  workingstudent: "Werkstudent",
-  werkstudent: "Werkstudent",
-};
-
 /**
- * Canonicalize a messy job_type ("Full Time", "fulltime", "Full Time, Part
- * Time") into clean labels ("Full-time", "Full-time / Part-time"), or null.
+ * Canonicalize a raw job_type ("Full Time", "fulltime", "Vollzeit",
+ * "Werkstudent") into a clean display label via the shared vocabulary, or null
+ * when unrecognized — so noise never leaks through as a title-cased value.
  */
 export function formatContractType(
   raw: string | null | undefined,
 ): string | null {
-  if (!raw) return null;
-  const seen = new Set<string>();
-  const labels: string[] = [];
-  for (const part of raw.split(/[,/|]/)) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase().replace(/[\s._-]/g, "");
-    const label =
-      CONTRACT_LABELS[key] ??
-      trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
-    if (!seen.has(label)) {
-      seen.add(label);
-      labels.push(label);
-    }
-  }
-  return labels.length ? labels.join(" / ") : null;
+  const type = normalizeContractType(raw);
+  return type ? CONTRACT_TYPE_LABELS[type] : null;
 }

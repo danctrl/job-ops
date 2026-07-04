@@ -4,6 +4,7 @@
 
 import { logger } from "@infra/logger";
 import type { ManualJobDraft } from "@shared/types";
+import { normalizeContractType } from "@shared/utils/contract";
 import { normalizeJobTitle } from "@shared/utils/string";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
@@ -187,7 +188,11 @@ function normalizeDraft(parsed: ManualJobApiResponse): ManualJobDraft {
   if (parsed.jobUrl?.trim()) out.jobUrl = parsed.jobUrl.trim();
   if (parsed.applicationLink?.trim())
     out.applicationLink = parsed.applicationLink.trim();
-  if (parsed.jobType?.trim()) out.jobType = parsed.jobType.trim();
+  if (parsed.jobType?.trim()) {
+    // Canonicalize to the shared vocabulary; drop unrecognized noise so it
+    // surfaces as a gap instead of a value the UI can't render consistently.
+    out.jobType = normalizeContractType(parsed.jobType) ?? undefined;
+  }
   if (parsed.jobLevel?.trim()) out.jobLevel = parsed.jobLevel.trim();
   if (parsed.jobFunction?.trim()) out.jobFunction = parsed.jobFunction.trim();
   if (parsed.disciplines?.trim()) out.disciplines = parsed.disciplines.trim();
