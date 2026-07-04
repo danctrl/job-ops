@@ -59,6 +59,14 @@ describe("stripWorkplaceFromLocation", () => {
       location: "Ireland",
       workplaceType: "remote",
     });
+    expect(stripWorkplaceFromLocation("Poland (Remote)")).toEqual({
+      location: "Poland",
+      workplaceType: "remote",
+    });
+    expect(stripWorkplaceFromLocation("Berlin (hybrid)")).toEqual({
+      location: "Berlin",
+      workplaceType: "hybrid",
+    });
   });
 
   it("leaves a plain location untouched and returns null type", () => {

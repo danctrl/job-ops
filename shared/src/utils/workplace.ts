@@ -71,12 +71,19 @@ export function stripWorkplaceFromLocation(raw: string | null | undefined): {
       continue;
     }
     // "Remote (Ireland)" -> workplace remote, place Ireland
+    // "Poland (Remote)" -> workplace remote, place Poland
     const paren = segment.match(/^(.*?)\s*\((.+)\)\s*$/);
     if (paren) {
       const prefixType = canonicalWorkplaceToken(paren[1]);
       if (prefixType) {
         found.push(prefixType);
         keptSegments.push(paren[2]);
+        continue;
+      }
+      const innerType = canonicalWorkplaceToken(paren[2]);
+      if (innerType) {
+        found.push(innerType);
+        if (paren[1].trim()) keptSegments.push(paren[1]);
         continue;
       }
     }
