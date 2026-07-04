@@ -198,34 +198,36 @@ const CITY_ALT = TITLE_CITIES.slice()
   .sort((a, b) => b.length - a.length)
   .join("|");
 const COUNTRY_TAIL = "(?:\\s*[,/|]\\s*(?:germany|deutschland|europe|eu))?";
-// Trailing " in <City>" and trailing separator " - <City>|Remote" fragments.
+// Trailing " in <City>" fragments, e.g. "DevOps Engineer in Hamburg".
 const IN_CITY_RE = new RegExp(
   `\\s+in\\s+(?:${CITY_ALT})${COUNTRY_TAIL}\\s*$`,
   "i",
 );
-const SEP_LOCATION_RE = new RegExp(
-  `\\s*[-–—|]\\s*(?:\\d+\\s*%\\s*)?(?:${CITY_ALT}|remote|hybrid|on[\\s-]?site|vor\\s+ort)${COUNTRY_TAIL}\\s*$`,
+// A trailing bare city the source appended to the role, e.g. "… Traineeprogramm
+// Berlin". Allowlist-bound so ordinary words are never mistaken for a place.
+const BARE_TRAILING_CITY_RE = new RegExp(
+  `\\s+(?:${CITY_ALT})${COUNTRY_TAIL}\\s*$`,
   "i",
 );
 // A lone trailing workplace word (no separator), e.g. "Developer remote".
-// Restricted to workplace words — never bare city names, which are too easily
-// ordinary words (e.g. "Essen").
 const BARE_WORKPLACE_RE = new RegExp(
   `\\s+(?:remote|hybrid|on[\\s-]?site|vor\\s+ort)${COUNTRY_TAIL}\\s*$`,
   "i",
 );
 
-// Contract-type noise (DE + EN) that sources append after a separator, e.g.
-// "… – in Festanstellung", "… | Vollzeit". German postings pin this to the
-// title far more than English ones.
+// A lone trailing contract word with no separator, e.g. "Engineer Vollzeit".
+// (Separator-led tails are already removed by the role-tail truncation.)
 const CONTRACT_ALT =
   "in\\s+festanstellung|festanstellung|voll-?\\s*(?:oder|/)\\s*teilzeit|vollzeit|teilzeit|unbefristet|befristet|full[\\s-]?time|part[\\s-]?time|permanent|temporary";
-// Trailing "<separator> …contract…" and a lone trailing contract word.
-const SEP_CONTRACT_RE = new RegExp(
-  `\\s*[-–—|]\\s*(?:${CONTRACT_ALT})\\s*$`,
-  "i",
-);
 const BARE_CONTRACT_RE = new RegExp(`\\s+(?:${CONTRACT_ALT})\\s*$`, "i");
+
+// The role core is everything before the first tail separator: a space-padded
+// dash/pipe or a comma. Sources append specialization/domain/team/location
+// after it ("… - Tax Enablement", "… – MarTech", "…, Agent AI",
+// "… -Bulgaria/Turkey"). Internal hyphens without a leading space
+// ("IT-Projektmanager", "Go-To-Market") are preserved.
+const ROLE_TAIL_DASH_RE = /\s+[-–—|].*$/u;
+const ROLE_TAIL_COMMA_RE = /,.*$/u;
 
 export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
@@ -240,12 +242,16 @@ export function normalizeJobTitle(value: string): string {
   // the brief, not the title: gender/diversity, location, contract/work-mode,
   // tools, and business domains. Strip them all.
   result = result.replace(/\s*[([]\s*[^()[\]]*?\s*[)\]]\s*\*?/g, " ");
-  // Non-parenthesized trailing tails sources append after a separator or bare.
+  // Truncate the specialization/domain/team/location tail after the first
+  // separator, keeping only the core role.
+  result = result.replace(ROLE_TAIL_DASH_RE, "");
+  result = result.replace(ROLE_TAIL_COMMA_RE, "");
+  // Non-parenthesized trailing tails that have no separator (gender combo,
+  // city, workplace, contract word).
   result = result.replace(BARE_TRAILING_GENDER, "");
   result = result.replace(IN_CITY_RE, "");
-  result = result.replace(SEP_LOCATION_RE, "");
+  result = result.replace(BARE_TRAILING_CITY_RE, "");
   result = result.replace(BARE_WORKPLACE_RE, "");
-  result = result.replace(SEP_CONTRACT_RE, "");
   result = result.replace(BARE_CONTRACT_RE, "");
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")

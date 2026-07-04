@@ -48,24 +48,50 @@ describe("normalizeJobTitle", () => {
   });
 
   it("strips tool and domain parentheticals (they belong in the brief)", () => {
-    expect(
-      normalizeJobTitle(
-        "Product Owner CRM (HubSpot) – Digital Education mit Impact",
-      ),
-    ).toBe("Product Owner CRM – Digital Education mit Impact");
     expect(normalizeJobTitle("Infrastructure Engineer (Kubernetes)")).toBe(
       "Infrastructure Engineer",
     );
     expect(normalizeJobTitle("Product Manager (AI)")).toBe("Product Manager");
-    expect(normalizeJobTitle("Product Manager - (Consumer Discovery, Agentic)")).toBe(
-      "Product Manager",
-    );
     expect(normalizeJobTitle("AI First Builder (Product Management)")).toBe(
       "AI First Builder",
     );
     expect(normalizeJobTitle("Product Manager (Mobile Apps/AI)")).toBe(
       "Product Manager",
     );
+  });
+
+  it("truncates the specialization/domain/team/location tail after a separator", () => {
+    expect(
+      normalizeJobTitle(
+        "Product Owner CRM (HubSpot) – Digital Education mit Impact",
+      ),
+    ).toBe("Product Owner CRM");
+    expect(normalizeJobTitle("Product Manager – MarTech")).toBe(
+      "Product Manager",
+    );
+    expect(normalizeJobTitle("Associate Product Manager - Tax Enablement")).toBe(
+      "Associate Product Manager",
+    );
+    expect(normalizeJobTitle("Product Manager, Delivery Promise")).toBe(
+      "Product Manager",
+    );
+    expect(
+      normalizeJobTitle("Junior IT-Projektmanager – SAP & Intralogistik"),
+    ).toBe("Junior IT-Projektmanager");
+    expect(
+      normalizeJobTitle("Junior Product Manager -Bulgaria/Turkey/Pakistan"),
+    ).toBe("Junior Product Manager");
+    // Internal hyphens and dual-role slashes stay.
+    expect(normalizeJobTitle("Go-To-Market Analyst")).toBe("Go-To-Market Analyst");
+    expect(normalizeJobTitle("Associate Product Owner / Business Analyst")).toBe(
+      "Associate Product Owner / Business Analyst",
+    );
+  });
+
+  it("strips a trailing bare city from the title", () => {
+    expect(
+      normalizeJobTitle("Associate Product Owner Traineeprogramm Berlin"),
+    ).toBe("Associate Product Owner Traineeprogramm");
   });
 
   it("leaves clean titles untouched", () => {
