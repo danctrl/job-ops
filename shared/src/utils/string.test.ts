@@ -11,6 +11,43 @@ import {
 } from "./string";
 
 describe("normalizeJobTitle", () => {
+  it("strips a trailing '@ Company/Venture' suffix", () => {
+    expect(
+      normalizeJobTitle(
+        "Founding Engineering Team Lead @ AI Cybersecurity Venture",
+      ),
+    ).toBe("Founding Engineering Team Lead");
+    expect(
+      normalizeJobTitle(
+        "Founding Product Manager @ AI Identity Cybersecurity Venture",
+      ),
+    ).toBe("Founding Product Manager");
+  });
+
+  it("strips inline German gender markers on the role noun", () => {
+    expect(normalizeJobTitle("Ingenieur*in als Begutachter")).toBe(
+      "Ingenieur als Begutachter",
+    );
+    expect(normalizeJobTitle("Leiter/in IT Security")).toBe(
+      "Leiter IT Security",
+    );
+    expect(normalizeJobTitle("Mitarbeiter:innen Support")).toBe(
+      "Mitarbeiter Support",
+    );
+    expect(normalizeJobTitle("MitarbeiterInnen Support")).toBe(
+      "Mitarbeiter Support",
+    );
+  });
+
+  it("does not over-strip legitimate slashes or the word Innen", () => {
+    // A '/' that is not a gender marker must survive (no tail truncation here).
+    expect(normalizeJobTitle("Data / ML Engineer")).toBe("Data / ML Engineer");
+    // "Internship" is the role, not contract noise to strip.
+    expect(normalizeJobTitle("Cyber Security Internship")).toBe(
+      "Cyber Security Internship",
+    );
+  });
+
   it("strips German contract noise after a dash, incl. parenthetical", () => {
     expect(
       normalizeJobTitle(

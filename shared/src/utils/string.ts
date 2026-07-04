@@ -311,7 +311,10 @@ function detectLeadingLevel(
   for (const [pattern, level] of LEVEL_PATTERNS) {
     const match = trimmed.match(pattern);
     if (!match) continue;
-    const rest = trimmed.slice(match[0].length).replace(/^[\s,–—-]+/, "").trim();
+    const rest = trimmed
+      .slice(match[0].length)
+      .replace(/^[\s,–—-]+/, "")
+      .trim();
     if (rest) return { level, rest };
   }
   return null;
@@ -472,6 +475,16 @@ export function normalizeJobTitle(value: string): string {
   // the brief, not the title: gender/diversity, location, contract/work-mode,
   // tools, and business domains. Strip them all.
   result = result.replace(/\s*[([]\s*[^()[\]]*?\s*[)\]]\s*\*?/g, " ");
+  // A trailing "@ Company/Venture" belongs in the employer field, not the title
+  // ("… Team Lead @ AI Cybersecurity Venture" -> "… Team Lead").
+  result = result.replace(/\s*@\s+\S.*$/u, "");
+  // Inline German gender markers on the role noun (Ingenieur*in, Leiter/in,
+  // Kolleg:in, Mitarbeiter:innen, MitarbeiterInnen) -> keep the base noun. The
+  // trailing-combo form (m/w/d) is handled separately below.
+  result = result.replace(
+    /([A-Za-zÄÖÜäöüß])(?:[*:/](?:in|innen)|Innen)\b/gu,
+    "$1",
+  );
   // Truncate the specialization/domain/team/location tail after the first
   // separator, keeping only the core role.
   result = result.replace(ROLE_TAIL_DASH_RE, "");
