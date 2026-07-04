@@ -548,6 +548,7 @@ const SALARY_ALLOWED_WORDS = new Set([
   "hr",
   "day",
   "daily",
+  "a",
   "and",
   "to",
   "up",
@@ -603,6 +604,10 @@ export function normalizeSalary(raw: string | null | undefined): string | null {
     s = s.replace(pattern, symbol);
   s = thousandsToK(s);
   s = s.replace(/(\d)\s*[kK]\b/g, "$1k");
+  // Drop a repeated currency symbol on the upper bound ("€40k - €60k" ->
+  // "€40k - 60k") so the range collapses to a single "€40k–60k". Requires a
+  // number before the separator so "up to €65k" keeps its symbol.
+  s = s.replace(/(\d[\d.,]*k?\s*(?:-|–|—|to|bis)\s*)[€$£]\s*(?=\d)/gi, "$1");
   s = s.replace(
     /(\d+(?:\.\d+)?k?)\s*(?:-|–|—|to|bis)\s*(\d+(?:\.\d+)?k?)/gi,
     "$1–$2",

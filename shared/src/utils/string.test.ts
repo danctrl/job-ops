@@ -259,6 +259,12 @@ describe("normalizeSalary", () => {
     expect(normalizeSalary("45k to 55k GBP")).toBe("£45k–55k");
   });
 
+  it("collapses a repeated-currency range and keeps 'a year'", () => {
+    expect(normalizeSalary("€40,000 - €60,000 a year")).toBe("€40k–60k a year");
+    expect(normalizeSalary("€40k - €60k")).toBe("€40k–60k");
+    expect(normalizeSalary("$50,000 a year")).toBe("$50k a year");
+  });
+
   it("collapses full thousands to k-notation", () => {
     expect(normalizeSalary("EUR 80000 - 90000")).toBe("€80k–90k");
     expect(normalizeSalary("90.000")).toBe("90k");
