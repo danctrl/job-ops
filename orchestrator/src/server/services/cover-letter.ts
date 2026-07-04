@@ -17,6 +17,7 @@ import type {
   LatexTheme,
   ResumeProfile,
 } from "@shared/types";
+import { normalizeJobTitle } from "@shared/utils/string";
 import {
   buildCoverLetterFingerprintContext,
   createCoverLetterFingerprint,
@@ -201,13 +202,22 @@ function buildCoverLetterRenderArgs(args: {
       : "Dear Hiring Manager,");
   const closing = details.closing?.trim() || "Sincerely,";
 
+  // The letter header position is the ROLE being applied for, not the
+  // applicant's generic base headline. Prefer the tailored headline, fall back
+  // to the (cleaned) job title, then the profile headline.
+  const personal = buildCoverLetterPersonalInfo(profile);
+  const roleHeadline =
+    job.tailoredHeadline?.trim() ||
+    normalizeJobTitle(job.title) ||
+    personal.headline;
+
   return {
     renderer,
     theme,
     latexTheme,
     name: personName,
     contactLine: buildContactLine(profile),
-    personal: buildCoverLetterPersonalInfo(profile),
+    personal: { ...personal, headline: roleHeadline },
     date: formatTodayDate(),
     recipientLines: buildRecipientLines(details, job),
     salutation,
@@ -406,6 +416,8 @@ export async function generateCoverLetter(
         coverLetterDetails: details,
         employer: job.employer,
         location: job.location,
+        title: job.title,
+        tailoredHeadline: job.tailoredHeadline,
       },
       buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
     ),
@@ -573,6 +585,8 @@ export async function rerenderCoverLetter(
         coverLetterDetails: details,
         employer: job.employer,
         location: job.location,
+        title: job.title,
+        tailoredHeadline: job.tailoredHeadline,
       },
       buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
     ),

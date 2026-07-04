@@ -25,7 +25,7 @@ const COVER_LETTER_FINGERPRINT_VERSION = "v1";
 
 type CoverLetterFingerprintInput = Pick<
   Job,
-  "coverLetterDetails" | "employer" | "location"
+  "coverLetterDetails" | "employer" | "location" | "title" | "tailoredHeadline"
 >;
 
 type CoverLetterFreshnessInput = CoverLetterFingerprintInput &
@@ -115,6 +115,10 @@ export function createCoverLetterFingerprint(
     identity: context.identity,
     employer: job.employer ?? null,
     location: job.location ?? null,
+    // Feed the letter-header position (role applied for), which derives from the
+    // tailored headline or the job title — so editing either flips the PDF stale.
+    title: job.title ?? null,
+    tailoredHeadline: job.tailoredHeadline ?? null,
     details: details
       ? {
           body: details.body ?? null,

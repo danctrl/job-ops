@@ -354,6 +354,8 @@ export function shouldEnqueueTailoringAutoPdfRegeneration(
     previousJob.selectedProjectIds !== nextJob.selectedProjectIds ||
     previousJob.jobDescription !== nextJob.jobDescription ||
     previousJob.tracerLinksEnabled !== nextJob.tracerLinksEnabled ||
-    previousJob.employer !== nextJob.employer
+    previousJob.employer !== nextJob.employer ||
+    previousJob.title !== nextJob.title ||
+    previousJob.location !== nextJob.location
   );
 }

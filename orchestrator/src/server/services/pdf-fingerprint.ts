@@ -22,6 +22,8 @@ type JobPdfFingerprintInput = Pick<
   | "jobDescription"
   | "tracerLinksEnabled"
   | "employer"
+  | "title"
+  | "location"
 >;
 
 type JobPdfFreshnessInput = JobPdfFingerprintInput &
@@ -113,6 +115,8 @@ export function createJobPdfFingerprint(
       jobDescription: job.jobDescription ?? null,
       tracerLinksEnabled: Boolean(job.tracerLinksEnabled),
       employer: job.employer ?? null,
+      title: job.title ?? null,
+      location: job.location ?? null,
     },
   };
 
