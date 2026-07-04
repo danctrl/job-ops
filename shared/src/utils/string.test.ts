@@ -180,6 +180,21 @@ describe("normalizeEmployer", () => {
     expect(normalizeEmployer("bei Lautsprecher Teufel GmbH")).toBe(
       "Lautsprecher Teufel GmbH",
     );
+    // Leading "bei [article]" also collapses to the company.
+    expect(normalizeEmployer("bei der Init AG")).toBe("Init AG");
+  });
+
+  it("strips a German recruiting preamble, keeping only the company", () => {
+    expect(normalizeEmployer("Dein Einstieg bei der Init AG")).toBe("Init AG");
+    expect(normalizeEmployer("Dein Einstieg bei Init AG")).toBe("Init AG");
+    expect(normalizeEmployer("Karriere bei der SAP SE")).toBe("SAP SE");
+    expect(normalizeEmployer("Willkommen bei den Stadtwerken München")).toBe(
+      "Stadtwerken München",
+    );
+    // A real name that merely contains "bei" must not be truncated.
+    expect(normalizeEmployer("Weber bei der Arbeit GmbH")).toBe(
+      "Weber bei der Arbeit GmbH",
+    );
   });
 
   it("strips careers-page wrappers", () => {

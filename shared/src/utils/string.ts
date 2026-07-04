@@ -528,7 +528,16 @@ export function normalizeEmployer(value: string): string {
   const original = normalizeWhitespace(value);
   if (!original) return original;
   let s = original;
-  s = s.replace(/^bei\s+/i, "");
+  // German recruiting preamble -> keep only the company after "bei [article]":
+  // "Dein Einstieg bei der Init AG" -> "Init AG", "Karriere bei SAP SE" -> "SAP
+  // SE". Anchored on a recruiting-phrase word so a real name that merely
+  // contains "bei" (e.g. "Weber bei der Arbeit GmbH") is left intact.
+  s = s.replace(
+    /^(?:dein|deine|ihr|ihre|willkommen|karriere|einstieg|arbeiten|starte?n?|werde\s+teil(?:\s+von)?)\b.*?\bbei\s+(?:(?:der|dem|den|die|das)\s+)?/i,
+    "",
+  );
+  // Leading "bei [article] " (startupjobs prefix), article optional.
+  s = s.replace(/^bei\s+(?:(?:der|dem|den|die|das)\s+)?/i, "");
   s = s.replace(/^(?:careers?|jobs)\s+at\s+/i, "");
   const brandParts = s.split(/\s*\/\/\s*/);
   if (brandParts.length === 2 && brandParts[0].trim() && brandParts[1].trim()) {
