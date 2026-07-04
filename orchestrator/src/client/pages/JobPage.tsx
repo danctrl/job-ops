@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { JobBriefPane } from "@/client/components/JobBriefPane";
 import { JobDescriptionPanel } from "@/client/components/JobDescriptionPanel";
+import { JobStatusPills } from "@/client/components/JobStatusPills";
 import { invalidateJobData } from "@/client/hooks/queries/invalidate";
 import {
   useCheckSponsorMutation,
@@ -598,6 +599,8 @@ export const JobPage: React.FC = () => {
           {isLoading ? "Loading application..." : "Application not found."}
         </div>
       )}
+
+      {job && <JobStatusPills job={job} className="mb-4" />}
 
       {job && (
         <div className={pageGridClass}>
