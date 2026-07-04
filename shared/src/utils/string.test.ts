@@ -50,8 +50,23 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Product Manager (AI)")).toBe(
       "Product Manager (AI)",
     );
+  });
+
+  it("strips tool/platform parentheticals (they belong in the Tools field)", () => {
+    expect(
+      normalizeJobTitle(
+        "Product Owner CRM (HubSpot) – Digital Education mit Impact",
+      ),
+    ).toBe("Product Owner CRM – Digital Education mit Impact");
     expect(normalizeJobTitle("Infrastructure Engineer (Kubernetes)")).toBe(
-      "Infrastructure Engineer (Kubernetes)",
+      "Infrastructure Engineer",
+    );
+    expect(normalizeJobTitle("Data Engineer (AWS/Azure)")).toBe(
+      "Data Engineer",
+    );
+    // Mixed tag with a non-tool token is kept.
+    expect(normalizeJobTitle("Product Manager (Mobile Apps/AI)")).toBe(
+      "Product Manager (Mobile Apps/AI)",
     );
   });
 

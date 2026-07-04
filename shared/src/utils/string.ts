@@ -325,6 +325,75 @@ function isLocationTag(inner: string): boolean {
   return CITY_SET.has(s) || WORKPLACE_WORDS.has(s);
 }
 
+// Concrete tools/platforms belong in the Tools field (captured by the LLM
+// brief from the description), not the title. Titles like
+// "Product Owner CRM (HubSpot)" or "Infrastructure Engineer (Kubernetes)"
+// pin a single product in parentheses — strip it. Curated allowlist so
+// domain/qualifier parentheticals like "(AI)" or "(Healthcare)" survive.
+const TOOL_SET = new Set([
+  "hubspot",
+  "salesforce",
+  "sap",
+  "jira",
+  "confluence",
+  "servicenow",
+  "zendesk",
+  "workday",
+  "netsuite",
+  "dynamics",
+  "dynamics 365",
+  "sharepoint",
+  "kubernetes",
+  "k8s",
+  "docker",
+  "terraform",
+  "ansible",
+  "aws",
+  "azure",
+  "gcp",
+  "google cloud",
+  "snowflake",
+  "databricks",
+  "kafka",
+  "airflow",
+  "tableau",
+  "power bi",
+  "powerbi",
+  "looker",
+  "jenkins",
+  "gitlab",
+  "github",
+  "figma",
+  "shopify",
+  "magento",
+  "wordpress",
+  "typo3",
+  "contentful",
+  "marketo",
+  "pardot",
+  "react",
+  "angular",
+  "vue",
+  "node.js",
+  "nodejs",
+  "python",
+  "java",
+  "sql",
+]);
+
+// True when a parenthetical is purely one or more known tools, e.g.
+// "(HubSpot)", "(Kubernetes)", "(AWS/Azure)". Combos must be all-tools so a
+// mixed tag like "(Mobile Apps/AI)" is kept.
+function isToolTag(inner: string): boolean {
+  const s = inner.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!s) return false;
+  const parts = s
+    .split(/\s*[/,|&+]\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length > 0 && parts.every((part) => TOOL_SET.has(part));
+}
+
 export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
   if (!original) return original;
@@ -332,7 +401,10 @@ export function normalizeJobTitle(value: string): string {
   let result = original.replace(
     /\s*[([]\s*([^()[\]]*?)\s*[)\]]\s*\*?/g,
     (match, inner: string) =>
-      isGenderTag(inner) || isLocationTag(inner) || isContractTag(inner)
+      isGenderTag(inner) ||
+      isLocationTag(inner) ||
+      isContractTag(inner) ||
+      isToolTag(inner)
         ? " "
         : match,
   );
