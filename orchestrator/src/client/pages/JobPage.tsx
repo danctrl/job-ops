@@ -600,8 +600,6 @@ export const JobPage: React.FC = () => {
         </div>
       )}
 
-      {job && <JobStatusPills job={job} className="mb-4" />}
-
       {job && (
         <div className={pageGridClass}>
           <JobPageLeftSidebar
@@ -622,6 +620,8 @@ export const JobPage: React.FC = () => {
                   hasNotes={notes.length > 0}
                   navigationState={jobPageNavigationState}
                 />
+
+                <JobStatusPills job={job} />
 
                 <JobBriefPane job={job} />
 
