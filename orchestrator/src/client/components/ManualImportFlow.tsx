@@ -22,7 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { showErrorToast } from "@/client/lib/error-toast";
 import { Button } from "@/components/ui/button";
@@ -333,6 +333,15 @@ export const ManualImportFlow: React.FC<ManualImportFlowProps> = ({
   const [tailorAfterImport, setTailorAfterImport] = useState<boolean>(
     autoTailorOnManualImport,
   );
+  // useState seeds only on mount — often before the settings query resolves, so
+  // it latches the `?? true` fallback and ignores the saved preference. Re-sync
+  // when the loaded setting changes, unless the user has toggled it in-modal.
+  const tailorToggledByUserRef = useRef(false);
+  useEffect(() => {
+    if (!tailorToggledByUserRef.current) {
+      setTailorAfterImport(autoTailorOnManualImport);
+    }
+  }, [autoTailorOnManualImport]);
 
   useEffect(() => {
     if (active) {
@@ -711,6 +720,7 @@ export const ManualImportFlow: React.FC<ManualImportFlowProps> = ({
                 id="tailor-after-import"
                 checked={tailorAfterImport}
                 onCheckedChange={(checked) => {
+                  tailorToggledByUserRef.current = true;
                   setTailorAfterImport(checked === true);
                 }}
                 disabled={isImporting}
