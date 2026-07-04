@@ -14,6 +14,32 @@ export type JobStatus =
   | "skipped" // User skipped this job
   | "expired"; // Deadline passed
 
+/**
+ * Once an application has been sent, the posting metadata is frozen — the
+ * documents are out in the world, so title/employer/location/etc. must not
+ * silently change under them.
+ */
+export const JOB_METADATA_LOCKED_STATUSES: ReadonlySet<JobStatus> = new Set([
+  "applied",
+  "in_progress",
+]);
+
+/** Posting metadata fields that are frozen after applying. */
+export const LOCKED_JOB_METADATA_FIELDS = [
+  "title",
+  "employer",
+  "jobUrl",
+  "applicationLink",
+  "location",
+  "salary",
+  "deadline",
+  "jobDescription",
+] as const;
+
+export function isJobMetadataLocked(status: JobStatus): boolean {
+  return JOB_METADATA_LOCKED_STATUSES.has(status);
+}
+
 export const APPLICATION_STAGES = [
   "applied",
   "recruiter_screen",
