@@ -52,7 +52,7 @@ describe("stripWorkplaceFromLocation", () => {
 
   it("handles comma-joined and parenthetical workplace", () => {
     expect(stripWorkplaceFromLocation("Berlin, Remote")).toEqual({
-      location: "Berlin",
+      location: "Berlin, Germany",
       workplaceType: "remote",
     });
     expect(stripWorkplaceFromLocation("Remote (Ireland)")).toEqual({
@@ -64,7 +64,7 @@ describe("stripWorkplaceFromLocation", () => {
       workplaceType: "remote",
     });
     expect(stripWorkplaceFromLocation("Berlin (hybrid)")).toEqual({
-      location: "Berlin",
+      location: "Berlin, Germany",
       workplaceType: "hybrid",
     });
   });

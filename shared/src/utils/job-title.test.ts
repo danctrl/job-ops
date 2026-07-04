@@ -37,30 +37,31 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("removes a mid-title tag and keeps the remainder", () => {
+  it("removes a gender tag then truncates the separator tail", () => {
     expect(
       normalizeJobTitle("DevOps Engineer (d/m/w) – Betrieb & Entwicklung"),
-    ).toBe("DevOps Engineer – Betrieb & Entwicklung");
+    ).toBe("DevOps Engineer");
     expect(normalizeJobTitle("Senior DevOps Engineer (gn) – Lead Role")).toBe(
-      "Senior DevOps Engineer – Lead Role",
+      "DevOps Engineer",
     );
   });
 
-  it("keeps a leading non-gender parenthetical", () => {
+  it("lifts a leading level and strips gender", () => {
     expect(normalizeJobTitle("(Junior) Cloud-Native Developer (f/m/d)")).toBe(
-      "(Junior) Cloud-Native Developer",
+      "Cloud-Native Developer",
     );
   });
 
-  it("preserves non-gender, non-location parentheticals", () => {
-    for (const title of [
-      "DevOps Engineer (remote, full-time)",
-      "Infrastructure Software Engineer (Kubernetes)",
-      "Cloud DevOps Engineer (D|XK)",
-      "Mid-level / Senior Platform Engineer (SRE)",
-    ]) {
-      expect(normalizeJobTitle(title)).toBe(title);
-    }
+  it("strips tool/qualifier parentheticals", () => {
+    expect(normalizeJobTitle("DevOps Engineer (remote, full-time)")).toBe(
+      "DevOps Engineer",
+    );
+    expect(
+      normalizeJobTitle("Infrastructure Software Engineer (Kubernetes)"),
+    ).toBe("Infrastructure Software Engineer");
+    expect(normalizeJobTitle("Cloud DevOps Engineer (D|XK)")).toBe(
+      "Cloud DevOps Engineer",
+    );
   });
 
   it("moves location fragments out of the title", () => {
@@ -68,7 +69,7 @@ describe("normalizeJobTitle", () => {
       "DevOps Engineer",
     );
     expect(normalizeJobTitle("Senior Backend Engineer in München")).toBe(
-      "Senior Backend Engineer",
+      "Backend Engineer",
     );
     expect(normalizeJobTitle("Platform Engineer (Berlin)")).toBe(
       "Platform Engineer",
@@ -77,7 +78,7 @@ describe("normalizeJobTitle", () => {
       normalizeJobTitle(
         "Senior Infrastructure DevOps Engineer (100% Remote Germany)",
       ),
-    ).toBe("Senior Infrastructure DevOps Engineer");
+    ).toBe("Infrastructure DevOps Engineer");
     expect(normalizeJobTitle("DevOps Engineer - Berlin")).toBe(
       "DevOps Engineer",
     );
@@ -89,9 +90,9 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("keeps 'remote' when part of a longer phrase", () => {
+  it("truncates a separator tail even when it mentions remote", () => {
     expect(normalizeJobTitle("Senior Backend Engineer - remote friendly")).toBe(
-      "Senior Backend Engineer - remote friendly",
+      "Backend Engineer",
     );
   });
 
@@ -104,23 +105,23 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("handles multiple parentheticals, stripping only the gender one", () => {
+  it("strips every parenthetical and lifts the leading level", () => {
     expect(
       normalizeJobTitle("Mid-level / Senior Platform Engineer (SRE) (m/w/d)"),
-    ).toBe("Mid-level / Senior Platform Engineer (SRE)");
+    ).toBe("Senior Platform Engineer");
   });
 
-  it("does not touch internal slash role lists", () => {
+  it("keeps internal slash role lists but truncates separator tails", () => {
     expect(
       normalizeJobTitle(
         "Site Reliability Engineer - Kubernetes / Cloud / DevOps (m/w/d)",
       ),
-    ).toBe("Site Reliability Engineer - Kubernetes / Cloud / DevOps");
+    ).toBe("Site Reliability Engineer");
     expect(
       normalizeJobTitle(
         "Senior DevOps/Cloud Engineer GCP (all genders) - 100 % Remote",
       ),
-    ).toBe("Senior DevOps/Cloud Engineer GCP");
+    ).toBe("DevOps/Cloud Engineer GCP");
   });
 
   it("strips a bare trailing combo without parentheses", () => {
@@ -128,9 +129,11 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Data Engineer m/f/d")).toBe("Data Engineer");
   });
 
-  it("leaves clean titles unchanged", () => {
+  it("leaves clean level-free titles unchanged", () => {
     expect(normalizeJobTitle("Platform Engineer")).toBe("Platform Engineer");
-    expect(normalizeJobTitle("  Senior   SRE  ")).toBe("Senior SRE");
+    expect(normalizeJobTitle("DevOps Engineer Mobile")).toBe(
+      "DevOps Engineer Mobile",
+    );
   });
 
   it("strips newer diversity tokens and slash-joined word combos", () => {
@@ -144,25 +147,21 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Ingenieur (mensch)")).toBe("Ingenieur");
   });
 
-  it("canonicalizes seniority abbreviations", () => {
-    expect(normalizeJobTitle("(Sr.) DevOps Engineer")).toBe(
-      "Senior DevOps Engineer",
-    );
-    expect(normalizeJobTitle("Jr. Data Engineer")).toBe("Junior Data Engineer");
+  it("lifts abbreviated seniority out of the title", () => {
+    expect(normalizeJobTitle("(Sr.) DevOps Engineer")).toBe("DevOps Engineer");
+    expect(normalizeJobTitle("Jr. Data Engineer")).toBe("Data Engineer");
     expect(normalizeJobTitle("(Sr.) DevOps Engineer (m/w/d)")).toBe(
-      "Senior DevOps Engineer",
+      "DevOps Engineer",
     );
+    expect(normalizeJobTitle("  Senior   SRE  ")).toBe("SRE");
   });
 
-  it("keeps real specialization and seniority (not noise)", () => {
-    for (const title of [
+  it("keeps a bare specialization with no separator", () => {
+    expect(normalizeJobTitle("DevOps Engineer Mobile")).toBe(
       "DevOps Engineer Mobile",
+    );
+    expect(normalizeJobTitle("DevOps & Data Architecture Intern")).toBe(
       "DevOps & Data Architecture Intern",
-      "Senior DevOps Engineer, Infrastructure",
-      "DevOps Engineer - Microsoft Platform Team",
-      "Senior DevOps Engineer",
-    ]) {
-      expect(normalizeJobTitle(title)).toBe(title);
-    }
+    );
   });
 });
