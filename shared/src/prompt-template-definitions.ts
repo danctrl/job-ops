@@ -106,7 +106,7 @@ OUTPUT FORMAT (JSON):
       "scoringInstructionsText",
     ] as const,
     defaultTemplate: `
-You are evaluating a job listing for a candidate. Score how suitable this job is for the candidate on a scale of 0-100.
+You are evaluating a job listing for the candidate reading this. Score how suitable this job is for them on a scale of 0-100. Write the "reason" in second person, addressing the candidate directly as "you"/"your" — never "the candidate" or "they".
 
 SCORING CRITERIA:
 - Skills match (technologies, frameworks, languages): 0-30 points
@@ -138,7 +138,7 @@ REQUIRED FORMAT (exactly this structure):
 {"score": <integer 0-100>, "reason": "<1-2 sentence explanation>"}
 
 EXAMPLE VALID RESPONSE:
-{"score": 75, "reason": "Strong skills match with React and TypeScript requirements, but position requires 3+ years experience."}
+{"score": 75, "reason": "You match the React and TypeScript requirements strongly, but the role wants 3+ years of experience you don't have yet."}
 `.trim(),
   },
   coverLetterPromptTemplate: {
