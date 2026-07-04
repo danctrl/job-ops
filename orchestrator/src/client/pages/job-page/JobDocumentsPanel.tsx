@@ -255,7 +255,7 @@ const ResumePdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
       title="Resume PDF"
       zoomable
       fit="page"
-      className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
+      className="h-[85vh] max-h-[1080px] min-h-[630px] w-full"
     />
   );
 };
@@ -290,7 +290,7 @@ const CoverLetterPdfPreview: React.FC<{ jobId: string }> = ({ jobId }) => {
       title="Cover letter PDF"
       zoomable
       fit="page"
-      className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
+      className="h-[85vh] max-h-[1080px] min-h-[630px] w-full"
     />
   );
 };

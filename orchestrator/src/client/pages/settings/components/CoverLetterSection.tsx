@@ -223,10 +223,10 @@ export const CoverLetterSection: React.FC<CoverLetterSectionProps> = ({
               title="Cover letter sample preview"
               zoomable
               fit="page"
-              className="h-[70vh] max-h-[720px] min-h-[420px] w-full"
+              className="h-[85vh] max-h-[1080px] min-h-[630px] w-full"
             />
           ) : (
-            <div className="flex h-[70vh] max-h-[720px] min-h-[420px] w-full items-center justify-center rounded-md border border-border/50 bg-neutral-200 text-sm text-muted-foreground dark:bg-neutral-800">
+            <div className="flex h-[85vh] max-h-[1080px] min-h-[630px] w-full items-center justify-center rounded-md border border-border/50 bg-neutral-200 text-sm text-muted-foreground dark:bg-neutral-800">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Rendering sample preview
             </div>
