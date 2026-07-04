@@ -223,6 +223,10 @@ describe("normalizeLocation", () => {
     expect(normalizeLocation("Brussels, Brussels Region, Belgium")).toBe(
       "Brussels, Belgium",
     );
+    // A leading city district collapses to its known city.
+    expect(normalizeLocation("Neukölln, Berlin, Germany")).toBe(
+      "Berlin, Germany",
+    );
     expect(normalizeLocation("London, Greater London, United Kingdom")).toBe(
       "London, United Kingdom",
     );

@@ -132,16 +132,22 @@ function isRegion(part: string): boolean {
 }
 
 // Reduce a location to "City, Country" or just "Country". Keeps the last
-// component (country) and the first (the city) — unless the first is itself a
-// region — and drops everything in between ("Brussels, Brussels Region,
-// Belgium" -> "Brussels, Belgium"; "NRW, Germany" -> "Germany").
+// component (country); for the city, prefer the first *known* city so a leading
+// district collapses to its city ("Neukölln, Berlin, Germany" -> "Berlin,
+// Germany"), otherwise the first non-region component ("Brussels, Brussels
+// Region, Belgium" -> "Brussels, Belgium"; "NRW, Germany" -> "Germany").
 function reduceToCityCountry(parts: string[]): string[] {
   if (parts.length < 2) return parts;
   const country = parts[parts.length - 1];
-  const first = parts[0];
+  const upstream = parts.slice(0, -1);
+  const city =
+    upstream.find((part) => CITY_COUNTRY.has(part.toLowerCase())) ??
+    upstream.find((part) => !isRegion(part));
   const result: string[] = [];
-  if (!isRegion(first)) result.push(first);
-  if (first.toLowerCase() !== country.toLowerCase()) result.push(country);
+  if (city) result.push(city);
+  if (!city || city.toLowerCase() !== country.toLowerCase()) {
+    result.push(country);
+  }
   return result.length ? result : parts;
 }
 
