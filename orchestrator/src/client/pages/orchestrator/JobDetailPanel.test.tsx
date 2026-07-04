@@ -179,6 +179,11 @@ const renderJobDetailPanel = async (
 
 const getApplyPanel = () => screen.getByRole("tabpanel", { name: /apply/i });
 
+// The Job description panel is a collapsed accordion by default; expand it to
+// reveal the description body.
+const expandJobDescription = () =>
+  fireEvent.click(screen.getByRole("button", { name: /job description/i }));
+
 describe("JobDetailPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -393,6 +398,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
+    expandJobDescription();
     expect(
       screen.getByText(
         (_, node) =>
@@ -413,6 +419,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
+    expandJobDescription();
     expect(
       screen.getByRole("heading", { name: "Responsibilities" }),
     ).toBeInTheDocument();
@@ -456,6 +463,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
+    expandJobDescription();
     const rawDescription = rendered.container.querySelector(
       "div.whitespace-pre-wrap",
     );
@@ -504,6 +512,7 @@ describe("JobDetailPanel", () => {
       onJobUpdated: vi.fn().mockResolvedValue(undefined),
     });
 
+    expandJobDescription();
     expect(await screen.findByText("Original")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^edit$/i }),
