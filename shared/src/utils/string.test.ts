@@ -196,11 +196,9 @@ describe("normalizeLocation", () => {
     expect(normalizeLocation("San   Francisco, CA")).toBe("San Francisco, CA");
   });
 
-  it("keeps non-adjacent repeats and distinct components", () => {
-    expect(normalizeLocation("Berlin, Munich, Berlin")).toBe(
-      "Berlin, Munich, Berlin",
-    );
+  it("keeps a single component and a clean city+country pair", () => {
     expect(normalizeLocation("Remote")).toBe("Remote");
+    expect(normalizeLocation("San Francisco, CA")).toBe("San Francisco, CA");
   });
 
   it("reduces 'or'-joined alternates to the first place plus first country", () => {
@@ -218,14 +216,18 @@ describe("normalizeLocation", () => {
     expect(normalizeLocation("Berlin or Munich")).toBe("Berlin, Germany");
   });
 
-  it("drops federal states, keeping city + country", () => {
+  it("collapses any region/subdivision between city and country", () => {
     expect(
       normalizeLocation("Düsseldorf, North Rhine-Westphalia, Germany"),
     ).toBe("Düsseldorf, Germany");
-    expect(normalizeLocation("Munich, Bavaria, Germany")).toBe(
-      "Munich, Germany",
+    expect(normalizeLocation("Brussels, Brussels Region, Belgium")).toBe(
+      "Brussels, Belgium",
     );
-    // Only state + country -> country only.
+    expect(normalizeLocation("London, Greater London, United Kingdom")).toBe(
+      "London, United Kingdom",
+    );
+    expect(normalizeLocation("Berlin, Mitte, Germany")).toBe("Berlin, Germany");
+    // A leading region (not a city) collapses to the country only.
     expect(normalizeLocation("North Rhine-Westphalia, Germany")).toBe(
       "Germany",
     );

@@ -85,9 +85,10 @@ const CITY_COUNTRY = new Map<string, string>([
   ["barcelona", "Spain"],
   ["dublin", "Ireland"],
 ]);
-// German federal states (EN + DE + abbreviations). Dropped from locations so
-// only city + country (or country only) remain. City-states (Berlin, Hamburg,
-// Bremen) are intentionally excluded — there the name IS the city.
+// German federal states (EN + DE + abbreviations). A location whose leading
+// component is one of these is a region, not a city, so it collapses to the
+// country. City-states (Berlin, Hamburg, Bremen) are intentionally excluded —
+// there the name IS the city.
 const GERMAN_STATES = new Set([
   "baden-württemberg",
   "baden-wurttemberg",
@@ -116,11 +117,32 @@ const GERMAN_STATES = new Set([
   "thueringen",
 ]);
 
-// Drop federal-state components ("Düsseldorf, North Rhine-Westphalia, Germany"
-// -> "Düsseldorf, Germany"). Falls back to the input if only a state remains.
-function dropStates(parts: string[]): string[] {
-  const kept = parts.filter((part) => !GERMAN_STATES.has(part.toLowerCase()));
-  return kept.length ? kept : parts;
+// A component that is an administrative region rather than a city: a known
+// German state, a name ending in a region word ("Brussels Region", "New York
+// State"), or a "Greater/Grand X" agglomeration.
+const REGION_SUFFIX_RE =
+  /\b(?:region|province|state|county|district|oblast|kanton|canton|prefecture|voivodeship|governorate|metropolitan(?:\s+area)?)$/i;
+const REGION_PREFIX_RE = /^(?:greater|grand)\s/i;
+function isRegion(part: string): boolean {
+  return (
+    GERMAN_STATES.has(part.toLowerCase()) ||
+    REGION_SUFFIX_RE.test(part) ||
+    REGION_PREFIX_RE.test(part)
+  );
+}
+
+// Reduce a location to "City, Country" or just "Country". Keeps the last
+// component (country) and the first (the city) — unless the first is itself a
+// region — and drops everything in between ("Brussels, Brussels Region,
+// Belgium" -> "Brussels, Belgium"; "NRW, Germany" -> "Germany").
+function reduceToCityCountry(parts: string[]): string[] {
+  if (parts.length < 2) return parts;
+  const country = parts[parts.length - 1];
+  const first = parts[0];
+  const result: string[] = [];
+  if (!isRegion(first)) result.push(first);
+  if (first.toLowerCase() !== country.toLowerCase()) result.push(country);
+  return result.length ? result : parts;
 }
 
 // Append the country for a bare single-city location ("Berlin" ->
@@ -159,14 +181,12 @@ function collapseLocationAlternatives(value: string): string {
  * string (case-insensitive) and normalize whitespace. Fixes city-state
  * duplication emitted by sources like LinkedIn, e.g.
  * "Berlin, Berlin, Germany" -> "Berlin, Germany". Also reduces "or"-joined
- * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany"), drops
- * federal states ("Düsseldorf, North Rhine-Westphalia, Germany" ->
- * "Düsseldorf, Germany"), and appends the country to a bare known city
- * ("Berlin" -> "Berlin, Germany"). Result is always city + country, or country
- * only.
- *
- * Only *adjacent* duplicates are collapsed, so distinct components that happen
- * to repeat later are preserved.
+ * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany"), collapses
+ * any region/subdivision between the city and country ("Brussels, Brussels
+ * Region, Belgium" -> "Brussels, Belgium"; "Düsseldorf, North Rhine-
+ * Westphalia, Germany" -> "Düsseldorf, Germany"; "NRW, Germany" -> "Germany"),
+ * and appends the country to a bare known city ("Berlin" -> "Berlin, Germany").
+ * Result is always city + country, or country only.
  */
 export function normalizeLocation(value: string): string {
   const parts = collapseLocationAlternatives(normalizeWhitespace(value))
@@ -180,7 +200,7 @@ export function normalizeLocation(value: string): string {
       deduped.push(part);
     }
   }
-  return appendCityCountry(dropStates(deduped)).join(", ");
+  return appendCityCountry(reduceToCityCountry(deduped)).join(", ");
 }
 
 // Matches an HTML tag (e.g. <p>, </div>, <br/>) or a named/numeric entity.
