@@ -332,6 +332,9 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const uploadCoverLetterInputRef = useRef<HTMLInputElement | null>(null);
   const uploadDocumentInputRef = useRef<HTMLInputElement | null>(null);
   const previousSelectionKeyRef = useRef<string | null>(null);
+  // Tracks the selected job's status so we can detect a build finishing while
+  // the job stays put (processing -> ready inside the same tab).
+  const previousStatusRef = useRef<{ id: string; status: string } | null>(null);
   const queryClient = useQueryClient();
   const markAsAppliedMutation = useMarkAsAppliedMutation();
   const skipJobMutation = useSkipJobMutation();
@@ -438,6 +441,30 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     setIsEditDetailsOpen(false);
     onPauseRefreshChange?.(false);
   }, [activeTab, selectedJob, onPauseRefreshChange]);
+
+  // When a build finishes on the currently open job without a tab change
+  // (processing -> ready inside the same tab), the selection-key effect above
+  // never fires, so the inspector would stay stuck on Tailoring. Jump to Brief
+  // so the finished result is front and center.
+  useEffect(() => {
+    if (!selectedJob) {
+      previousStatusRef.current = null;
+      return;
+    }
+    const prev = previousStatusRef.current;
+    previousStatusRef.current = {
+      id: selectedJob.id,
+      status: selectedJob.status,
+    };
+    if (
+      prev &&
+      prev.id === selectedJob.id &&
+      prev.status !== "ready" &&
+      selectedJob.status === "ready"
+    ) {
+      setInspectorTab("brief");
+    }
+  }, [selectedJob]);
 
   useEffect(() => {
     return () => onPauseRefreshChange?.(false);

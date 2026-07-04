@@ -206,6 +206,37 @@ describe("JobDetailPanel", () => {
     ).toBeInTheDocument();
   });
 
+  it("jumps the inspector to Brief when a build finishes in place", async () => {
+    const building = createJob({ id: "job-build", status: "processing" });
+    const props = {
+      activeTab: "ready" as const,
+      activeJobs: [building],
+      selectedJob: building,
+      onSelectJobId: vi.fn(),
+      onJobUpdated: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const { rerender } = await renderJobDetailPanel(props);
+
+    // Move to the Tailoring tab while the build runs.
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /tailoring/i }));
+    expect(screen.getByText("Mark tailoring clean")).toBeInTheDocument();
+
+    // Build finishes: same job, status flips to ready, tab does not change.
+    const ready = { ...building, status: "ready" as const };
+    await act(async () => {
+      rerender(
+        <MemoryRouter>
+          <JobDetailPanel {...props} activeJobs={[ready]} selectedJob={ready} />
+        </MemoryRouter>,
+      );
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId("job-brief-pane")).toBeInTheDocument();
+    expect(screen.queryByText("Mark tailoring clean")).not.toBeInTheDocument();
+  });
+
   it("shows stale PDF copy and old-PDF actions in the application kit", async () => {
     const job = createJob({
       status: "ready",
