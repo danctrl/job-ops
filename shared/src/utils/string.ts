@@ -20,6 +20,80 @@ const LOCATION_COUNTRY_WORDS = new Set([
   "eu",
 ]);
 
+// Known city -> country, so a bare city gets its country appended
+// ("Berlin" -> "Berlin, Germany"). Sources sometimes drop the country.
+const GERMAN_CITIES = [
+  "frankfurt am main",
+  "berlin",
+  "hamburg",
+  "münchen",
+  "munich",
+  "köln",
+  "cologne",
+  "frankfurt",
+  "stuttgart",
+  "düsseldorf",
+  "dusseldorf",
+  "dortmund",
+  "essen",
+  "leipzig",
+  "dresden",
+  "hannover",
+  "hanover",
+  "nürnberg",
+  "nuremberg",
+  "bremen",
+  "duisburg",
+  "bochum",
+  "wuppertal",
+  "bonn",
+  "münster",
+  "karlsruhe",
+  "mannheim",
+  "augsburg",
+  "wiesbaden",
+  "braunschweig",
+  "kiel",
+  "aachen",
+  "magdeburg",
+  "freiburg",
+  "mainz",
+  "lübeck",
+  "erfurt",
+  "rostock",
+  "kassel",
+  "potsdam",
+  "heidelberg",
+  "darmstadt",
+  "regensburg",
+  "ingolstadt",
+  "ulm",
+  "göttingen",
+];
+const CITY_COUNTRY = new Map<string, string>([
+  ...GERMAN_CITIES.map((city) => [city, "Germany"] as [string, string]),
+  ...["wien", "vienna", "graz", "linz", "salzburg", "innsbruck"].map(
+    (city) => [city, "Austria"] as [string, string],
+  ),
+  ...["zürich", "zurich", "genf", "geneva", "basel", "bern"].map(
+    (city) => [city, "Switzerland"] as [string, string],
+  ),
+  ["amsterdam", "Netherlands"],
+  ["london", "United Kingdom"],
+  ["paris", "France"],
+  ["madrid", "Spain"],
+  ["barcelona", "Spain"],
+  ["dublin", "Ireland"],
+]);
+// Append the country for a bare single-city location ("Berlin" ->
+// "Berlin, Germany"). Multi-component locations are left as-is — they either
+// already carry a country or a district we should not second-guess.
+function appendCityCountry(parts: string[]): string[] {
+  if (parts.length !== 1) return parts;
+  const country = CITY_COUNTRY.get(parts[0].toLowerCase());
+  return country ? [parts[0], country] : parts;
+}
+
 /**
  * Reduce an "or"-joined alternates list to the first place plus the first
  * country, dropping the rest. Sources like hiringcafe emit
@@ -47,7 +121,8 @@ function collapseLocationAlternatives(value: string): string {
  * string (case-insensitive) and normalize whitespace. Fixes city-state
  * duplication emitted by sources like LinkedIn, e.g.
  * "Berlin, Berlin, Germany" -> "Berlin, Germany". Also reduces "or"-joined
- * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany").
+ * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany") and appends
+ * the country to a bare known city ("Berlin" -> "Berlin, Germany").
  *
  * Only *adjacent* duplicates are collapsed, so distinct components that happen
  * to repeat later are preserved.
@@ -64,7 +139,7 @@ export function normalizeLocation(value: string): string {
       deduped.push(part);
     }
   }
-  return deduped.join(", ");
+  return appendCityCountry(deduped).join(", ");
 }
 
 // Matches an HTML tag (e.g. <p>, </div>, <br/>) or a named/numeric entity.

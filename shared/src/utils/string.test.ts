@@ -174,7 +174,18 @@ describe("normalizeLocation", () => {
     expect(
       normalizeLocation("Berlin or Brandenburg or Germany or Austria or Switzerland"),
     ).toBe("Berlin, Germany");
-    expect(normalizeLocation("Berlin or Munich")).toBe("Berlin");
+    expect(normalizeLocation("Berlin or Munich")).toBe("Berlin, Germany");
+  });
+
+  it("appends the country to a bare known city", () => {
+    expect(normalizeLocation("Berlin")).toBe("Berlin, Germany");
+    expect(normalizeLocation("München")).toBe("München, Germany");
+    expect(normalizeLocation("Wien")).toBe("Wien, Austria");
+    expect(normalizeLocation("Zürich")).toBe("Zürich, Switzerland");
+    // Already has a country, or not a known city -> untouched.
+    expect(normalizeLocation("Poland")).toBe("Poland");
+    expect(normalizeLocation("Berlin, Germany")).toBe("Berlin, Germany");
+    expect(normalizeLocation("Remote")).toBe("Remote");
   });
 
   it("drops empty components and returns empty string for blank input", () => {
