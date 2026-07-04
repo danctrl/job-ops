@@ -6,17 +6,54 @@ export function stripHtmlTags(value: string): string {
   return normalizeWhitespace(value.replace(/<[^>]*>/g, " "));
 }
 
+// Country/region words that end an "or"-joined location list.
+const LOCATION_COUNTRY_WORDS = new Set([
+  "germany",
+  "deutschland",
+  "austria",
+  "österreich",
+  "osterreich",
+  "switzerland",
+  "schweiz",
+  "europe",
+  "europa",
+  "eu",
+]);
+
+/**
+ * Reduce an "or"-joined alternates list to the first place plus the first
+ * country, dropping the rest. Sources like hiringcafe emit
+ * "Berlin or Munich or Germany" / "Koblenz or Berlin or Cologne or Germany".
+ * "Berlin or Munich or Germany" -> "Berlin, Germany".
+ */
+function collapseLocationAlternatives(value: string): string {
+  if (!/\s+or\s+/i.test(value)) return value;
+  const segments = value
+    .split(/\s+or\s+/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (!segments.length) return value;
+  const isCountry = (part: string) =>
+    LOCATION_COUNTRY_WORDS.has(part.toLowerCase());
+  const primary = segments.find((part) => !isCountry(part)) ?? segments[0];
+  const country = segments.find(isCountry);
+  return country && country.toLowerCase() !== primary.toLowerCase()
+    ? `${primary}, ${country}`
+    : primary;
+}
+
 /**
  * Collapse consecutive duplicate comma-separated components in a location
  * string (case-insensitive) and normalize whitespace. Fixes city-state
  * duplication emitted by sources like LinkedIn, e.g.
- * "Berlin, Berlin, Germany" -> "Berlin, Germany".
+ * "Berlin, Berlin, Germany" -> "Berlin, Germany". Also reduces "or"-joined
+ * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany").
  *
  * Only *adjacent* duplicates are collapsed, so distinct components that happen
  * to repeat later are preserved.
  */
 export function normalizeLocation(value: string): string {
-  const parts = normalizeWhitespace(value)
+  const parts = collapseLocationAlternatives(normalizeWhitespace(value))
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);

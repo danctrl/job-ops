@@ -164,6 +164,19 @@ describe("normalizeLocation", () => {
     expect(normalizeLocation("Remote")).toBe("Remote");
   });
 
+  it("reduces 'or'-joined alternates to the first place plus first country", () => {
+    expect(normalizeLocation("Berlin or Munich or Germany")).toBe(
+      "Berlin, Germany",
+    );
+    expect(
+      normalizeLocation("Koblenz or Berlin or Cologne or Hannover or Germany"),
+    ).toBe("Koblenz, Germany");
+    expect(
+      normalizeLocation("Berlin or Brandenburg or Germany or Austria or Switzerland"),
+    ).toBe("Berlin, Germany");
+    expect(normalizeLocation("Berlin or Munich")).toBe("Berlin");
+  });
+
   it("drops empty components and returns empty string for blank input", () => {
     expect(normalizeLocation(", ,Germany")).toBe("Germany");
     expect(normalizeLocation("   ")).toBe("");
