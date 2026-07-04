@@ -15,12 +15,12 @@ import { runWithRequestContext } from "@infra/request-context";
 import { getPrivateDataScope } from "@server/tenancy/private-scope";
 import { createLocationIntentFromLegacyInputs } from "@shared/location-domain.js";
 import { settingsRegistry } from "@shared/settings-registry";
-import { normalizeJobTitle } from "@shared/utils/string";
 import type {
   JobStatus,
   PipelineConfig,
   PipelineRunSavedDetails,
 } from "@shared/types";
+import { normalizeJobTitle } from "@shared/utils/string";
 import { getDataDir } from "../config/dataDir";
 import * as jobsRepo from "../repositories/jobs";
 import * as pipelineRepo from "../repositories/pipeline";
@@ -64,8 +64,11 @@ import {
   selectJobsStep,
 } from "./steps";
 
+const DEFAULT_MAX_JOBS_TO_SCORE = 60;
+
 const DEFAULT_CONFIG: PipelineConfig = {
   topN: 10,
+  maxJobsToScore: DEFAULT_MAX_JOBS_TO_SCORE,
   minSuitabilityScore: 50,
   // Keep Glassdoor opt-in via source picker/settings; do not enable by default.
   sources: ["gradcracker", "indeed", "linkedin", "ukvisajobs"],
@@ -441,6 +444,11 @@ export async function runPipeline(
         ({ unprocessedJobs, scoredJobs } = await scoreJobsStep({
           profile,
           scoringInstructions: mergedConfig.scoringInstructions,
+          // Cost ceiling, never below topN (else selection can't fill topN).
+          maxJobsToScore: Math.max(
+            mergedConfig.maxJobsToScore ?? DEFAULT_MAX_JOBS_TO_SCORE,
+            mergedConfig.topN,
+          ),
           shouldCancel: () =>
             getPipelineState(scopeKey).cancelRequestedAt !== null,
         }));
@@ -462,6 +470,10 @@ export async function runPipeline(
           ({ unprocessedJobs, scoredJobs } = await scoreJobsStep({
             profile,
             scoringInstructions: mergedConfig.scoringInstructions,
+            maxJobsToScore: Math.max(
+              mergedConfig.maxJobsToScore ?? DEFAULT_MAX_JOBS_TO_SCORE,
+              mergedConfig.topN,
+            ),
             shouldCancel: () =>
               getPipelineState(scopeKey).cancelRequestedAt !== null,
           }));
@@ -557,7 +569,14 @@ export async function runPipeline(
         jobsProcessed: processedCount,
       };
     } catch (error) {
-      if (error instanceof PipelineCancelledError) {
+      // If the user requested cancellation, any error that surfaced during
+      // teardown (e.g. an in-flight scoring/LLM call rejecting) is a consequence
+      // of the cancel — classify the run as cancelled, not failed, so Cancel
+      // never shows an error toast.
+      if (
+        error instanceof PipelineCancelledError ||
+        getPipelineState(scopeKey).cancelRequestedAt
+      ) {
         const message = "Cancelled by user request";
         await pipelineRepo.updatePipelineRun(pipelineRun.id, {
           status: "cancelled",

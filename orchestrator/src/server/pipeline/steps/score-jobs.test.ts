@@ -300,4 +300,48 @@ describe("scoreJobsStep auto-skip behavior", () => {
     expect(vi.mocked(scorer.scoreJobSuitability)).not.toHaveBeenCalled();
     expect(vi.mocked(jobsRepo.updateJob)).not.toHaveBeenCalled();
   });
+
+  it("caps the number of jobs fetched for scoring at maxJobsToScore", async () => {
+    const jobsRepo = await import("@server/repositories/jobs");
+
+    await scoreJobsStep({ profile: {}, maxJobsToScore: 3 });
+
+    expect(jobsRepo.getUnscoredDiscoveredJobs).toHaveBeenCalledWith(3);
+  });
+
+  it("skips a failing job without aborting the run", async () => {
+    const jobsRepo = await import("@server/repositories/jobs");
+    const scorer = await import("@server/services/scorer");
+    const { logger } = await import("@infra/logger");
+
+    vi.mocked(jobsRepo.getUnscoredDiscoveredJobs).mockResolvedValue([
+      createJob({
+        id: "job-1",
+        title: "Boom",
+        employer: "Acme",
+        suitabilityScore: null,
+      }),
+      createJob({
+        id: "job-2",
+        title: "Fine",
+        employer: "Beta",
+        suitabilityScore: null,
+      }),
+    ]);
+    vi.mocked(scorer.scoreJobSuitability)
+      .mockRejectedValueOnce(new Error("LLM exploded"))
+      .mockResolvedValueOnce({ score: 70, reason: "ok" });
+
+    const result = await scoreJobsStep({ profile: {} });
+
+    // The failing job is skipped; the healthy one still scores, and the run
+    // does not throw (asyncPool would otherwise rethrow the first error).
+    expect(result.scoredJobs).toHaveLength(1);
+    expect(result.scoredJobs[0].id).toBe("job-2");
+    expect(vi.mocked(jobsRepo.updateJob)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(logger.warn)).toHaveBeenCalledWith(
+      "Scoring failed for job; skipping",
+      expect.objectContaining({ jobId: "job-1" }),
+    );
+  });
 });
