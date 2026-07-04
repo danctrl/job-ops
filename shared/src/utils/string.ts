@@ -460,11 +460,23 @@ const CURRENCY_SYMBOLS: Array<[RegExp, string]> = [
   [/\bpln\b/gi, "zł"],
 ];
 
+// Collapse full thousands to k-notation: "90000"/"90.000"/"90,000" -> "90k",
+// "85500" -> "85.5k". Only whole hundreds (>= 1000) convert, so odd figures
+// like "82750" are left intact rather than becoming an ugly "82.75k".
+function thousandsToK(value: string): string {
+  return value.replace(/\d{1,3}(?:[.,]\d{3})+|\d{4,}/g, (match) => {
+    const n = Number(match.replace(/[.,]/g, ""));
+    if (!Number.isFinite(n) || n < 1000 || n % 100 !== 0) return match;
+    return `${n / 1000}k`;
+  });
+}
+
 /**
  * Validate and unify a salary string so the same figure reads consistently.
- * "€80-90k OTE" -> "€80–90k OTE", "EUR 80000 - 90000" -> "€80000–90000".
+ * "€80-90k OTE" -> "€80–90k OTE", "EUR 80000 - 90000" -> "€80k–90k".
  *
  * - currency codes become symbols (EUR -> €, USD -> $, GBP -> £)
+ * - full thousands collapse to k-notation ("90000" / "90.000" -> "90k")
  * - thousands "k"/"K" lowercase, no space before it
  * - range separators (-, –, —, "to", "bis") become an en dash with no spaces
  * - a symbol hugs its amount ("€ 80" -> "€80")
@@ -476,8 +488,12 @@ export function normalizeSalary(raw: string | null | undefined): string | null {
   if (!s) return null;
   for (const [pattern, symbol] of CURRENCY_SYMBOLS)
     s = s.replace(pattern, symbol);
+  s = thousandsToK(s);
   s = s.replace(/(\d)\s*[kK]\b/g, "$1k");
-  s = s.replace(/(\d+k?)\s*(?:-|–|—|to|bis)\s*(\d+k?)/gi, "$1–$2");
+  s = s.replace(
+    /(\d+(?:\.\d+)?k?)\s*(?:-|–|—|to|bis)\s*(\d+(?:\.\d+)?k?)/gi,
+    "$1–$2",
+  );
   s = s.replace(/([€$£])\s+(?=\d)/g, "$1");
   return normalizeWhitespace(s) || null;
 }

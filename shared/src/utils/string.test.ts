@@ -70,9 +70,9 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Product Manager – MarTech")).toBe(
       "Product Manager",
     );
-    expect(normalizeJobTitle("Associate Product Manager - Tax Enablement")).toBe(
-      "Associate Product Manager",
-    );
+    expect(
+      normalizeJobTitle("Associate Product Manager - Tax Enablement"),
+    ).toBe("Associate Product Manager");
     expect(normalizeJobTitle("Product Manager, Delivery Promise")).toBe(
       "Product Manager",
     );
@@ -83,10 +83,12 @@ describe("normalizeJobTitle", () => {
       normalizeJobTitle("Junior Product Manager -Bulgaria/Turkey/Pakistan"),
     ).toBe("Junior Product Manager");
     // Internal hyphens and dual-role slashes stay.
-    expect(normalizeJobTitle("Go-To-Market Analyst")).toBe("Go-To-Market Analyst");
-    expect(normalizeJobTitle("Associate Product Owner / Business Analyst")).toBe(
-      "Associate Product Owner / Business Analyst",
+    expect(normalizeJobTitle("Go-To-Market Analyst")).toBe(
+      "Go-To-Market Analyst",
     );
+    expect(
+      normalizeJobTitle("Associate Product Owner / Business Analyst"),
+    ).toBe("Associate Product Owner / Business Analyst");
   });
 
   it("strips a trailing bare city from the title", () => {
@@ -179,7 +181,9 @@ describe("normalizeLocation", () => {
       normalizeLocation("Koblenz or Berlin or Cologne or Hannover or Germany"),
     ).toBe("Koblenz, Germany");
     expect(
-      normalizeLocation("Berlin or Brandenburg or Germany or Austria or Switzerland"),
+      normalizeLocation(
+        "Berlin or Brandenburg or Germany or Austria or Switzerland",
+      ),
     ).toBe("Berlin, Germany");
     expect(normalizeLocation("Berlin or Munich")).toBe("Berlin, Germany");
   });
@@ -192,7 +196,9 @@ describe("normalizeLocation", () => {
       "Munich, Germany",
     );
     // Only state + country -> country only.
-    expect(normalizeLocation("North Rhine-Westphalia, Germany")).toBe("Germany");
+    expect(normalizeLocation("North Rhine-Westphalia, Germany")).toBe(
+      "Germany",
+    );
   });
 
   it("appends the country to a bare known city", () => {
@@ -219,9 +225,17 @@ describe("normalizeSalary", () => {
   });
 
   it("maps currency codes to symbols and hugs the amount", () => {
-    expect(normalizeSalary("EUR 80000 - 90000")).toBe("€80000–90000");
     expect(normalizeSalary("USD 120k")).toBe("$120k");
     expect(normalizeSalary("45k to 55k GBP")).toBe("45k–55k £");
+  });
+
+  it("collapses full thousands to k-notation", () => {
+    expect(normalizeSalary("EUR 80000 - 90000")).toBe("€80k–90k");
+    expect(normalizeSalary("90.000")).toBe("90k");
+    expect(normalizeSalary("€ 85.000 - 95.000")).toBe("€85k–95k");
+    expect(normalizeSalary("85500")).toBe("85.5k");
+    // Odd figures that aren't whole hundreds stay as-is.
+    expect(normalizeSalary("82750")).toBe("82750");
   });
 
   it("returns null for empty input and leaves non-numeric notes alone", () => {
