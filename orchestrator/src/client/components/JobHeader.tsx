@@ -7,6 +7,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatJobSourceLabel, sourceLabel } from "@/lib/utils";
 import { useSettings } from "../hooks/useSettings";
+import { formatContractType, formatWorkmode } from "../lib/job-format";
 import { formatPostingAgeLabel } from "../lib/job-posting-age";
 import { appliedDuplicateIndicator } from "../pages/orchestrator/constants";
 import {
@@ -285,7 +286,35 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
             />
           )}
 
-          {/* Work mode + contract type live in the brief status row now. */}
+          {(() => {
+            const workmode = formatWorkmode(job);
+            if (!workmode) return null;
+            const variant =
+              workmode === "Remote"
+                ? "emerald"
+                : workmode === "Hybrid"
+                  ? "amber"
+                  : "sky";
+            return (
+              <StatusIndicator
+                variant={variant}
+                label={workmode}
+                tooltip={`${workmode} role`}
+              />
+            );
+          })()}
+
+          {(() => {
+            const contract = formatContractType(job.jobType);
+            if (!contract) return null;
+            return (
+              <StatusIndicator
+                label={contract}
+                dotColor="bg-muted-foreground/60"
+                tooltip="Contract type"
+              />
+            );
+          })()}
 
           {showSponsorInfo && (
             <SponsorPill
