@@ -85,6 +85,44 @@ const CITY_COUNTRY = new Map<string, string>([
   ["barcelona", "Spain"],
   ["dublin", "Ireland"],
 ]);
+// German federal states (EN + DE + abbreviations). Dropped from locations so
+// only city + country (or country only) remain. City-states (Berlin, Hamburg,
+// Bremen) are intentionally excluded — there the name IS the city.
+const GERMAN_STATES = new Set([
+  "baden-württemberg",
+  "baden-wurttemberg",
+  "bavaria",
+  "bayern",
+  "brandenburg",
+  "hesse",
+  "hessen",
+  "lower saxony",
+  "niedersachsen",
+  "mecklenburg-vorpommern",
+  "mecklenburg-western pomerania",
+  "north rhine-westphalia",
+  "nordrhein-westfalen",
+  "nrw",
+  "rhineland-palatinate",
+  "rheinland-pfalz",
+  "saarland",
+  "saxony",
+  "sachsen",
+  "saxony-anhalt",
+  "sachsen-anhalt",
+  "schleswig-holstein",
+  "thuringia",
+  "thüringen",
+  "thueringen",
+]);
+
+// Drop federal-state components ("Düsseldorf, North Rhine-Westphalia, Germany"
+// -> "Düsseldorf, Germany"). Falls back to the input if only a state remains.
+function dropStates(parts: string[]): string[] {
+  const kept = parts.filter((part) => !GERMAN_STATES.has(part.toLowerCase()));
+  return kept.length ? kept : parts;
+}
+
 // Append the country for a bare single-city location ("Berlin" ->
 // "Berlin, Germany"). Multi-component locations are left as-is — they either
 // already carry a country or a district we should not second-guess.
@@ -121,8 +159,11 @@ function collapseLocationAlternatives(value: string): string {
  * string (case-insensitive) and normalize whitespace. Fixes city-state
  * duplication emitted by sources like LinkedIn, e.g.
  * "Berlin, Berlin, Germany" -> "Berlin, Germany". Also reduces "or"-joined
- * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany") and appends
- * the country to a bare known city ("Berlin" -> "Berlin, Germany").
+ * alternates ("Berlin or Munich or Germany" -> "Berlin, Germany"), drops
+ * federal states ("Düsseldorf, North Rhine-Westphalia, Germany" ->
+ * "Düsseldorf, Germany"), and appends the country to a bare known city
+ * ("Berlin" -> "Berlin, Germany"). Result is always city + country, or country
+ * only.
  *
  * Only *adjacent* duplicates are collapsed, so distinct components that happen
  * to repeat later are preserved.
@@ -139,7 +180,7 @@ export function normalizeLocation(value: string): string {
       deduped.push(part);
     }
   }
-  return appendCityCountry(deduped).join(", ");
+  return appendCityCountry(dropStates(deduped)).join(", ");
 }
 
 // Matches an HTML tag (e.g. <p>, </div>, <br/>) or a named/numeric entity.
@@ -389,6 +430,8 @@ export function normalizeJobTitle(value: string): string {
  * - "legal entity // brand" joins (startupjobs), keep the brand — it is the
  *   recognizable name and matches how the same company appears elsewhere:
  *   "DRTJ Organic Cosmetics GmbH // UND GRETEL" -> "UND GRETEL"
+ * - "company | tagline" joins, keep the company (the tagline is a descriptor):
+ *   "Pack GTM | SaaS Sales Recruitment in Germany" -> "Pack GTM"
  */
 export function normalizeEmployer(value: string): string {
   const original = normalizeWhitespace(value);
@@ -396,9 +439,45 @@ export function normalizeEmployer(value: string): string {
   let s = original;
   s = s.replace(/^bei\s+/i, "");
   s = s.replace(/^(?:careers?|jobs)\s+at\s+/i, "");
-  const parts = s.split(/\s*\/\/\s*/);
-  if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
-    s = parts[1];
+  const brandParts = s.split(/\s*\/\/\s*/);
+  if (brandParts.length === 2 && brandParts[0].trim() && brandParts[1].trim()) {
+    s = brandParts[1];
+  }
+  // "Company | Tagline" -> keep the company (first segment).
+  const pipeParts = s.split(/\s*\|\s*/);
+  if (pipeParts.length > 1 && pipeParts[0].trim()) {
+    s = pipeParts[0];
   }
   return normalizeWhitespace(s) || original;
+}
+
+// ISO currency code -> display symbol.
+const CURRENCY_SYMBOLS: Array<[RegExp, string]> = [
+  [/\beur\b|\beuros?\b/gi, "€"],
+  [/\busd\b|\bus\$/gi, "$"],
+  [/\bgbp\b/gi, "£"],
+  [/\bchf\b/gi, "CHF "],
+  [/\bpln\b/gi, "zł"],
+];
+
+/**
+ * Validate and unify a salary string so the same figure reads consistently.
+ * "€80-90k OTE" -> "€80–90k OTE", "EUR 80000 - 90000" -> "€80000–90000".
+ *
+ * - currency codes become symbols (EUR -> €, USD -> $, GBP -> £)
+ * - thousands "k"/"K" lowercase, no space before it
+ * - range separators (-, –, —, "to", "bis") become an en dash with no spaces
+ * - a symbol hugs its amount ("€ 80" -> "€80")
+ * Qualifiers such as OTE (On-Target Earnings), gross/brutto are preserved.
+ * Returns null for empty input.
+ */
+export function normalizeSalary(raw: string | null | undefined): string | null {
+  let s = normalizeWhitespace(raw ?? "");
+  if (!s) return null;
+  for (const [pattern, symbol] of CURRENCY_SYMBOLS)
+    s = s.replace(pattern, symbol);
+  s = s.replace(/(\d)\s*[kK]\b/g, "$1k");
+  s = s.replace(/(\d+k?)\s*(?:-|–|—|to|bis)\s*(\d+k?)/gi, "$1–$2");
+  s = s.replace(/([€$£])\s+(?=\d)/g, "$1");
+  return normalizeWhitespace(s) || null;
 }

@@ -25,7 +25,11 @@ import type {
   LocationEvidenceEntry,
 } from "@shared/types/location";
 import { normalizePostedDate } from "@shared/utils/date";
-import { normalizeEmployer, normalizeJobTitle } from "@shared/utils/string";
+import {
+  normalizeEmployer,
+  normalizeJobTitle,
+  normalizeSalary,
+} from "@shared/utils/string";
 import {
   normalizeWorkplaceType,
   stripWorkplaceFromLocation,
@@ -536,7 +540,7 @@ async function insertJob(input: CreateJobInput): Promise<Job> {
     applicationLink: input.applicationLink ?? null,
     disciplines: input.disciplines ?? null,
     deadline: input.deadline ?? null,
-    salary: input.salary ?? null,
+    salary: normalizeSalary(input.salary),
     location: cleanLocation || null,
     locationEvidence: serializeLocationEvidence(input.locationEvidence),
     degreeRequired: input.degreeRequired ?? null,
@@ -733,6 +737,9 @@ export async function updateJob(
         : {}),
       ...(updateFields.employer !== undefined
         ? { employer: normalizeEmployer(updateFields.employer) }
+        : {}),
+      ...(updateFields.salary !== undefined
+        ? { salary: normalizeSalary(updateFields.salary) }
         : {}),
       ...(updateFields.location !== undefined
         ? (() => {

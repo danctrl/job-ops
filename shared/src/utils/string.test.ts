@@ -4,6 +4,7 @@ import {
   normalizeEmployer,
   normalizeJobTitle,
   normalizeLocation,
+  normalizeSalary,
   normalizeWhitespace,
   stripHtmlTags,
 } from "./string";
@@ -126,6 +127,12 @@ describe("normalizeEmployer", () => {
     ).toBe("UND GRETEL");
   });
 
+  it("keeps the company from a 'company | tagline' join", () => {
+    expect(
+      normalizeEmployer("Pack GTM | SaaS Sales Recruitment in Germany"),
+    ).toBe("Pack GTM");
+  });
+
   it("leaves clean names untouched", () => {
     expect(normalizeEmployer("N26")).toBe("N26");
     expect(normalizeEmployer("Marriott Hotels & Resorts")).toBe(
@@ -177,6 +184,17 @@ describe("normalizeLocation", () => {
     expect(normalizeLocation("Berlin or Munich")).toBe("Berlin, Germany");
   });
 
+  it("drops federal states, keeping city + country", () => {
+    expect(
+      normalizeLocation("Düsseldorf, North Rhine-Westphalia, Germany"),
+    ).toBe("Düsseldorf, Germany");
+    expect(normalizeLocation("Munich, Bavaria, Germany")).toBe(
+      "Munich, Germany",
+    );
+    // Only state + country -> country only.
+    expect(normalizeLocation("North Rhine-Westphalia, Germany")).toBe("Germany");
+  });
+
   it("appends the country to a bare known city", () => {
     expect(normalizeLocation("Berlin")).toBe("Berlin, Germany");
     expect(normalizeLocation("München")).toBe("München, Germany");
@@ -191,6 +209,25 @@ describe("normalizeLocation", () => {
   it("drops empty components and returns empty string for blank input", () => {
     expect(normalizeLocation(", ,Germany")).toBe("Germany");
     expect(normalizeLocation("   ")).toBe("");
+  });
+});
+
+describe("normalizeSalary", () => {
+  it("unifies range separators and keeps the OTE qualifier", () => {
+    expect(normalizeSalary("€80-90k OTE")).toBe("€80–90k OTE");
+    expect(normalizeSalary("€80 - 90K OTE")).toBe("€80–90k OTE");
+  });
+
+  it("maps currency codes to symbols and hugs the amount", () => {
+    expect(normalizeSalary("EUR 80000 - 90000")).toBe("€80000–90000");
+    expect(normalizeSalary("USD 120k")).toBe("$120k");
+    expect(normalizeSalary("45k to 55k GBP")).toBe("45k–55k £");
+  });
+
+  it("returns null for empty input and leaves non-numeric notes alone", () => {
+    expect(normalizeSalary(null)).toBeNull();
+    expect(normalizeSalary("  ")).toBeNull();
+    expect(normalizeSalary("Competitive")).toBe("Competitive");
   });
 });
 
