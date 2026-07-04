@@ -28,6 +28,19 @@ const COMPANY_SUFFIXES = [
   "trading as",
   "&",
   "the",
+  // German/EU legal forms — the same company appears with and without these
+  // across sources ("Solaris" vs "Solaris SE", "Packmatic" vs "Packmatic
+  // GmbH"), so strip them from the dedup match key.
+  "gmbh",
+  "mbh",
+  "ug",
+  "ag",
+  "se",
+  "kg",
+  "kgaa",
+  "gbr",
+  "ohg",
+  "haftungsbeschränkt",
 ];
 
 function normalizeMatchText(value: string): string {

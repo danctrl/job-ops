@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { deduplicateJobsByTitleAndEmployer } from "./job-matching";
+import {
+  deduplicateJobsByTitleAndEmployer,
+  normalizeCompanyName,
+} from "./job-matching";
 
 function makeJob(
   overrides: Partial<{
@@ -21,6 +24,20 @@ function makeJob(
     ...overrides,
   };
 }
+
+describe("normalizeCompanyName", () => {
+  it("collapses German/EU legal forms so the same company matches", () => {
+    expect(normalizeCompanyName("Solaris SE")).toBe(
+      normalizeCompanyName("Solaris"),
+    );
+    expect(normalizeCompanyName("Packmatic GmbH")).toBe(
+      normalizeCompanyName("Packmatic"),
+    );
+    expect(normalizeCompanyName("MOA Berlin Betriebs GmbH & Co. KG")).toBe(
+      normalizeCompanyName("MOA Berlin Betriebs"),
+    );
+  });
+});
 
 describe("deduplicateJobsByTitleAndEmployer", () => {
   it("returns an empty list unchanged", () => {
