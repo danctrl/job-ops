@@ -374,6 +374,14 @@ const CONTRACT_ALT =
   "in\\s+festanstellung|festanstellung|voll-?\\s*(?:oder|/)\\s*teilzeit|vollzeit|teilzeit|unbefristet|befristet|full[\\s-]?time|part[\\s-]?time|permanent|temporary";
 const BARE_CONTRACT_RE = new RegExp(`\\s+(?:${CONTRACT_ALT})\\s*$`, "i");
 
+// A trailing market-segment qualifier sales/BD titles append with no separator
+// ("Business Development Representative Mid-Market" -> "… Representative").
+// Allowlisted so it never truncates a role whose core is one of these words
+// (they are stripped only when trailing, never when leading).
+const SEGMENT_ALT =
+  "mid[\\s-]?market|enterprise|smb|sme|commercial|strategic|corporate|(?:named|key|global|major)\\s+accounts|public\\s+sector";
+const BARE_TRAILING_SEGMENT_RE = new RegExp(`\\s+(?:${SEGMENT_ALT})\\s*$`, "i");
+
 // The role core is everything before the first tail separator: a space-padded
 // dash/pipe or a comma. Sources append specialization/domain/team/location
 // after it ("… - Tax Enablement", "… – MarTech", "…, Agent AI",
@@ -406,6 +414,7 @@ export function normalizeJobTitle(value: string): string {
   result = result.replace(BARE_TRAILING_CITY_RE, "");
   result = result.replace(BARE_WORKPLACE_RE, "");
   result = result.replace(BARE_CONTRACT_RE, "");
+  result = result.replace(BARE_TRAILING_SEGMENT_RE, "");
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")
     .replace(/\s{2,}/g, " ")

@@ -97,6 +97,19 @@ describe("normalizeJobTitle", () => {
     ).toBe("Associate Product Owner Traineeprogramm");
   });
 
+  it("strips a trailing market-segment qualifier", () => {
+    expect(
+      normalizeJobTitle("Business Development Representative Mid-Market"),
+    ).toBe("Business Development Representative");
+    expect(normalizeJobTitle("Account Executive Enterprise")).toBe(
+      "Account Executive",
+    );
+    // A leading segment word (part of the core role) is kept.
+    expect(normalizeJobTitle("Enterprise Account Executive")).toBe(
+      "Enterprise Account Executive",
+    );
+  });
+
   it("leaves clean titles untouched", () => {
     expect(normalizeJobTitle("Senior Product Owner")).toBe(
       "Senior Product Owner",
