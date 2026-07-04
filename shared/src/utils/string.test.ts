@@ -17,14 +17,13 @@ describe("normalizeJobTitle", () => {
     ).toBe("Produkt Owner");
   });
 
-  it("drops parenthetical contract/work-mode noise but keeps qualifiers", () => {
+  it("strips every parenthetical qualifier — contract, domain, work-mode", () => {
     expect(normalizeJobTitle("Data Analyst (Vollzeit)")).toBe("Data Analyst");
     expect(normalizeJobTitle("Data Analyst (remote, full-time)")).toBe(
       "Data Analyst",
     );
-    expect(normalizeJobTitle("Data Analyst (Healthcare)")).toBe(
-      "Data Analyst (Healthcare)",
-    );
+    // Business domain also belongs in the brief, not the title.
+    expect(normalizeJobTitle("Data Analyst (Healthcare)")).toBe("Data Analyst");
   });
 
   it("strips trailing contract words with or without a separator", () => {
@@ -36,7 +35,7 @@ describe("normalizeJobTitle", () => {
     );
   });
 
-  it("unwraps parenthetical seniority prefixes but keeps specialization parens", () => {
+  it("unwraps parenthetical seniority to a bare word (kept, not stripped)", () => {
     expect(normalizeJobTitle("(Associate) Product Manager")).toBe(
       "Associate Product Manager",
     );
@@ -46,13 +45,9 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("(Junior) Retail Media Manager")).toBe(
       "Junior Retail Media Manager",
     );
-    // Specialization/qualifier parentheticals are untouched.
-    expect(normalizeJobTitle("Product Manager (AI)")).toBe(
-      "Product Manager (AI)",
-    );
   });
 
-  it("strips tool/platform parentheticals (they belong in the Tools field)", () => {
+  it("strips tool and domain parentheticals (they belong in the brief)", () => {
     expect(
       normalizeJobTitle(
         "Product Owner CRM (HubSpot) – Digital Education mit Impact",
@@ -61,12 +56,15 @@ describe("normalizeJobTitle", () => {
     expect(normalizeJobTitle("Infrastructure Engineer (Kubernetes)")).toBe(
       "Infrastructure Engineer",
     );
-    expect(normalizeJobTitle("Data Engineer (AWS/Azure)")).toBe(
-      "Data Engineer",
+    expect(normalizeJobTitle("Product Manager (AI)")).toBe("Product Manager");
+    expect(normalizeJobTitle("Product Manager - (Consumer Discovery, Agentic)")).toBe(
+      "Product Manager",
     );
-    // Mixed tag with a non-tool token is kept.
+    expect(normalizeJobTitle("AI First Builder (Product Management)")).toBe(
+      "AI First Builder",
+    );
     expect(normalizeJobTitle("Product Manager (Mobile Apps/AI)")).toBe(
-      "Product Manager (Mobile Apps/AI)",
+      "Product Manager",
     );
   });
 

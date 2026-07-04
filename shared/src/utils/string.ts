@@ -76,19 +76,6 @@ export function htmlToText(value: string): string {
 
 // A single gender/diversity token part, e.g. the "m", "w", "d" in "m/w/d".
 const GENDER_PART = "(?:m|w|f|d|x|i|g|n|gn|div|divers|diverse)";
-// Slash/pipe-separated combos: "m/w/d", "w/m/d", "d/f/m", "m/f/x", "m/w/gn".
-// Worded gender/diversity tokens (multi-character), e.g. "all genders",
-// "all identities", "FLINTA*", "mensch". These strip as a standalone tag.
-const GENDER_WORD =
-  "all\\s+genders?|any\\s+genders?|all\\s+identities|any\\s+identit(?:y|ies)|gender[\\s-]*neutral|gender\\s+diverse|geschlechtsneutral|alle\\s+geschlechter|divers|diverse|gn|human|mensch(?:en)?|male|female|non[\\s-]?binary|flinta\\*?|finta\\*?|flint\\*?";
-// One part of a slash/pipe combo: a worded token OR a bare gender letter.
-const GENDER_COMBO_PART = new RegExp(
-  `^(?:${GENDER_WORD}|m|w|f|d|x|i|g|n|div)$`,
-  "i",
-);
-// A standalone tag must be a worded token, never a bare single letter, so
-// "(m)"/"(x)" survive while "(gn)"/"(human)"/"(all identities)" are stripped.
-const GENDER_STANDALONE = new RegExp(`^(?:${GENDER_WORD})$`, "i");
 // A gender combo trailing the title after an optional separator, for sources
 // that omit the parentheses (e.g. "Data Engineer - m/w/d"). Kept strict (>=2
 // parts) so internal role lists like "AWS / GCP" or a trailing single letter
@@ -97,17 +84,6 @@ const BARE_TRAILING_GENDER = new RegExp(
   `\\s*[-–—|,/]?\\s*${GENDER_PART}(?:\\s*[/|]\\s*${GENDER_PART}){1,4}\\s*\\*?$`,
   "i",
 );
-
-function isGenderTag(inner: string): boolean {
-  const cleaned = inner.trim().replace(/\*+$/, "").trim();
-  if (!cleaned) return false;
-  const parts = cleaned
-    .split(/\s*[/|]\s*/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  if (parts.length === 1) return GENDER_STANDALONE.test(parts[0]);
-  return parts.every((part) => GENDER_COMBO_PART.test(part));
-}
 
 // Canonicalize seniority abbreviations: "(Sr.)"/"Sr." -> "Senior", "Jr." ->
 // "Junior". Only whole-token forms (parenthesized or with a trailing period)
@@ -134,21 +110,19 @@ function unwrapParentheticalSeniority(title: string): string {
 }
 
 /**
- * Clean a job title: remove gender/diversity qualifiers and canonicalize
- * seniority abbreviations, while preserving every meaningful part
- * (specialization, team, seniority words, role combos).
+ * Clean a job title down to the role. Every parenthetical/bracket qualifier is
+ * stripped — gender/diversity, location, contract/work-mode, tools, and
+ * business domains all belong in the brief, not the title. Seniority is the
+ * one exception: abbreviations are canonicalized and parenthesized seniority
+ * is unwrapped to a bare word. Non-parenthesized trailing tails (gender combo,
+ * city, contract) that sources append after a separator are also removed.
  *
- * Gender/diversity tags are matched against an allowlist — a blanket "remove
- * all parentheses" would delete real qualifiers like "(Remote)", "(SRE)",
- * "(Senior)". A conservative trailing bare combo (after a separator) is also
- * removed for sources that omit the parentheses.
- *
- * "Cloud DevOps Engineer (all genders)"      -> "Cloud DevOps Engineer"
- * "DevSecOps/DevOps Engineer (all identities)" -> "DevSecOps/DevOps Engineer"
- * "(Sr.) DevOps Engineer"                     -> "Senior DevOps Engineer"
- * "DevOps Engineer (m/w/d) in Hamburg"        -> "DevOps Engineer in Hamburg"
- * "Infrastructure Engineer (Kubernetes)"      -> unchanged
- * "DevOps Engineer Mobile"                    -> unchanged (real specialization)
+ * "Cloud DevOps Engineer (all genders)"    -> "Cloud DevOps Engineer"
+ * "(Sr.) DevOps Engineer"                  -> "Senior DevOps Engineer"
+ * "DevOps Engineer (m/w/d) in Hamburg"     -> "DevOps Engineer"
+ * "Infrastructure Engineer (Kubernetes)"   -> "Infrastructure Engineer"
+ * "Product Manager (AI)"                    -> "Product Manager"
+ * "(Junior) AI Project Manager"            -> "Junior AI Project Manager"
  */
 // Curated location tokens that belong in the location field, not the title.
 // An allowlist (not "any capitalized word after 'in'") so domain phrases like
@@ -219,17 +193,6 @@ const TITLE_CITIES = [
   "barcelona",
   "dublin",
 ];
-const CITY_SET = new Set(TITLE_CITIES);
-const WORKPLACE_WORDS = new Set([
-  "remote",
-  "hybrid",
-  "onsite",
-  "on-site",
-  "on site",
-  "vor ort",
-  "home office",
-  "homeoffice",
-]);
 // Longest-first so multi-word cities win in the alternation.
 const CITY_ALT = TITLE_CITIES.slice()
   .sort((a, b) => b.length - a.length)
@@ -252,46 +215,9 @@ const BARE_WORKPLACE_RE = new RegExp(
   "i",
 );
 
-// Contract-type noise (DE + EN). German postings pin this to the title far more
-// than English ones ("… – in Festanstellung (Voll- oder Teilzeit möglich)").
-// Phrases used both for parenthetical purity checks and trailing-tail removal.
-const CONTRACT_PHRASES = [
-  "voll- oder teilzeit",
-  "voll-/teilzeit",
-  "vollzeit oder teilzeit",
-  "vollzeit/teilzeit",
-  "voll oder teilzeit",
-  "in festanstellung",
-  "festanstellung",
-  "unbefristet",
-  "befristet",
-  "vollzeit",
-  "teilzeit",
-  "full-time",
-  "full time",
-  "part-time",
-  "part time",
-  "permanent",
-  "temporary",
-];
-// Connective/qualifier words that carry no title meaning next to contract noise.
-const CONTRACT_FILLER = new Set([
-  "möglich",
-  "oder",
-  "und",
-  "bzw",
-  "ggf",
-  "optional",
-  "wahlweise",
-  "gerne",
-  "auch",
-  "in",
-  "je",
-  "nach",
-  "and",
-  "or",
-  "possible",
-]);
+// Contract-type noise (DE + EN) that sources append after a separator, e.g.
+// "… – in Festanstellung", "… | Vollzeit". German postings pin this to the
+// title far more than English ones.
 const CONTRACT_ALT =
   "in\\s+festanstellung|festanstellung|voll-?\\s*(?:oder|/)\\s*teilzeit|vollzeit|teilzeit|unbefristet|befristet|full[\\s-]?time|part[\\s-]?time|permanent|temporary";
 // Trailing "<separator> …contract…" and a lone trailing contract word.
@@ -301,121 +227,26 @@ const SEP_CONTRACT_RE = new RegExp(
 );
 const BARE_CONTRACT_RE = new RegExp(`\\s+(?:${CONTRACT_ALT})\\s*$`, "i");
 
-// True when a parenthetical is purely contract/work-mode noise, e.g.
-// "(Vollzeit)", "(Voll- oder Teilzeit möglich)", "(remote, full-time)".
-function isContractTag(inner: string): boolean {
-  let s = inner.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!s) return false;
-  for (const phrase of CONTRACT_PHRASES) s = s.split(phrase).join(" ");
-  for (const word of WORKPLACE_WORDS) s = s.split(word).join(" ");
-  const leftover = s
-    .split(/[^\p{L}]+/u)
-    .filter((token) => token && !CONTRACT_FILLER.has(token));
-  return leftover.length === 0;
-}
-
-// True when a parenthetical's whole content is a place/workplace, e.g.
-// "(Berlin)", "(Munich, Germany)", "(Remote)", "(100% Remote Germany)".
-// Mixed content like "(remote, full-time)" is not a pure location -> kept.
-function isLocationTag(inner: string): boolean {
-  let s = inner.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!s) return false;
-  s = s.replace(/^\d+\s*%\s*/, "");
-  s = s.replace(/[\s,|/]+(?:germany|deutschland|europe|eu)$/, "").trim();
-  return CITY_SET.has(s) || WORKPLACE_WORDS.has(s);
-}
-
-// Concrete tools/platforms belong in the Tools field (captured by the LLM
-// brief from the description), not the title. Titles like
-// "Product Owner CRM (HubSpot)" or "Infrastructure Engineer (Kubernetes)"
-// pin a single product in parentheses — strip it. Curated allowlist so
-// domain/qualifier parentheticals like "(AI)" or "(Healthcare)" survive.
-const TOOL_SET = new Set([
-  "hubspot",
-  "salesforce",
-  "sap",
-  "jira",
-  "confluence",
-  "servicenow",
-  "zendesk",
-  "workday",
-  "netsuite",
-  "dynamics",
-  "dynamics 365",
-  "sharepoint",
-  "kubernetes",
-  "k8s",
-  "docker",
-  "terraform",
-  "ansible",
-  "aws",
-  "azure",
-  "gcp",
-  "google cloud",
-  "snowflake",
-  "databricks",
-  "kafka",
-  "airflow",
-  "tableau",
-  "power bi",
-  "powerbi",
-  "looker",
-  "jenkins",
-  "gitlab",
-  "github",
-  "figma",
-  "shopify",
-  "magento",
-  "wordpress",
-  "typo3",
-  "contentful",
-  "marketo",
-  "pardot",
-  "react",
-  "angular",
-  "vue",
-  "node.js",
-  "nodejs",
-  "python",
-  "java",
-  "sql",
-]);
-
-// True when a parenthetical is purely one or more known tools, e.g.
-// "(HubSpot)", "(Kubernetes)", "(AWS/Azure)". Combos must be all-tools so a
-// mixed tag like "(Mobile Apps/AI)" is kept.
-function isToolTag(inner: string): boolean {
-  const s = inner.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!s) return false;
-  const parts = s
-    .split(/\s*[/,|&+]\s*/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-  return parts.length > 0 && parts.every((part) => TOOL_SET.has(part));
-}
-
 export function normalizeJobTitle(value: string): string {
   const original = normalizeWhitespace(value);
   if (!original) return original;
 
-  let result = original.replace(
-    /\s*[([]\s*([^()[\]]*?)\s*[)\]]\s*\*?/g,
-    (match, inner: string) =>
-      isGenderTag(inner) ||
-      isLocationTag(inner) ||
-      isContractTag(inner) ||
-      isToolTag(inner)
-        ? " "
-        : match,
-  );
+  // Seniority is the one qualifier we keep — canonicalize abbreviations and
+  // unwrap parenthesized seniority to a bare word BEFORE stripping parens, so
+  // "(Junior) X" survives as "Junior X" instead of vanishing.
+  let result = canonicalizeSeniority(original);
+  result = unwrapParentheticalSeniority(result);
+  // Every remaining parenthetical/bracket group is a qualifier that belongs in
+  // the brief, not the title: gender/diversity, location, contract/work-mode,
+  // tools, and business domains. Strip them all.
+  result = result.replace(/\s*[([]\s*[^()[\]]*?\s*[)\]]\s*\*?/g, " ");
+  // Non-parenthesized trailing tails sources append after a separator or bare.
   result = result.replace(BARE_TRAILING_GENDER, "");
   result = result.replace(IN_CITY_RE, "");
   result = result.replace(SEP_LOCATION_RE, "");
   result = result.replace(BARE_WORKPLACE_RE, "");
   result = result.replace(SEP_CONTRACT_RE, "");
   result = result.replace(BARE_CONTRACT_RE, "");
-  result = canonicalizeSeniority(result);
-  result = unwrapParentheticalSeniority(result);
   result = result
     .replace(/\(\s*\)|\[\s*\]/g, " ")
     .replace(/\s{2,}/g, " ")
