@@ -899,7 +899,11 @@ export async function generateFinalPdf(
         job.id,
         {
           summary: job.tailoredSummary || "",
-          headline: job.tailoredHeadline || "",
+          // The CV headline is the role for THIS job: the tailored headline, or
+          // the cleaned job title, before falling back to the base résumé
+          // headline. Keeps it per-entry instead of a generic static title.
+          headline:
+            job.tailoredHeadline?.trim() || normalizeJobTitle(job.title) || "",
           skills: job.tailoredSkills ? JSON.parse(job.tailoredSkills) : [],
         },
         job.jobDescription || "",

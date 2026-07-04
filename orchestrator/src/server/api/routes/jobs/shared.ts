@@ -153,12 +153,18 @@ export function shouldEnqueueCoverLetterAutoPdfRegeneration(
   nextJob: Job,
 ): boolean {
   // Mirror the resume gate: only auto-rebuild a generated cover letter on a
-  // ready job, and only when the editable details actually changed.
+  // ready job. Rebuild when the editable details change (body, salutation,
+  // address …) OR when a job field the letter renders changes — the recipient
+  // (employer/location) or the header position (title/tailored headline).
   if (nextJob.status !== "ready") return false;
   if (nextJob.coverLetterSource !== "generated") return false;
   return (
     JSON.stringify(previousJob.coverLetterDetails ?? null) !==
-    JSON.stringify(nextJob.coverLetterDetails ?? null)
+      JSON.stringify(nextJob.coverLetterDetails ?? null) ||
+    previousJob.employer !== nextJob.employer ||
+    previousJob.location !== nextJob.location ||
+    previousJob.title !== nextJob.title ||
+    previousJob.tailoredHeadline !== nextJob.tailoredHeadline
   );
 }
 
