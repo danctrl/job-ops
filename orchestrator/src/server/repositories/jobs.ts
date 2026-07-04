@@ -712,8 +712,20 @@ export async function updateJob(
     }
   }
   const { locationEvidence, coverLetterDetails, ...updateFields } = input;
-  const clearsBriefForDescriptionEdit =
-    input.jobDescription !== undefined && input.jobBrief === undefined;
+  // Only invalidate the JD brief when the description text actually CHANGES —
+  // not merely because an unrelated edit (e.g. the Edit-details drawer, which
+  // always echoes the description back) includes an unchanged description.
+  let clearsBriefForDescriptionEdit = false;
+  if (input.jobDescription !== undefined && input.jobBrief === undefined) {
+    const [existing] = await db
+      .select({ jobDescription: jobs.jobDescription })
+      .from(jobs)
+      .where(and(jobsScopeFilter(), eq(jobs.id, id)))
+      .limit(1);
+    clearsBriefForDescriptionEdit =
+      (normalizeJobDescription(input.jobDescription) ?? "") !==
+      (existing?.jobDescription ?? "");
+  }
   const readyAtUpdate =
     input.readyAt !== undefined
       ? { readyAt: input.readyAt }
