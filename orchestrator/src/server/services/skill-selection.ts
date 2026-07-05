@@ -94,16 +94,33 @@ function masterKeywords(items: readonly SkillItem[]): string[] {
   return out;
 }
 
-/** True if the keyword corresponds to a real master skill (allowing wording variants). */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** True if `needle` appears as a whole word inside `haystack`. */
+function containsWord(haystack: string, needle: string): boolean {
+  if (needle.length < 2) return false;
+  return new RegExp(`(?<![a-z0-9])${escapeRegExp(needle)}(?![a-z0-9])`).test(
+    haystack,
+  );
+}
+
+/**
+ * True if the keyword corresponds to a real master skill. Allows wording
+ * variants (calculateSimilarity) and ATS dual-terms like "Kubernetes (K8s)"
+ * or "Infrastructure as Code (IaC)" where a real skill appears as a word
+ * inside the candidate.
+ */
 function isRealSkill(keyword: string, masterTerms: string[]): boolean {
   const candidate = normalizeTerm(keyword);
   if (!candidate) return false;
   for (const term of masterTerms) {
-    if (
-      calculateSimilarity(candidate, normalizeTerm(term)) >= VALID_SIMILARITY
-    ) {
+    const normalizedTerm = normalizeTerm(term);
+    if (calculateSimilarity(candidate, normalizedTerm) >= VALID_SIMILARITY) {
       return true;
     }
+    if (containsWord(candidate, normalizedTerm)) return true;
   }
   return false;
 }

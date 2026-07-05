@@ -74,6 +74,17 @@ describe("enforceSkillGuardrails", () => {
     expect(allKeywords(result)).toContain("HTML");
   });
 
+  it("keeps an ATS dual-term that embeds a real skill (Docker (containers))", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "DevOps", keywords: ["Docker (containers)"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
+    });
+    expect(allKeywords(result)).toContain("Docker (containers)");
+  });
+
   it("dedupes keywords across groups", () => {
     const llm: TailoredSkillGroup[] = [
       { name: "A", keywords: ["Python"] },

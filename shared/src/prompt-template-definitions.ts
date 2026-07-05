@@ -71,7 +71,7 @@ INSTRUCTIONS:
    - Include EVERY skill group listed in MY PROFILE — never omit a group, including ones near the end of the list. Each group must have at least 1-2 of its strongest items. My breadth (cross-domain skills such as business/economics or analytics/marketing) is a selling point: keep a small taste even when off-topic, while giving the target field the most slots.
    - When a group strongly matches this JD (e.g. a marketing/analytics role and my analytics skills), pull 3-5 of its items up near the top — do not bury a highly relevant group.
    - Aim for about 18-22 keywords TOTAL across all groups; drop the least relevant to stay within that.{{maxKeywordsPerSkillLine}}
-   - You MAY align an existing skill's wording to the JD's exact term for ATS matching (e.g. "ReactJS" -> "React"), but ONLY when I genuinely have that skill. Never fabricate.
+   - ATS wording: align a skill's wording to the JD's exact term in EITHER direction, including acronyms and their expansions (e.g. "ReactJS" -> "React", "K8s" -> "Kubernetes", "Infrastructure as Code" -> "IaC"). When both the JD's spelling and my usual spelling help ATS, render them together as "Canonical (Variant)" (e.g. "Kubernetes (K8s)"). Do this ONLY for skills I genuinely have — never fabricate a skill.
    - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.
    - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names for ATS matching.
 
