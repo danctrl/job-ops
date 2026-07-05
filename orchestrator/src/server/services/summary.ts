@@ -14,7 +14,7 @@ import {
   getEffectivePromptTemplate,
   renderPromptTemplate,
 } from "./prompt-templates";
-import { selectRelevantSkills } from "./skill-selection";
+import { collectBriefTerms, enforceSkillGuardrails } from "./skill-selection";
 import {
   getWritingStyle,
   stripKeywordLimitFromConstraints,
@@ -75,21 +75,6 @@ const TAILORING_SCHEMA: JsonSchemaDefinition = {
 };
 
 /** Clone the profile with its skills pre-filtered to the job brief. */
-function withRelevantSkills(
-  profile: ResumeProfile,
-  brief: JobBrief | null | undefined,
-): ResumeProfile {
-  const skills = profile.sections?.skills;
-  if (!skills) return profile;
-  return {
-    ...profile,
-    sections: {
-      ...profile.sections,
-      skills: { ...skills, items: selectRelevantSkills(skills.items, brief) },
-    },
-  };
-}
-
 /**
  * Generate tailored resume content (summary, headline, skills) for a job.
  */
@@ -102,13 +87,13 @@ export async function generateTailoring(
     resolveLlmModel("tailoring"),
     getWritingStyle(),
   ]);
-  // Deterministic pre-filter: the LLM only sees skills relevant to this job's
-  // brief and just polishes them — it does not select, invent, or drop skills.
-  const tailoringProfile = withRelevantSkills(profile, brief);
+  // The LLM selects skills from the full (cleaned) master; deterministic
+  // guardrails below validate, cap, and floor its output.
   const prompt = await buildTailoringPrompt(
-    tailoringProfile,
+    profile,
     jobDescription,
     writingStyle,
+    brief,
   );
 
   const llm = await createConfiguredLlmService("tailoring");
@@ -143,7 +128,7 @@ export async function generateTailoring(
     data: {
       summary: sanitizeText(summary || ""),
       headline: sanitizeText(headline || ""),
-      skills: skills || [],
+      skills: enforceSkillGuardrails(skills, profile.sections?.skills?.items),
     },
   };
 }
@@ -168,6 +153,7 @@ async function buildTailoringPrompt(
   profile: ResumeProfile,
   jd: string,
   writingStyle: Awaited<ReturnType<typeof getWritingStyle>>,
+  brief?: JobBrief | null,
 ): Promise<string> {
   const resolvedLanguage = resolveWritingOutputLanguage({
     style: writingStyle,
@@ -212,6 +198,14 @@ async function buildTailoringPrompt(
     jobDescription: jd,
     profileJson: JSON.stringify(relevantProfile, null, 2),
     outputLanguage,
+    jdKeywordsLine: (() => {
+      const terms = collectBriefTerms(brief);
+      return terms.length
+        ? `\nJD KEY REQUIREMENTS (extracted — prioritize these when selecting skills):\n${terms
+            .map((t) => `- ${t}`)
+            .join("\n")}\n`
+        : "";
+    })(),
     tone: writingStyle.tone,
     formality: writingStyle.formality,
     summaryMaxWordsLine:

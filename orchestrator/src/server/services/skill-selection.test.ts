@@ -2,27 +2,12 @@ import type { JobBrief } from "@shared/types";
 import { describe, expect, it } from "vitest";
 import {
   collectBriefTerms,
+  enforceSkillGuardrails,
   type SkillItem,
-  selectRelevantSkills,
+  type TailoredSkillGroup,
 } from "./skill-selection";
 
-function makeBrief(overrides: Partial<JobBrief> = {}): JobBrief {
-  return {
-    role_summary: "",
-    skills_and_domain_highlights: [],
-    tools_mentioned: [],
-    they_want: [],
-    company_offers: [],
-    missing_or_unclear: [],
-    ...overrides,
-  };
-}
-
-function makeItem(
-  name: string,
-  keywords: string[],
-  overrides: Partial<SkillItem> = {},
-): SkillItem {
+function makeItem(name: string, keywords: string[]): SkillItem {
   return {
     id: name.toLowerCase().replace(/\s+/g, "-"),
     name,
@@ -30,96 +15,115 @@ function makeItem(
     level: 3,
     keywords,
     visible: true,
-    ...overrides,
   };
 }
 
+function total(groups: TailoredSkillGroup[]): number {
+  return groups.reduce((n, g) => n + g.keywords.length, 0);
+}
+
+function allKeywords(groups: TailoredSkillGroup[]): string[] {
+  return groups.flatMap((g) => g.keywords);
+}
+
+const MASTER: SkillItem[] = [
+  makeItem("Programming", ["Python", "JavaScript", "TypeScript", "HTML5"]),
+  makeItem("DevOps", ["Docker", "Podman", "CI/CD"]),
+  makeItem("Business", ["Strategy & Management", "Account Management"]),
+];
+
 describe("collectBriefTerms", () => {
   it("merges, normalizes and dedupes the three brief lists", () => {
-    const brief = makeBrief({
+    const brief: JobBrief = {
+      role_summary: "",
       skills_and_domain_highlights: ["Kubernetes", "  CI/CD "],
       tools_mentioned: ["kubernetes", "Terraform"],
       they_want: ["CI/CD"],
-    });
+      company_offers: [],
+      missing_or_unclear: [],
+    };
     expect(collectBriefTerms(brief)).toEqual([
       "kubernetes",
       "ci/cd",
       "terraform",
     ]);
   });
-
-  it("returns [] for null brief", () => {
-    expect(collectBriefTerms(null)).toEqual([]);
-  });
 });
 
-describe("selectRelevantSkills", () => {
-  it("keeps keywords present in the brief and drops the rest", () => {
-    const items = [
-      makeItem("Backend", ["Kubernetes", "Photoshop", "Terraform"]),
+describe("enforceSkillGuardrails", () => {
+  it("drops keywords the LLM invented (not in the master)", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "Programming", keywords: ["Python", "Rust"] },
     ];
-    const brief = makeBrief({
-      skills_and_domain_highlights: ["Kubernetes", "Terraform"],
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
     });
-    const result = selectRelevantSkills(items, brief);
-    expect(result).toHaveLength(1);
-    expect(result[0].keywords).toEqual(["Kubernetes", "Terraform"]);
+    expect(allKeywords(result)).toContain("Python");
+    expect(allKeywords(result)).not.toContain("Rust");
   });
 
-  it("matches case-insensitively", () => {
-    const items = [makeItem("Cloud", ["kubernetes"])];
-    const brief = makeBrief({ tools_mentioned: ["Kubernetes"] });
-    expect(selectRelevantSkills(items, brief)[0].keywords).toEqual([
-      "kubernetes",
-    ]);
-  });
-
-  it("drops a category once all its keywords are irrelevant", () => {
-    const items = [
-      makeItem("Design", ["Photoshop", "Figma"]),
-      makeItem("Ops", ["Docker"]),
+  it("keeps a wording variant of a real skill (HTML ~ HTML5)", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "Programming", keywords: ["HTML"] },
     ];
-    const brief = makeBrief({ tools_mentioned: ["Docker"] });
-    const result = selectRelevantSkills(items, brief);
-    expect(result.map((i) => i.name)).toEqual(["Ops"]);
-  });
-
-  it("keeps a keyword-less category when the category name matches", () => {
-    const items = [makeItem("Kubernetes", [])];
-    const brief = makeBrief({ skills_and_domain_highlights: ["Kubernetes"] });
-    const result = selectRelevantSkills(items, brief);
-    expect(result).toHaveLength(1);
-    expect(result[0].name).toBe("Kubernetes");
-    expect(result[0].keywords).toEqual([]);
-  });
-
-  it("enforces the global keyword cap by score", () => {
-    const items = [
-      makeItem("A", ["Docker", "Kubernetes", "Terraform", "Ansible"]),
-    ];
-    const brief = makeBrief({
-      skills_and_domain_highlights: [
-        "Docker",
-        "Kubernetes",
-        "Terraform",
-        "Ansible",
-      ],
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
     });
-    const result = selectRelevantSkills(items, brief, { maxTotal: 2 });
-    const total = result.reduce((n, i) => n + i.keywords.length, 0);
-    expect(total).toBe(2);
+    expect(allKeywords(result)).toContain("HTML");
   });
 
-  it("passes items through unchanged when the brief has no terms", () => {
-    const items = [makeItem("Anything", ["Whatever", "Random"])];
-    expect(selectRelevantSkills(items, makeBrief())).toEqual(items);
-    expect(selectRelevantSkills(items, null)).toEqual(items);
+  it("dedupes keywords across groups", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "A", keywords: ["Python"] },
+      { name: "B", keywords: ["python"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
+    });
+    expect(total(result)).toBe(1);
   });
 
-  it("does not mutate the input items", () => {
-    const items = [makeItem("Ops", ["Docker", "Photoshop"])];
-    const snapshot = JSON.parse(JSON.stringify(items));
-    selectRelevantSkills(items, makeBrief({ tools_mentioned: ["Docker"] }));
-    expect(items).toEqual(snapshot);
+  it("caps the total number of keywords", () => {
+    const llm: TailoredSkillGroup[] = [
+      {
+        name: "Programming",
+        keywords: ["Python", "JavaScript", "TypeScript", "HTML5"],
+      },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 2,
+    });
+    expect(total(result)).toBe(2);
+  });
+
+  it("backfills from the master when the LLM returns too few (never sparse)", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "Programming", keywords: ["Python"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 5,
+      maxTotal: 50,
+    });
+    expect(total(result)).toBeGreaterThanOrEqual(5);
+    expect(allKeywords(result)).toContain("Python");
+  });
+
+  it("never returns empty when the master has skills, even if the LLM gave nothing", () => {
+    expect(
+      total(enforceSkillGuardrails([], MASTER, { minTotal: 6 })).valueOf(),
+    ).toBeGreaterThanOrEqual(6);
+    expect(
+      total(enforceSkillGuardrails(null, MASTER, { minTotal: 6 })),
+    ).toBeGreaterThanOrEqual(6);
+  });
+
+  it("returns empty only when the master itself is empty", () => {
+    expect(
+      enforceSkillGuardrails([{ name: "X", keywords: ["Y"] }], []),
+    ).toEqual([]);
   });
 });

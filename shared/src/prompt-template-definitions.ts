@@ -32,6 +32,7 @@ Writing style formality: {{formality}}.
     placeholders: [
       "jobDescription",
       "profileJson",
+      "jdKeywordsLine",
       "outputLanguage",
       "tone",
       "formality",
@@ -49,7 +50,7 @@ JOB DESCRIPTION (JD):
 
 MY PROFILE:
 {{profileJson}}
-
+{{jdKeywordsLine}}
 INSTRUCTIONS:
 
 1. "headline" (String):
@@ -64,13 +65,14 @@ INSTRUCTIONS:
    - Use the profile to add context.
    - Write the summary in {{outputLanguage}}.
 
-3. "skills" (Array of Objects):
-   - You are given a skills section that has ALREADY been pre-selected as relevant to this job. Work ONLY with the provided items and keywords.
-   - Do NOT add, invent, or infer new skills or keywords. Do NOT drop any provided keyword.
-   - You MAY reorder keywords and align an existing keyword's wording to the JD's exact term (e.g. "ReactJS" -> "React"), but never introduce a term that is not already present.
-   - Keep my original skill levels and categories.{{maxKeywordsPerSkillLine}}
-   - Return the full "items" array exactly as provided (after any reordering/renaming), preserving the structure: { "name": "Frontend", "keywords": [...] }.
-   - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names when that helps ATS matching.
+3. "skills" (Array of Objects) — SELECT and prioritize from MY PROFILE:
+   - Choose the skills from MY PROFILE that best fit this job. Select ONLY from skills I actually list — never invent or add a skill that is not in MY PROFILE.
+   - Prioritize skills matching the JD and JD KEY REQUIREMENTS; put the most relevant first.
+   - Keep EVERY skill group from my profile represented with at least 1-2 of its strongest items — do NOT drop a whole group. My breadth (including cross-domain skills such as business/economics) is a selling point: keep a small taste even when off-topic for this role, while giving the target field the most slots.
+   - Aim for about 18-22 keywords TOTAL across all groups; drop the least relevant to stay within that.{{maxKeywordsPerSkillLine}}
+   - You MAY align an existing skill's wording to the JD's exact term for ATS matching (e.g. "ReactJS" -> "React"), but ONLY when I genuinely have that skill. Never fabricate.
+   - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.
+   - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names for ATS matching.
 
 WRITING STYLE PREFERENCES:
 - Tone: {{tone}}

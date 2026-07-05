@@ -1,11 +1,15 @@
 /**
- * Deterministic pre-filter that selects which resume skills are relevant to a
- * specific job, checked against the already-extracted job brief.
+ * Post-LLM guardrails for the tailored skills section.
  *
- * Runs BEFORE the tailoring LLM: the model only sees the surviving skills and
- * polishes their wording/order — it does not select, invent, or drop skills.
- * This is what makes different jobs produce different skill sets, and keeps the
- * rendered count bounded.
+ * The tailoring LLM SELECTS and prioritizes skills from the (full, cleaned)
+ * master profile. These guardrails run on its output to guarantee correctness
+ * deterministically:
+ *   - anti-invention: every returned keyword must correspond to a real master
+ *     skill (wording variants like "HTML" ~ "HTML5" are allowed);
+ *   - dedup across the whole section;
+ *   - a hard cap so the section never becomes a dump;
+ *   - a floor: if the LLM returned too few (or nothing usable), backfill from
+ *     the master so a CV never renders an empty/sparse skills section.
  */
 
 import { calculateSimilarity } from "@shared/job-matching";
@@ -17,19 +21,22 @@ type SkillsSection = NonNullable<
 >;
 export type SkillItem = NonNullable<SkillsSection["items"]>[number];
 
-interface ScoredKeyword {
-  kw: string;
-  score: number;
+/** A tailored skill group as returned by the LLM / rendered into the CV. */
+export interface TailoredSkillGroup {
+  name: string;
+  keywords: string[];
 }
 
-/** calculateSimilarity is 0–100; a keyword is kept at/above this score. */
-export const DEFAULT_SKILL_THRESHOLD = 80;
-/** Hard cap on total surviving keywords across all categories (menge backstop). */
-export const DEFAULT_MAX_TOTAL_KEYWORDS = 24;
+/** Upper bound on total keywords across all groups (no dump). */
+export const DEFAULT_MAX_TOTAL_KEYWORDS = 22;
+/** Lower bound; below this we backfill from the master (never sparse). */
+export const DEFAULT_MIN_TOTAL_KEYWORDS = 12;
+/** A returned keyword is considered real if it scores at least this vs a master term. */
+const VALID_SIMILARITY = 70;
 
-export interface SkillSelectionOptions {
-  threshold?: number;
+export interface SkillGuardrailOptions {
   maxTotal?: number;
+  minTotal?: number;
 }
 
 function normalizeTerm(value: string): string {
@@ -37,8 +44,8 @@ function normalizeTerm(value: string): string {
 }
 
 /**
- * Flatten the job brief into a deduped set of normalized reference terms the
- * resume skills are matched against.
+ * Flatten the job brief into a deduped set of normalized reference terms.
+ * Used to hint the prompt (not for dropping).
  */
 export function collectBriefTerms(
   brief: JobBrief | null | undefined,
@@ -61,85 +68,95 @@ export function collectBriefTerms(
   return terms;
 }
 
-/** Best similarity (0–100) of a candidate term against any brief term. */
-function bestScore(candidate: string, briefTerms: string[]): number {
-  const normalized = normalizeTerm(candidate);
-  if (!normalized) return 0;
-  let best = 0;
-  for (const term of briefTerms) {
-    const score = calculateSimilarity(normalized, term);
-    if (score > best) best = score;
-    if (best >= 100) break;
+function masterKeywords(items: readonly SkillItem[]): string[] {
+  const out: string[] = [];
+  for (const item of items) {
+    if (typeof item.name === "string" && item.name.trim()) out.push(item.name);
+    const kws = Array.isArray(item.keywords) ? item.keywords : [];
+    for (const kw of kws) {
+      if (typeof kw === "string" && kw.trim()) out.push(kw);
+    }
   }
-  return best;
+  return out;
+}
+
+/** True if the keyword corresponds to a real master skill (allowing wording variants). */
+function isRealSkill(keyword: string, masterTerms: string[]): boolean {
+  const candidate = normalizeTerm(keyword);
+  if (!candidate) return false;
+  for (const term of masterTerms) {
+    if (
+      calculateSimilarity(candidate, normalizeTerm(term)) >= VALID_SIMILARITY
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
- * Return a new skills-items array containing only keywords/categories relevant
- * to the job brief. Does not mutate the input.
- *
- * Fallback: when the brief carries no usable terms, the items are returned
- * unchanged so the skills section never renders empty.
+ * Validate, dedup, cap and floor the LLM's selected skills against the master.
+ * Returns groups ready to render. Never returns an empty list when the master
+ * has skills.
  */
-export function selectRelevantSkills(
-  items: readonly SkillItem[] | undefined | null,
-  brief: JobBrief | null | undefined,
-  options: SkillSelectionOptions = {},
-): SkillItem[] {
-  const threshold = options.threshold ?? DEFAULT_SKILL_THRESHOLD;
+export function enforceSkillGuardrails(
+  llmSkills: readonly TailoredSkillGroup[] | undefined | null,
+  masterItems: readonly SkillItem[] | undefined | null,
+  options: SkillGuardrailOptions = {},
+): TailoredSkillGroup[] {
   const maxTotal = options.maxTotal ?? DEFAULT_MAX_TOTAL_KEYWORDS;
-  const list = Array.isArray(items) ? [...items] : [];
+  const minTotal = options.minTotal ?? DEFAULT_MIN_TOTAL_KEYWORDS;
+  const master = Array.isArray(masterItems) ? masterItems : [];
+  const masterTerms = masterKeywords(master);
 
-  const briefTerms = collectBriefTerms(brief);
-  if (briefTerms.length === 0) return list;
+  const seen = new Set<string>();
+  const groups: TailoredSkillGroup[] = [];
+  const groupByName = new Map<string, TailoredSkillGroup>();
 
-  // Score every keyword and the category name against the brief.
-  const scored = list.map((item) => {
-    const rawKeywords: string[] = Array.isArray(item.keywords)
-      ? item.keywords.filter(
-          (kw: unknown): kw is string =>
-            typeof kw === "string" && kw.trim() !== "",
-        )
-      : [];
-    const keywords: ScoredKeyword[] = rawKeywords.map((kw) => ({
-      kw,
-      score: bestScore(kw, briefTerms),
-    }));
-    const nameScore = item.name ? bestScore(item.name, briefTerms) : 0;
-    return { item, keywords, nameScore };
-  });
+  const addKeyword = (groupName: string, keyword: string): boolean => {
+    const key = normalizeTerm(keyword);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    let group = groupByName.get(groupName);
+    if (!group) {
+      group = { name: groupName, keywords: [] };
+      groupByName.set(groupName, group);
+      groups.push(group);
+    }
+    group.keywords.push(keyword);
+    return true;
+  };
 
-  // Keep keywords at/above threshold; keep a category if any keyword survives
-  // or the category name itself matches (covers single-skill, keyword-less items).
-  let kept = scored
-    .map((entry) => ({
-      item: entry.item,
-      keptKw: entry.keywords.filter((k) => k.score >= threshold),
-      keepViaName: entry.nameScore >= threshold,
-    }))
-    .filter((entry) => entry.keptKw.length > 0 || entry.keepViaName);
+  const totalKeywords = () =>
+    groups.reduce((sum, group) => sum + group.keywords.length, 0);
 
-  // Global cap: keep the highest-scoring keywords overall, then drop emptied
-  // categories (name-matched categories survive regardless).
-  const totalKept = kept.reduce((sum, entry) => sum + entry.keptKw.length, 0);
-  if (totalKept > maxTotal) {
-    const ranked = kept
-      .flatMap((entry, index) =>
-        entry.keptKw.map((k) => ({ index, kw: k.kw, score: k.score })),
-      )
-      .sort((a, b) => b.score - a.score)
-      .slice(0, maxTotal);
-    const allowed = new Set(ranked.map((r) => `${r.index}::${r.kw}`));
-    kept = kept
-      .map((entry, index) => ({
-        ...entry,
-        keptKw: entry.keptKw.filter((k) => allowed.has(`${index}::${k.kw}`)),
-      }))
-      .filter((entry) => entry.keptKw.length > 0 || entry.keepViaName);
+  // 1. Take the LLM's selection, in order, keeping only real (non-invented) skills.
+  for (const group of llmSkills ?? []) {
+    if (!group || typeof group.name !== "string") continue;
+    const kws = Array.isArray(group.keywords) ? group.keywords : [];
+    for (const kw of kws) {
+      if (typeof kw !== "string") continue;
+      if (totalKeywords() >= maxTotal) break;
+      if (isRealSkill(kw, masterTerms)) addKeyword(group.name, kw);
+    }
   }
 
-  return kept.map((entry) => ({
-    ...entry.item,
-    keywords: entry.keptKw.map((k) => k.kw),
-  }));
+  // 2. Floor: if too few survived (or the LLM produced nothing usable),
+  //    backfill from the master in its original order until we reach minTotal.
+  if (totalKeywords() < minTotal) {
+    for (const item of master) {
+      if (totalKeywords() >= minTotal) break;
+      const groupName =
+        typeof item.name === "string" && item.name.trim()
+          ? item.name
+          : "Skills";
+      const kws = Array.isArray(item.keywords) ? item.keywords : [];
+      for (const kw of kws) {
+        if (totalKeywords() >= minTotal) break;
+        if (typeof kw === "string") addKeyword(groupName, kw);
+      }
+    }
+  }
+
+  return groups.filter((group) => group.keywords.length > 0);
 }

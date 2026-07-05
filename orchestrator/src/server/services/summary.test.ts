@@ -332,7 +332,7 @@ describe("generateTailoring", () => {
     expect(prompt).not.toContain("keep under 90 words");
   });
 
-  it("pre-filters skills to the job brief before prompting", async () => {
+  it("passes the full master skills and JD key requirements into the prompt", async () => {
     vi.mocked(getWritingStyle).mockResolvedValue({
       tone: "friendly",
       formality: "low",
@@ -358,7 +358,7 @@ describe("generateTailoring", () => {
               description: "",
               level: 3,
               visible: true,
-              keywords: ["Kubernetes", "Photoshop"],
+              keywords: ["Kubernetes", "Ansible"],
             },
           ],
         },
@@ -376,7 +376,57 @@ describe("generateTailoring", () => {
     await generateTailoring("Build platforms", profile, brief);
 
     const prompt = callJsonMock.mock.calls.at(-1)?.[0]?.messages?.[0]?.content;
-    expect(prompt).toContain("Kubernetes");
-    expect(prompt).not.toContain("Photoshop");
+    // Full master is handed to the LLM (no pre-filter); JD terms are injected.
+    expect(prompt).toContain("Ansible");
+    expect(prompt).toContain("JD KEY REQUIREMENTS");
+  });
+
+  it("guardrails the returned skills: drops inventions and never returns empty", async () => {
+    vi.mocked(getWritingStyle).mockResolvedValue({
+      tone: "friendly",
+      formality: "low",
+      constraints: "",
+      doNotUse: "",
+      languageMode: "manual",
+      manualLanguage: "english",
+      summaryMaxWords: null,
+      maxKeywordsPerSkill: null,
+    });
+    callJsonMock.mockResolvedValue({
+      success: true,
+      data: {
+        summary: "s",
+        headline: "h",
+        // "Rust" is not in the master and must be dropped.
+        skills: [{ name: "Ops", keywords: ["Kubernetes", "Rust"] }],
+      },
+    });
+
+    const profile: ResumeProfile = {
+      basics: { name: "Test User", label: "Engineer" },
+      sections: {
+        skills: {
+          id: "skills",
+          visible: true,
+          name: "Skills",
+          items: [
+            {
+              id: "1",
+              name: "Ops",
+              description: "",
+              level: 3,
+              visible: true,
+              keywords: ["Kubernetes", "Ansible", "Docker"],
+            },
+          ],
+        },
+      },
+    };
+
+    const result = await generateTailoring("Build platforms", profile);
+    const kept = (result.data?.skills ?? []).flatMap((g) => g.keywords);
+    expect(kept).toContain("Kubernetes");
+    expect(kept).not.toContain("Rust");
+    expect(kept.length).toBeGreaterThan(0);
   });
 });
