@@ -34,6 +34,13 @@ export interface ResumeSkillsSettings {
   excludedGroupIds: string[];
 }
 
+export interface TailoringFeaturesSettings {
+  tailorExperience: boolean;
+  summaryKeywordPush: boolean;
+  softSkillsOnlyIfMentioned: boolean;
+  showCoverageScore: boolean;
+}
+
 export const LLM_PROVIDER_VALUES = [
   "openrouter",
   "lmstudio",
@@ -284,6 +291,7 @@ export interface AppSettings {
   jobCompleteWebhookUrl: Resolved<string>;
   resumeProjects: Resolved<ResumeProjectsSettings>;
   resumeSkills: Resolved<ResumeSkillsSettings>;
+  tailoringFeatures: Resolved<TailoringFeaturesSettings>;
   pdfRenderer: Resolved<PdfRenderer>;
   typstTheme: Resolved<TypstTheme>;
   latexTheme: Resolved<LatexTheme>;

@@ -7,6 +7,7 @@ import type {
   JobBrief,
   ResumeProfile,
   ResumeSkillsSettings,
+  TailoringFeaturesSettings,
 } from "@shared/types";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
@@ -87,6 +88,7 @@ export async function generateTailoring(
   profile: ResumeProfile,
   brief?: JobBrief | null,
   skillsSettings?: ResumeSkillsSettings | null,
+  features?: TailoringFeaturesSettings | null,
 ): Promise<TailoringResult> {
   const [model, writingStyle] = await Promise.all([
     resolveLlmModel("tailoring"),
@@ -101,6 +103,7 @@ export async function generateTailoring(
     writingStyle,
     brief,
     excludedGroupIds,
+    features,
   );
 
   const llm = await createConfiguredLlmService("tailoring");
@@ -179,6 +182,7 @@ async function buildTailoringPrompt(
   writingStyle: Awaited<ReturnType<typeof getWritingStyle>>,
   brief?: JobBrief | null,
   excludedGroupIds: readonly string[] = [],
+  features?: TailoringFeaturesSettings | null,
 ): Promise<string> {
   const resolvedLanguage = resolveWritingOutputLanguage({
     style: writingStyle,
@@ -231,6 +235,12 @@ async function buildTailoringPrompt(
             .join("\n")}\n`
         : "";
     })(),
+    summaryKeywordPushLine: features?.summaryKeywordPush
+      ? "\n   - Weave in 2-3 of the JD KEY REQUIREMENTS I genuinely have, using the JD's exact wording."
+      : "",
+    softSkillRuleLine: features?.softSkillsOnlyIfMentioned
+      ? "\n   - Include soft skills (e.g. communication, teamwork, leadership) only if the JD explicitly names them."
+      : "",
     tone: writingStyle.tone,
     formality: writingStyle.formality,
     summaryMaxWordsLine:

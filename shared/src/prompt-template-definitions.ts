@@ -37,7 +37,9 @@ Writing style formality: {{formality}}.
       "tone",
       "formality",
       "summaryMaxWordsLine",
+      "summaryKeywordPushLine",
       "maxKeywordsPerSkillLine",
+      "softSkillRuleLine",
       "constraintsBullet",
       "avoidTermsBullet",
     ] as const,
@@ -63,7 +65,7 @@ INSTRUCTIONS:
    - Keep it concise, warm, and confident.{{summaryMaxWordsLine}}
    - Do NOT invent experience.
    - Use the profile to add context.
-   - Write the summary in {{outputLanguage}}.
+   - Write the summary in {{outputLanguage}}.{{summaryKeywordPushLine}}
 
 3. "skills" (Array of Objects) — SELECT and prioritize from MY PROFILE:
    - Choose the skills from MY PROFILE that best fit this job. Select ONLY from skills I actually list — never invent or add a skill that is not in MY PROFILE.
@@ -72,7 +74,7 @@ INSTRUCTIONS:
    - When a group strongly matches this JD (e.g. a marketing/analytics role and my analytics skills), pull 3-5 of its items up near the top — do not bury a highly relevant group.
    - Aim for about 18-22 keywords TOTAL across all groups; drop the least relevant to stay within that.{{maxKeywordsPerSkillLine}}
    - ATS wording: align a skill's wording to the JD's exact term in EITHER direction, including acronyms and their expansions (e.g. "ReactJS" -> "React", "K8s" -> "Kubernetes", "Infrastructure as Code" -> "IaC"). When both the JD's spelling and my usual spelling help ATS, render them together as "Canonical (Variant)" (e.g. "Kubernetes (K8s)"). Do this ONLY for skills I genuinely have — never fabricate a skill.
-   - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.
+   - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.{{softSkillRuleLine}}
    - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names for ATS matching.
 
 WRITING STYLE PREFERENCES:

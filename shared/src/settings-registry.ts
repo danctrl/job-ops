@@ -26,6 +26,7 @@ import {
   type PdfRenderer,
   type ResumeProjectsSettings,
   type ResumeSkillsSettings,
+  type TailoringFeaturesSettings,
   TYPST_THEME_VALUES,
   type TypstTheme,
 } from "./types/settings";
@@ -331,6 +332,13 @@ export const resumeSkillsSchema = z.object({
   excludedGroupIds: z.array(z.string().trim().min(1)).max(200),
 });
 
+export const tailoringFeaturesSchema = z.object({
+  tailorExperience: z.boolean(),
+  summaryKeywordPush: z.boolean(),
+  softSkillsOnlyIfMentioned: z.boolean(),
+  showCoverageScore: z.boolean(),
+});
+
 export const settingsRegistry = {
   // --- Typed Settings ---
   model: {
@@ -450,6 +458,29 @@ export const settingsRegistry = {
     },
     serialize: (
       value: ResumeSkillsSettings | null | undefined,
+    ): string | null => {
+      return value ? JSON.stringify(value) : null;
+    },
+  },
+  tailoringFeatures: {
+    kind: "typed" as const,
+    schema: tailoringFeaturesSchema,
+    default: (): TailoringFeaturesSettings => ({
+      tailorExperience: false,
+      summaryKeywordPush: true,
+      softSkillsOnlyIfMentioned: true,
+      showCoverageScore: true,
+    }),
+    parse: (raw: string | undefined): TailoringFeaturesSettings | null => {
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    },
+    serialize: (
+      value: TailoringFeaturesSettings | null | undefined,
     ): string | null => {
       return value ? JSON.stringify(value) : null;
     },

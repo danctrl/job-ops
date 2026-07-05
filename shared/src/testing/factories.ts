@@ -172,6 +172,21 @@ export const createAppSettings = (
     default: { maxKeywords: 22, lockedGroupIds: [], excludedGroupIds: [] },
     override: null,
   },
+  tailoringFeatures: {
+    value: {
+      tailorExperience: false,
+      summaryKeywordPush: true,
+      softSkillsOnlyIfMentioned: true,
+      showCoverageScore: true,
+    },
+    default: {
+      tailorExperience: false,
+      summaryKeywordPush: true,
+      softSkillsOnlyIfMentioned: true,
+      showCoverageScore: true,
+    },
+    override: null,
+  },
   pdfRenderer: {
     value: "rxresume",
     default: "rxresume",
