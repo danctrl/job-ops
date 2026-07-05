@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import {
+  enforceExperienceGuardrails,
+  extractExperienceBullets,
+  type MasterExperienceItem,
+} from "./experience-tailoring";
+
+const MASTER: MasterExperienceItem[] = [
+  {
+    id: "exp-1",
+    summary:
+      "Reduced wait times by 45% across 10-15 cases per shift.\nBuilt CI/CD pipelines.",
+  },
+];
+
+describe("extractExperienceBullets", () => {
+  it("splits newline bullets and strips HTML lists", () => {
+    expect(extractExperienceBullets("a\nb")).toEqual(["a", "b"]);
+    expect(
+      extractExperienceBullets("<ul><li>one</li><li>two</li></ul>"),
+    ).toEqual(["one", "two"]);
+  });
+});
+
+describe("enforceExperienceGuardrails", () => {
+  it("keeps rephrased bullets that preserve the original numbers", () => {
+    const result = enforceExperienceGuardrails(
+      [
+        {
+          id: "exp-1",
+          bullets: [
+            "Cut wait times 45% while resolving 10-15 cases per shift.",
+            "Automated delivery with CI/CD pipelines.",
+          ],
+        },
+      ],
+      MASTER,
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0].bullets[0]).toContain("45%");
+  });
+
+  it("falls back to the original bullets when a number was fabricated", () => {
+    const result = enforceExperienceGuardrails(
+      [{ id: "exp-1", bullets: ["Boosted revenue by 90% single-handedly."] }],
+      MASTER,
+    );
+    // 90% never appeared in the original -> revert to original bullets
+    expect(result[0].bullets).toEqual(
+      extractExperienceBullets(MASTER[0].summary),
+    );
+  });
+
+  it("caps the bullet count to the original", () => {
+    const result = enforceExperienceGuardrails(
+      [{ id: "exp-1", bullets: ["a", "b", "c", "d"] }],
+      MASTER,
+    );
+    expect(result[0].bullets).toHaveLength(2);
+  });
+
+  it("drops entries whose id has no master match (no invented experience)", () => {
+    const result = enforceExperienceGuardrails(
+      [{ id: "ghost", bullets: ["Invented job."] }],
+      MASTER,
+    );
+    expect(result).toEqual([]);
+  });
+
+  it("returns [] for empty input", () => {
+    expect(enforceExperienceGuardrails(null, MASTER)).toEqual([]);
+    expect(enforceExperienceGuardrails([], MASTER)).toEqual([]);
+  });
+});

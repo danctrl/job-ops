@@ -40,6 +40,7 @@ Writing style formality: {{formality}}.
       "summaryKeywordPushLine",
       "maxKeywordsPerSkillLine",
       "softSkillRuleLine",
+      "experienceInstructionsBlock",
       "constraintsBullet",
       "avoidTermsBullet",
     ] as const,
@@ -75,7 +76,7 @@ INSTRUCTIONS:
    - Aim for about 18-22 keywords TOTAL across all groups; drop the least relevant to stay within that.{{maxKeywordsPerSkillLine}}
    - ATS wording: align a skill's wording to the JD's exact term in EITHER direction, including acronyms and their expansions (e.g. "ReactJS" -> "React", "K8s" -> "Kubernetes", "Infrastructure as Code" -> "IaC"). When both the JD's spelling and my usual spelling help ATS, render them together as "Canonical (Variant)" (e.g. "Kubernetes (K8s)"). Do this ONLY for skills I genuinely have — never fabricate a skill.
    - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.{{softSkillRuleLine}}
-   - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names for ATS matching.
+   - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names for ATS matching.{{experienceInstructionsBlock}}
 
 WRITING STYLE PREFERENCES:
 - Tone: {{tone}}

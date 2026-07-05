@@ -695,6 +695,7 @@ export async function summarizeJob(
       let tailoredSummary = job.tailoredSummary;
       let tailoredHeadline = job.tailoredHeadline;
       let tailoredSkills = job.tailoredSkills;
+      let tailoredExperience = job.tailoredExperience;
       let coverageScore = job.coverageScore;
       const requestedFields = options?.fields;
       const shouldUpdateAllTailoring = !requestedFields?.length;
@@ -744,6 +745,9 @@ export async function summarizeJob(
           if (shouldUpdateSkills) {
             tailoredSkills = JSON.stringify(tailoringResult.data.skills);
           }
+          tailoredExperience = tailoringResult.data.experience
+            ? JSON.stringify(tailoringResult.data.experience)
+            : null;
           coverageScore = tailoringResult.data.coverageScore;
         } else if (
           options?.force ||
@@ -830,6 +834,7 @@ export async function summarizeJob(
           ? { tailoredSkills: tailoredSkills ?? undefined }
           : {}),
         coverageScore: coverageScore ?? null,
+        tailoredExperience: tailoredExperience ?? undefined,
         ...(shouldUpdateAllTailoring
           ? { selectedProjectIds: selectedProjectIds ?? undefined }
           : {}),
@@ -922,6 +927,7 @@ export async function generateFinalPdf(
           headline:
             job.tailoredHeadline?.trim() || normalizeJobTitle(job.title) || "",
           skills: job.tailoredSkills ? JSON.parse(job.tailoredSkills) : [],
+          experience: job.tailoredExperience,
         },
         job.jobDescription || "",
         undefined, // deprecated baseResumePath parameter

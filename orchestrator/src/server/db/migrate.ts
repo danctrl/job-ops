@@ -799,8 +799,6 @@ const migrations = [
   `ALTER TABLE jobs ADD COLUMN selected_project_ids TEXT`,
   `ALTER TABLE jobs ADD COLUMN tailored_headline TEXT`,
   `ALTER TABLE jobs ADD COLUMN tailored_skills TEXT`,
-  `ALTER TABLE jobs ADD COLUMN tailored_experience TEXT`,
-  `ALTER TABLE jobs ADD COLUMN coverage_score INTEGER`,
   `ALTER TABLE jobs ADD COLUMN tracer_links_enabled INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE jobs ADD COLUMN pdf_source TEXT CHECK(pdf_source IN ('generated', 'uploaded'))`,
   `ALTER TABLE jobs ADD COLUMN pdf_regenerating INTEGER NOT NULL DEFAULT 0`,
@@ -1219,6 +1217,9 @@ const migrations = [
        LIMIT 1
      ), 'applied') = 'closed'`,
   `ALTER TABLE jobs ADD COLUMN role_family TEXT`,
+  // Added after the jobs table rebuild above so the columns are not dropped.
+  `ALTER TABLE jobs ADD COLUMN tailored_experience TEXT`,
+  `ALTER TABLE jobs ADD COLUMN coverage_score INTEGER`,
 ];
 
 console.log("🔧 Running database migrations...");

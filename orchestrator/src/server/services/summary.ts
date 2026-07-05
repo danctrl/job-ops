@@ -10,6 +10,7 @@ import type {
   TailoringFeaturesSettings,
 } from "@shared/types";
 import { computeCoverage } from "./coverage";
+import { enforceExperienceGuardrails } from "./experience-tailoring";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -32,6 +33,8 @@ export interface TailoredData {
   summary: string;
   headline: string;
   skills: Array<{ name: string; keywords: string[] }>;
+  /** Per-job rephrased experience bullets, or null when the feature is off. */
+  experience: Array<{ id: string; bullets: string[] }> | null;
   /** ATS keyword coverage 0-100 vs the job brief, or null if no brief terms. */
   coverageScore: number | null;
 }
@@ -42,47 +45,78 @@ export interface TailoringResult {
   error?: string;
 }
 
-/** JSON schema for resume tailoring response */
-const TAILORING_SCHEMA: JsonSchemaDefinition = {
-  name: "resume_tailoring",
-  schema: {
-    type: "object",
-    properties: {
-      headline: {
-        type: "string",
-        description: "Job title headline matching the JD exactly",
-      },
-      summary: {
-        type: "string",
-        description: "Tailored resume summary paragraph",
-      },
-      skills: {
-        type: "array",
-        description: "Skills sections with keywords tailored to the job",
-        items: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Skill category name (e.g., Frontend, Backend)",
-            },
-            keywords: {
-              type: "array",
-              items: { type: "string" },
-              description: "List of skills/technologies in this category",
-            },
+/** JSON schema for resume tailoring response. Experience is added on demand. */
+function buildTailoringSchema(
+  includeExperience: boolean,
+): JsonSchemaDefinition {
+  const properties: Record<string, unknown> = {
+    headline: {
+      type: "string",
+      description: "Job title headline matching the JD exactly",
+    },
+    summary: {
+      type: "string",
+      description: "Tailored resume summary paragraph",
+    },
+    skills: {
+      type: "array",
+      description: "Skills sections with keywords tailored to the job",
+      items: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "Skill category name (e.g., Frontend, Backend)",
           },
-          required: ["name", "keywords"],
-          additionalProperties: false,
+          keywords: {
+            type: "array",
+            items: { type: "string" },
+            description: "List of skills/technologies in this category",
+          },
         },
+        required: ["name", "keywords"],
+        additionalProperties: false,
       },
     },
-    required: ["headline", "summary", "skills"],
-    additionalProperties: false,
-  },
-};
+  };
+  const required = ["headline", "summary", "skills"];
 
-/** Clone the profile with its skills pre-filtered to the job brief. */
+  if (includeExperience) {
+    properties.experience = {
+      type: "array",
+      description:
+        "Each experience entry's rephrased bullets (by id). Rephrase only; keep all facts and numbers.",
+      items: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            description: "The id of the experience entry from MY PROFILE",
+          },
+          bullets: {
+            type: "array",
+            items: { type: "string" },
+            description: "Rephrased bullet points for this entry",
+          },
+        },
+        required: ["id", "bullets"],
+        additionalProperties: false,
+      },
+    };
+    required.push("experience");
+  }
+
+  return {
+    name: "resume_tailoring",
+    schema: {
+      type: "object",
+      properties,
+      required,
+      additionalProperties: false,
+    },
+  };
+}
+
 /**
  * Generate tailored resume content (summary, headline, skills) for a job.
  */
@@ -109,11 +143,12 @@ export async function generateTailoring(
     features,
   );
 
+  const tailorExperience = features?.tailorExperience ?? false;
   const llm = await createConfiguredLlmService("tailoring");
   const result = await llm.callJson<TailoredData>({
     model,
     messages: [{ role: "user", content: prompt }],
-    jsonSchema: TAILORING_SCHEMA,
+    jsonSchema: buildTailoringSchema(tailorExperience),
   });
 
   if (!result.success) {
@@ -129,7 +164,7 @@ export async function generateTailoring(
     };
   }
 
-  const { summary, headline, skills } = result.data;
+  const { summary, headline, skills, experience } = result.data;
 
   // Basic validation
   if (!summary || !headline || !Array.isArray(skills)) {
@@ -147,11 +182,26 @@ export async function generateTailoring(
       excludedGroupIds: skillsSettings?.excludedGroupIds,
     },
   );
+
+  // Experience bullets: only when the feature is on, and only after the
+  // truthfulness guardrails have vetted the LLM's rephrasing.
+  const finalExperience = tailorExperience
+    ? enforceExperienceGuardrails(
+        experience,
+        profile.sections?.experience?.items,
+      )
+    : null;
+
+  // Coverage counts the actually-rendered bullets (tailored where present).
+  const experienceBullets =
+    finalExperience && finalExperience.length > 0
+      ? finalExperience.flatMap((e) => e.bullets)
+      : collectProfileExperienceBullets(profile);
   const coverage = computeCoverage(brief, {
     headline: finalHeadline,
     summary: finalSummary,
     skills: finalSkills,
-    experienceBullets: collectProfileExperienceBullets(profile),
+    experienceBullets,
   });
 
   return {
@@ -160,6 +210,7 @@ export async function generateTailoring(
       summary: finalSummary,
       headline: finalHeadline,
       skills: finalSkills,
+      experience: finalExperience,
       coverageScore: coverage.score,
     },
   };
@@ -249,6 +300,7 @@ async function buildTailoringPrompt(
       keywords: p.keywords,
     })),
     experience: profile.sections?.experience?.items?.map((e) => ({
+      id: e.id,
       company: e.company,
       position: e.position,
       summary: e.summary,
@@ -274,6 +326,13 @@ async function buildTailoringPrompt(
       : "",
     softSkillRuleLine: features?.softSkillsOnlyIfMentioned
       ? "\n   - Include soft skills (e.g. communication, teamwork, leadership) only if the JD explicitly names them."
+      : "",
+    experienceInstructionsBlock: features?.tailorExperience
+      ? `\n4. "experience" (Array of Objects) — REPHRASE my existing bullets:
+   - For each experience entry in MY PROFILE, return { "id": <the entry id>, "bullets": [...] } with its bullets rephrased to surface this job's terminology and the skills I genuinely used there.
+   - STRICT TRUTH: keep every company, role, date and every number/metric exactly as in the original. Add no responsibilities, tools, or achievements that are not already implied by my original bullets. Never invent.
+   - Keep the bullet count the same or fewer than the original (you may merge or trim, never inflate).
+   - Only rephrase entries I actually list; do not add new experience entries.`
       : "",
     tone: writingStyle.tone,
     formality: writingStyle.formality,
