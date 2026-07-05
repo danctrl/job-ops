@@ -173,7 +173,7 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
 }) => {
   const jobStatus = getJobStatusIndicator(job.status);
   const tracerStatus = getTracerStatusIndicator(job.tracerLinksEnabled);
-  const { showSponsorInfo } = useSettings();
+  const { showSponsorInfo, showCoverageScore } = useSettings();
   const location = useLocation();
   const { pathname } = location;
   const isJobPage = pathname.startsWith("/job/");
@@ -267,6 +267,16 @@ export const JobHeader: React.FC<JobHeaderProps> = ({
             tooltipClassName="max-w-xs"
             className={tracerStatusTooltip ? "cursor-help" : undefined}
           />
+
+          {showCoverageScore && job.coverageScore != null && (
+            <StatusIndicator
+              variant="sky"
+              label={`ATS ${job.coverageScore}%`}
+              tooltip="Share of this job's must-have keywords covered by the tailored CV."
+              tooltipClassName="max-w-xs"
+              className="cursor-help"
+            />
+          )}
 
           <AppliedDuplicatePill match={job.appliedDuplicateMatch} />
 

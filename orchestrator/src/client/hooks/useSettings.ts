@@ -32,6 +32,8 @@ export function useSettings() {
     autoTailorOnManualImport: settings?.autoTailorOnManualImport?.value ?? true,
     autoGenerateMaterialsForTopJobs:
       settings?.autoGenerateMaterialsForTopJobs?.value ?? false,
+    showCoverageScore:
+      settings?.tailoringFeatures?.value?.showCoverageScore ?? true,
     refreshSettings,
   };
 }
