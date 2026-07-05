@@ -167,6 +167,11 @@ export const createAppSettings = (
     },
     override: null,
   },
+  resumeSkills: {
+    value: { maxKeywords: 22, lockedGroupIds: [], excludedGroupIds: [] },
+    default: { maxKeywords: 22, lockedGroupIds: [], excludedGroupIds: [] },
+    override: null,
+  },
   pdfRenderer: {
     value: "rxresume",
     default: "rxresume",
