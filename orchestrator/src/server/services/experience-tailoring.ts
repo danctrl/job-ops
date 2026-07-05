@@ -2,9 +2,11 @@
  * Truthfulness guardrails for per-job experience-bullet tailoring.
  *
  * The LLM may only REPHRASE a candidate's existing bullets to surface the job's
- * terminology — it must not invent claims. These deterministic checks enforce
- * that as far as free text allows:
- *   - the entry must map to a real master experience item (by id);
+ * terminology — it must not invent claims. Entries are matched to the master by
+ * COMPANY name (robust: the model echoes a meaningful string reliably, unlike an
+ * opaque id). These deterministic checks enforce truthfulness as far as free
+ * text allows:
+ *   - the entry must map to a real master experience item (by company);
  *   - the tailored bullet count may not exceed the original;
  *   - every number/metric in the tailored bullets must already exist in the
  *     original bullets — otherwise we fall back to the original bullets for that
@@ -12,13 +14,19 @@
  */
 
 export interface TailoredExperienceEntry {
-  id: string;
+  company: string;
   bullets: string[];
 }
 
 export interface MasterExperienceItem {
-  id?: string;
+  company?: string;
   summary?: string;
+}
+
+function normalizeCompany(value: unknown): string {
+  return typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().toLowerCase()
+    : "";
 }
 
 /** Split an experience item's stored description/summary into plain-text bullets. */
@@ -51,8 +59,9 @@ function extractNumbers(text: string): Set<string> {
 
 /**
  * Validate the LLM's tailored experience against the master. Returns only
- * entries that map to a real item; each keeps its rephrased bullets unless a
- * fabricated number is detected, in which case it falls back to the original.
+ * entries that map to a real item (by company); each keeps its rephrased
+ * bullets unless a fabricated number is detected, in which case it falls back
+ * to the original.
  */
 export function enforceExperienceGuardrails(
   tailored: readonly TailoredExperienceEntry[] | undefined | null,
@@ -60,22 +69,27 @@ export function enforceExperienceGuardrails(
 ): TailoredExperienceEntry[] {
   const master = new Map<
     string,
-    { originalBullets: string[]; originalNumbers: Set<string> }
+    { company: string; originalBullets: string[]; originalNumbers: Set<string> }
   >();
   for (const item of masterItems ?? []) {
-    if (typeof item.id !== "string" || !item.id) continue;
+    const key = normalizeCompany(item.company);
+    if (!key) continue;
     const originalBullets = extractExperienceBullets(item.summary);
-    master.set(item.id, {
+    master.set(key, {
+      company: typeof item.company === "string" ? item.company : "",
       originalBullets,
       originalNumbers: extractNumbers(originalBullets.join(" ")),
     });
   }
 
+  const seen = new Set<string>();
   const result: TailoredExperienceEntry[] = [];
   for (const entry of tailored ?? []) {
-    if (!entry || typeof entry.id !== "string") continue;
-    const ref = master.get(entry.id);
-    if (!ref) continue; // unknown id -> cannot verify -> drop
+    if (!entry || typeof entry.company !== "string") continue;
+    const key = normalizeCompany(entry.company);
+    const ref = master.get(key);
+    if (!ref || seen.has(key)) continue; // unknown / duplicate company -> skip
+    seen.add(key);
 
     const bullets = (Array.isArray(entry.bullets) ? entry.bullets : [])
       .filter((b): b is string => typeof b === "string" && b.trim() !== "")
@@ -95,7 +109,7 @@ export function enforceExperienceGuardrails(
     );
 
     result.push({
-      id: entry.id,
+      company: ref.company,
       bullets: numbersPreserved ? capped : ref.originalBullets,
     });
   }

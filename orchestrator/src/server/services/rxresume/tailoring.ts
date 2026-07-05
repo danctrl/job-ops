@@ -11,7 +11,7 @@ export type TailoredSkillsInput =
   | undefined;
 
 export type TailoredExperienceInput =
-  | Array<{ id: string; bullets: string[] }>
+  | Array<{ company: string; bullets: string[] }>
   | string
   | null
   | undefined;
@@ -268,7 +268,7 @@ export function applyTailoredChunks(args: {
 
 function parseTailoredExperience(
   input: TailoredExperienceInput,
-): Array<{ id: string; bullets: string[] }> | null {
+): Array<{ company: string; bullets: string[] }> | null {
   const parsed =
     typeof input === "string"
       ? (() => {
@@ -281,13 +281,19 @@ function parseTailoredExperience(
       : input;
   if (!Array.isArray(parsed)) return null;
   const entries = parsed.filter(
-    (e): e is { id: string; bullets: string[] } =>
+    (e): e is { company: string; bullets: string[] } =>
       Boolean(e) &&
-      typeof e.id === "string" &&
+      typeof e.company === "string" &&
       Array.isArray(e.bullets) &&
       e.bullets.every((b: unknown) => typeof b === "string"),
   );
   return entries.length > 0 ? entries : null;
+}
+
+function normalizeCompanyKey(value: unknown): string {
+  return typeof value === "string"
+    ? value.replace(/\s+/g, " ").trim().toLowerCase()
+    : "";
 }
 
 function escapeHtml(value: string): string {
@@ -316,11 +322,13 @@ export function applyTailoredExperience(
   const sections = asRecord(resumeData.sections);
   const items = asArray(asRecord(sections?.experience)?.items);
   if (!items) return;
-  const byId = new Map(entries.map((e) => [e.id, e.bullets]));
+  const byCompany = new Map(
+    entries.map((e) => [normalizeCompanyKey(e.company), e.bullets]),
+  );
   for (const raw of items) {
     const item = asRecord(raw);
     if (!item) continue;
-    const bullets = byId.get(String(item.id));
+    const bullets = byCompany.get(normalizeCompanyKey(item.company));
     if (!bullets || bullets.length === 0) continue;
     const original =
       typeof item.description === "string" ? item.description : "";

@@ -7,7 +7,7 @@ import {
 
 const MASTER: MasterExperienceItem[] = [
   {
-    id: "exp-1",
+    company: "Apple Retail Germany",
     summary:
       "Reduced wait times by 45% across 10-15 cases per shift.\nBuilt CI/CD pipelines.",
   },
@@ -23,11 +23,11 @@ describe("extractExperienceBullets", () => {
 });
 
 describe("enforceExperienceGuardrails", () => {
-  it("keeps rephrased bullets that preserve the original numbers", () => {
+  it("keeps rephrased bullets that preserve the original numbers (matched by company)", () => {
     const result = enforceExperienceGuardrails(
       [
         {
-          id: "exp-1",
+          company: "Apple Retail Germany",
           bullets: [
             "Cut wait times 45% while resolving 10-15 cases per shift.",
             "Automated delivery with CI/CD pipelines.",
@@ -40,12 +40,24 @@ describe("enforceExperienceGuardrails", () => {
     expect(result[0].bullets[0]).toContain("45%");
   });
 
-  it("falls back to the original bullets when a number was fabricated", () => {
+  it("matches company case-insensitively / with loose whitespace", () => {
     const result = enforceExperienceGuardrails(
-      [{ id: "exp-1", bullets: ["Boosted revenue by 90% single-handedly."] }],
+      [{ company: "  apple   retail germany ", bullets: ["Built CI/CD."] }],
       MASTER,
     );
-    // 90% never appeared in the original -> revert to original bullets
+    expect(result).toHaveLength(1);
+  });
+
+  it("falls back to the original bullets when a number was fabricated", () => {
+    const result = enforceExperienceGuardrails(
+      [
+        {
+          company: "Apple Retail Germany",
+          bullets: ["Boosted revenue by 90% single-handedly."],
+        },
+      ],
+      MASTER,
+    );
     expect(result[0].bullets).toEqual(
       extractExperienceBullets(MASTER[0].summary),
     );
@@ -53,15 +65,15 @@ describe("enforceExperienceGuardrails", () => {
 
   it("caps the bullet count to the original", () => {
     const result = enforceExperienceGuardrails(
-      [{ id: "exp-1", bullets: ["a", "b", "c", "d"] }],
+      [{ company: "Apple Retail Germany", bullets: ["a", "b", "c", "d"] }],
       MASTER,
     );
     expect(result[0].bullets).toHaveLength(2);
   });
 
-  it("drops entries whose id has no master match (no invented experience)", () => {
+  it("drops entries whose company has no master match (no invented experience)", () => {
     const result = enforceExperienceGuardrails(
-      [{ id: "ghost", bullets: ["Invented job."] }],
+      [{ company: "Ghost Corp", bullets: ["Invented job."] }],
       MASTER,
     );
     expect(result).toEqual([]);

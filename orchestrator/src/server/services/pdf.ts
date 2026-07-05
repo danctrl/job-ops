@@ -48,7 +48,7 @@ export interface TailoredPdfContent {
   summary?: string | null;
   headline?: string | null;
   skills?: Array<{ name: string; keywords: string[] }> | null;
-  experience?: Array<{ id: string; bullets: string[] }> | string | null;
+  experience?: Array<{ company: string; bullets: string[] }> | string | null;
 }
 
 export interface GeneratePdfOptions {

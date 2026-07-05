@@ -34,7 +34,7 @@ export interface TailoredData {
   headline: string;
   skills: Array<{ name: string; keywords: string[] }>;
   /** Per-job rephrased experience bullets, or null when the feature is off. */
-  experience: Array<{ id: string; bullets: string[] }> | null;
+  experience: Array<{ company: string; bullets: string[] }> | null;
   /** ATS keyword coverage 0-100 vs the job brief, or null if no brief terms. */
   coverageScore: number | null;
 }
@@ -85,13 +85,14 @@ function buildTailoringSchema(
     properties.experience = {
       type: "array",
       description:
-        "Each experience entry's rephrased bullets (by id). Rephrase only; keep all facts and numbers.",
+        "Each experience entry's rephrased bullets (by company). Rephrase only; keep all facts and numbers.",
       items: {
         type: "object",
         properties: {
-          id: {
+          company: {
             type: "string",
-            description: "The id of the experience entry from MY PROFILE",
+            description:
+              "The exact company name of the experience entry from MY PROFILE",
           },
           bullets: {
             type: "array",
@@ -99,7 +100,7 @@ function buildTailoringSchema(
             description: "Rephrased bullet points for this entry",
           },
         },
-        required: ["id", "bullets"],
+        required: ["company", "bullets"],
         additionalProperties: false,
       },
     };
@@ -329,7 +330,7 @@ async function buildTailoringPrompt(
       : "",
     experienceInstructionsBlock: features?.tailorExperience
       ? `\n4. "experience" (Array of Objects) — REPHRASE my existing bullets:
-   - For each experience entry in MY PROFILE, return { "id": <the entry id>, "bullets": [...] } with its bullets rephrased to surface this job's terminology and the skills I genuinely used there.
+   - For each experience entry in MY PROFILE, return { "company": <the exact company name>, "bullets": [...] } with its bullets rephrased to surface this job's terminology and the skills I genuinely used there.
    - STRICT TRUTH: keep every company, role, date and every number/metric exactly as in the original. Add no responsibilities, tools, or achievements that are not already implied by my original bullets. Never invent.
    - Keep the bullet count the same or fewer than the original (you may merge or trim, never inflate).
    - Only rephrase entries I actually list; do not add new experience entries.`
