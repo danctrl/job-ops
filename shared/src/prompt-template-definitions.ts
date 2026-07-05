@@ -68,7 +68,8 @@ INSTRUCTIONS:
 3. "skills" (Array of Objects) — SELECT and prioritize from MY PROFILE:
    - Choose the skills from MY PROFILE that best fit this job. Select ONLY from skills I actually list — never invent or add a skill that is not in MY PROFILE.
    - Prioritize skills matching the JD and JD KEY REQUIREMENTS; put the most relevant first.
-   - Keep EVERY skill group from my profile represented with at least 1-2 of its strongest items — do NOT drop a whole group. My breadth (including cross-domain skills such as business/economics) is a selling point: keep a small taste even when off-topic for this role, while giving the target field the most slots.
+   - Include EVERY skill group listed in MY PROFILE — never omit a group, including ones near the end of the list. Each group must have at least 1-2 of its strongest items. My breadth (cross-domain skills such as business/economics or analytics/marketing) is a selling point: keep a small taste even when off-topic, while giving the target field the most slots.
+   - When a group strongly matches this JD (e.g. a marketing/analytics role and my analytics skills), pull 3-5 of its items up near the top — do not bury a highly relevant group.
    - Aim for about 18-22 keywords TOTAL across all groups; drop the least relevant to stay within that.{{maxKeywordsPerSkillLine}}
    - You MAY align an existing skill's wording to the JD's exact term for ATS matching (e.g. "ReactJS" -> "React"), but ONLY when I genuinely have that skill. Never fabricate.
    - Keep my original group names and levels. Structure per item: { "name": "Frontend", "keywords": [...] }.

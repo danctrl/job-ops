@@ -31,12 +31,15 @@ export interface TailoredSkillGroup {
 export const DEFAULT_MAX_TOTAL_KEYWORDS = 22;
 /** Lower bound; below this we backfill from the master (never sparse). */
 export const DEFAULT_MIN_TOTAL_KEYWORDS = 12;
+/** Every master group is represented by at least this many keywords (no group nuked). */
+export const DEFAULT_MIN_PER_GROUP = 1;
 /** A returned keyword is considered real if it scores at least this vs a master term. */
 const VALID_SIMILARITY = 70;
 
 export interface SkillGuardrailOptions {
   maxTotal?: number;
   minTotal?: number;
+  minPerGroup?: number;
 }
 
 function normalizeTerm(value: string): string {
@@ -106,6 +109,7 @@ export function enforceSkillGuardrails(
 ): TailoredSkillGroup[] {
   const maxTotal = options.maxTotal ?? DEFAULT_MAX_TOTAL_KEYWORDS;
   const minTotal = options.minTotal ?? DEFAULT_MIN_TOTAL_KEYWORDS;
+  const minPerGroup = options.minPerGroup ?? DEFAULT_MIN_PER_GROUP;
   const master = Array.isArray(masterItems) ? masterItems : [];
   const masterTerms = masterKeywords(master);
 
@@ -130,30 +134,53 @@ export function enforceSkillGuardrails(
   const totalKeywords = () =>
     groups.reduce((sum, group) => sum + group.keywords.length, 0);
 
+  const masterGroupName = (item: SkillItem): string =>
+    typeof item.name === "string" && item.name.trim() ? item.name : "Skills";
+
   // 1. Take the LLM's selection, in order, keeping only real (non-invented) skills.
   for (const group of llmSkills ?? []) {
     if (!group || typeof group.name !== "string") continue;
     const kws = Array.isArray(group.keywords) ? group.keywords : [];
     for (const kw of kws) {
       if (typeof kw !== "string") continue;
-      if (totalKeywords() >= maxTotal) break;
       if (isRealSkill(kw, masterTerms)) addKeyword(group.name, kw);
     }
   }
 
-  // 2. Floor: if too few survived (or the LLM produced nothing usable),
-  //    backfill from the master in its original order until we reach minTotal.
+  // 2. Representation: every master group must appear with at least
+  //    minPerGroup items — the LLM cannot silently nuke a whole competency
+  //    group (e.g. dropping business/marketing on an off-domain role).
+  for (const item of master) {
+    const name = masterGroupName(item);
+    let have = groupByName.get(name)?.keywords.length ?? 0;
+    if (have >= minPerGroup) continue;
+    const kws = Array.isArray(item.keywords) ? item.keywords : [];
+    for (const kw of kws) {
+      if (have >= minPerGroup) break;
+      if (typeof kw === "string" && addKeyword(name, kw)) have++;
+    }
+  }
+
+  // 3. Cap: trim lowest-priority keywords (group tails) until within maxTotal,
+  //    never taking a group below minPerGroup.
+  while (totalKeywords() > maxTotal) {
+    const trimable = groups
+      .filter((g) => g.keywords.length > minPerGroup)
+      .sort((a, b) => b.keywords.length - a.keywords.length)[0];
+    if (!trimable) break;
+    const removed = trimable.keywords.pop();
+    if (removed) seen.delete(normalizeTerm(removed));
+  }
+
+  // 4. Floor: if too few survived, backfill from the master in original order.
   if (totalKeywords() < minTotal) {
     for (const item of master) {
       if (totalKeywords() >= minTotal) break;
-      const groupName =
-        typeof item.name === "string" && item.name.trim()
-          ? item.name
-          : "Skills";
+      const name = masterGroupName(item);
       const kws = Array.isArray(item.keywords) ? item.keywords : [];
       for (const kw of kws) {
         if (totalKeywords() >= minTotal) break;
-        if (typeof kw === "string") addKeyword(groupName, kw);
+        if (typeof kw === "string") addKeyword(name, kw);
       }
     }
   }

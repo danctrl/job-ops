@@ -82,6 +82,7 @@ describe("enforceSkillGuardrails", () => {
     const result = enforceSkillGuardrails(llm, MASTER, {
       minTotal: 1,
       maxTotal: 50,
+      minPerGroup: 0,
     });
     expect(total(result)).toBe(1);
   });
@@ -96,6 +97,7 @@ describe("enforceSkillGuardrails", () => {
     const result = enforceSkillGuardrails(llm, MASTER, {
       minTotal: 1,
       maxTotal: 2,
+      minPerGroup: 0,
     });
     expect(total(result)).toBe(2);
   });
@@ -119,6 +121,40 @@ describe("enforceSkillGuardrails", () => {
     expect(
       total(enforceSkillGuardrails(null, MASTER, { minTotal: 6 })),
     ).toBeGreaterThanOrEqual(6);
+  });
+
+  it("injects any master group the LLM omitted (no group nuked)", () => {
+    // LLM returns only DevOps; Business + Programming must still appear.
+    const llm: TailoredSkillGroup[] = [
+      { name: "DevOps", keywords: ["Docker", "Podman", "CI/CD"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
+    });
+    const names = result.map((g) => g.name);
+    expect(names).toContain("Programming");
+    expect(names).toContain("Business");
+    // every master group represented
+    expect(new Set(names).size).toBe(MASTER.length);
+  });
+
+  it("keeps every group represented even under a tight cap", () => {
+    const llm: TailoredSkillGroup[] = [
+      {
+        name: "Programming",
+        keywords: ["Python", "JavaScript", "TypeScript", "HTML5"],
+      },
+      { name: "DevOps", keywords: ["Docker", "Podman", "CI/CD"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: MASTER.length, // exactly one slot per group
+    });
+    expect(result.map((g) => g.name).sort()).toEqual(
+      MASTER.map((m) => m.name).sort(),
+    );
+    for (const g of result) expect(g.keywords.length).toBeGreaterThanOrEqual(1);
   });
 
   it("returns empty only when the master itself is empty", () => {
