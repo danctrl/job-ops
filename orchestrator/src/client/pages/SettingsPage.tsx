@@ -28,6 +28,7 @@ import { ModelSettingsSection } from "@client/pages/settings/components/ModelSet
 import { PromptTemplatesSection } from "@client/pages/settings/components/PromptTemplatesSection";
 import { ReactiveResumeSection } from "@client/pages/settings/components/ReactiveResumeSection";
 import { ScoringSettingsSection } from "@client/pages/settings/components/ScoringSettingsSection";
+import { TailoringFeaturesSection } from "@client/pages/settings/components/TailoringFeaturesSection";
 import { TracerLinksSettingsSection } from "@client/pages/settings/components/TracerLinksSettingsSection";
 import { WebhooksSection } from "@client/pages/settings/components/WebhooksSection";
 import {
@@ -135,6 +136,7 @@ type SettingsSectionId =
   | "prompt-templates"
   | "scoring"
   | "reactive-resume"
+  | "tailoring"
   | "cover-letter"
   | "webhooks"
   | "tracer-links"
@@ -222,6 +224,20 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
         label: "Reactive Resume",
         description: "Resume sync, templates, and project selection.",
         searchTerms: ["rxresume", "resume", "projects", "template"],
+      },
+      {
+        id: "tailoring",
+        label: "Tailoring Features",
+        description:
+          "Experience bullet tailoring, keyword emphasis, and coverage score.",
+        searchTerms: [
+          "tailor",
+          "experience",
+          "keywords",
+          "coverage",
+          "bullets",
+          "ats",
+        ],
       },
       {
         id: "cover-letter",
@@ -339,6 +355,7 @@ const SECTION_FIELD_MAP: Record<
     "rxresumeUrl",
     "resumeProjects",
   ],
+  tailoring: [],
   "cover-letter": ["coverLetterRenderer", "coverLetterTheme", "latexTheme"],
   webhooks: ["pipelineWebhookUrl", "jobCompleteWebhookUrl", "webhookSecret"],
   "tracer-links": [],
@@ -1706,6 +1723,9 @@ export const SettingsPage: React.FC = () => {
           layoutMode="panel"
         />
       );
+      break;
+    case "tailoring":
+      activeSectionContent = <TailoringFeaturesSection layoutMode="panel" />;
       break;
     case "cover-letter":
       activeSectionContent = (
