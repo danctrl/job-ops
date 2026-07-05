@@ -9,6 +9,7 @@ import type {
   ResumeSkillsSettings,
   TailoringFeaturesSettings,
 } from "@shared/types";
+import { computeCoverage } from "./coverage";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -31,6 +32,8 @@ export interface TailoredData {
   summary: string;
   headline: string;
   skills: Array<{ name: string; keywords: string[] }>;
+  /** ATS keyword coverage 0-100 vs the job brief, or null if no brief terms. */
+  coverageScore: number | null;
 }
 
 export interface TailoringResult {
@@ -133,18 +136,49 @@ export async function generateTailoring(
     logger.warn("AI response missing required tailoring fields", result.data);
   }
 
+  const finalSummary = sanitizeText(summary || "");
+  const finalHeadline = sanitizeText(headline || "");
+  const finalSkills = enforceSkillGuardrails(
+    skills,
+    profile.sections?.skills?.items,
+    {
+      maxTotal: skillsSettings?.maxKeywords,
+      lockedGroupIds: skillsSettings?.lockedGroupIds,
+      excludedGroupIds: skillsSettings?.excludedGroupIds,
+    },
+  );
+  const coverage = computeCoverage(brief, {
+    headline: finalHeadline,
+    summary: finalSummary,
+    skills: finalSkills,
+    experienceBullets: collectProfileExperienceBullets(profile),
+  });
+
   return {
     success: true,
     data: {
-      summary: sanitizeText(summary || ""),
-      headline: sanitizeText(headline || ""),
-      skills: enforceSkillGuardrails(skills, profile.sections?.skills?.items, {
-        maxTotal: skillsSettings?.maxKeywords,
-        lockedGroupIds: skillsSettings?.lockedGroupIds,
-        excludedGroupIds: skillsSettings?.excludedGroupIds,
-      }),
+      summary: finalSummary,
+      headline: finalHeadline,
+      skills: finalSkills,
+      coverageScore: coverage.score,
     },
   };
+}
+
+/** Flatten the master profile's experience bullet points (plain text). */
+function collectProfileExperienceBullets(profile: ResumeProfile): string[] {
+  const items = profile.sections?.experience?.items ?? [];
+  const bullets: string[] = [];
+  for (const item of items) {
+    const description = typeof item.summary === "string" ? item.summary : "";
+    if (!description) continue;
+    const text = description.replace(/<[^>]*>/g, " ");
+    for (const line of text.split(/\n+/)) {
+      const trimmed = line.trim();
+      if (trimmed) bullets.push(trimmed);
+    }
+  }
+  return bullets;
 }
 
 /**

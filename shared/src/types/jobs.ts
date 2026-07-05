@@ -243,6 +243,8 @@ export interface Job {
   tailoredSummary: string | null; // Generated resume summary
   tailoredHeadline: string | null; // Generated resume headline
   tailoredSkills: string | null; // Generated resume skills (JSON)
+  tailoredExperience: string | null; // Generated experience bullets (JSON)
+  coverageScore: number | null; // ATS keyword coverage vs job brief (0-100)
   selectedProjectIds: string | null; // Comma-separated IDs of selected projects
   pdfPath: string | null; // Path to generated PDF
   pdfSource: JobPdfSource | null; // Whether PDF was system-generated or user-uploaded
@@ -599,6 +601,8 @@ export interface UpdateJobInput {
   tailoredSummary?: string;
   tailoredHeadline?: string;
   tailoredSkills?: string;
+  tailoredExperience?: string;
+  coverageScore?: number | null;
   selectedProjectIds?: string;
   pdfPath?: string | null;
   pdfSource?: JobPdfSource | null;
