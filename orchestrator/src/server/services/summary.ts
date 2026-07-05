@@ -3,7 +3,7 @@
  */
 
 import { logger } from "@infra/logger";
-import type { ResumeProfile } from "@shared/types";
+import type { JobBrief, ResumeProfile } from "@shared/types";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -14,6 +14,7 @@ import {
   getEffectivePromptTemplate,
   renderPromptTemplate,
 } from "./prompt-templates";
+import { selectRelevantSkills } from "./skill-selection";
 import {
   getWritingStyle,
   stripKeywordLimitFromConstraints,
@@ -73,19 +74,39 @@ const TAILORING_SCHEMA: JsonSchemaDefinition = {
   },
 };
 
+/** Clone the profile with its skills pre-filtered to the job brief. */
+function withRelevantSkills(
+  profile: ResumeProfile,
+  brief: JobBrief | null | undefined,
+): ResumeProfile {
+  const skills = profile.sections?.skills;
+  if (!skills) return profile;
+  return {
+    ...profile,
+    sections: {
+      ...profile.sections,
+      skills: { ...skills, items: selectRelevantSkills(skills.items, brief) },
+    },
+  };
+}
+
 /**
  * Generate tailored resume content (summary, headline, skills) for a job.
  */
 export async function generateTailoring(
   jobDescription: string,
   profile: ResumeProfile,
+  brief?: JobBrief | null,
 ): Promise<TailoringResult> {
   const [model, writingStyle] = await Promise.all([
     resolveLlmModel("tailoring"),
     getWritingStyle(),
   ]);
+  // Deterministic pre-filter: the LLM only sees skills relevant to this job's
+  // brief and just polishes them — it does not select, invent, or drop skills.
+  const tailoringProfile = withRelevantSkills(profile, brief);
   const prompt = await buildTailoringPrompt(
-    profile,
+    tailoringProfile,
     jobDescription,
     writingStyle,
   );

@@ -30,6 +30,7 @@ import {
   reserveHostedUsage,
   settleHostedUsageReservation,
 } from "../services/hosted-usage";
+import { parseStoredJobBrief } from "../services/job-brief";
 import { generatePdf } from "../services/pdf";
 import {
   createJobPdfFingerprint,
@@ -714,6 +715,7 @@ export async function summarizeJob(
         const tailoringResult = await generateTailoring(
           job.jobDescription || "",
           profile,
+          parseStoredJobBrief(job.jobBrief),
         );
         if (tailoringResult.success && tailoringResult.data) {
           tailoringUsageSucceeded = true;

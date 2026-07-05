@@ -1,4 +1,4 @@
-import type { ResumeProfile } from "@shared/types";
+import type { JobBrief, ResumeProfile } from "@shared/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const callJsonMock = vi.fn();
@@ -330,5 +330,53 @@ describe("generateTailoring", () => {
     expect(prompt).toContain("Maximum 8 keywords per category");
     // "keep under 90 words" is stripped from constraints because summaryMaxWords (35) takes precedence
     expect(prompt).not.toContain("keep under 90 words");
+  });
+
+  it("pre-filters skills to the job brief before prompting", async () => {
+    vi.mocked(getWritingStyle).mockResolvedValue({
+      tone: "friendly",
+      formality: "low",
+      constraints: "",
+      doNotUse: "",
+      languageMode: "manual",
+      manualLanguage: "english",
+      summaryMaxWords: null,
+      maxKeywordsPerSkill: null,
+    });
+
+    const profile: ResumeProfile = {
+      basics: { name: "Test User", label: "Engineer" },
+      sections: {
+        skills: {
+          id: "skills",
+          visible: true,
+          name: "Skills",
+          items: [
+            {
+              id: "1",
+              name: "Ops",
+              description: "",
+              level: 3,
+              visible: true,
+              keywords: ["Kubernetes", "Photoshop"],
+            },
+          ],
+        },
+      },
+    };
+    const brief: JobBrief = {
+      role_summary: "",
+      skills_and_domain_highlights: ["Kubernetes"],
+      tools_mentioned: [],
+      they_want: [],
+      company_offers: [],
+      missing_or_unclear: [],
+    };
+
+    await generateTailoring("Build platforms", profile, brief);
+
+    const prompt = callJsonMock.mock.calls.at(-1)?.[0]?.messages?.[0]?.content;
+    expect(prompt).toContain("Kubernetes");
+    expect(prompt).not.toContain("Photoshop");
   });
 });

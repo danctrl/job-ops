@@ -65,10 +65,11 @@ INSTRUCTIONS:
    - Write the summary in {{outputLanguage}}.
 
 3. "skills" (Array of Objects):
-   - Review my existing skills section structure.
-   - Keyword Stuffing: Swap synonyms to match the JD exactly (e.g. "TDD" -> "Unit Testing", "ReactJS" -> "React").
-   - Keep my original skill levels and categories, just rename/reorder keywords to prioritize JD terms.{{maxKeywordsPerSkillLine}}
-   - Return the full "items" array for the skills section, preserving the structure: { "name": "Frontend", "keywords": [...] }.
+   - You are given a skills section that has ALREADY been pre-selected as relevant to this job. Work ONLY with the provided items and keywords.
+   - Do NOT add, invent, or infer new skills or keywords. Do NOT drop any provided keyword.
+   - You MAY reorder keywords and align an existing keyword's wording to the JD's exact term (e.g. "ReactJS" -> "React"), but never introduce a term that is not already present.
+   - Keep my original skill levels and categories.{{maxKeywordsPerSkillLine}}
+   - Return the full "items" array exactly as provided (after any reordering/renaming), preserving the structure: { "name": "Frontend", "keywords": [...] }.
    - Write user-visible skill text in {{outputLanguage}} when natural, but keep exact JD terms, acronyms, and technology names when that helps ATS matching.
 
 WRITING STYLE PREFERENCES:

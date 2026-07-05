@@ -354,6 +354,21 @@ function normalizeJobBrief(value: JobBrief): JobBrief | null {
   };
 }
 
+/**
+ * Parse a job's stored `jobBrief` JSON column back into a validated JobBrief.
+ * Returns null for missing/blank/malformed JSON or a brief that fails validation.
+ */
+export function parseStoredJobBrief(
+  json: string | null | undefined,
+): JobBrief | null {
+  if (typeof json !== "string" || json.trim() === "") return null;
+  try {
+    return normalizeJobBrief(JSON.parse(json) as JobBrief);
+  } catch {
+    return null;
+  }
+}
+
 function normalizeStructured(
   value: Partial<StructuredExtraction> | undefined,
 ): StructuredExtraction {
