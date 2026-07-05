@@ -712,10 +712,15 @@ export async function summarizeJob(
       ) {
         jobLogger.info("Generating tailoring content");
         await reserveTailoringUsage();
+        const resumeSkillsRaw = await settingsRepo.getSetting("resumeSkills");
+        const resumeSkills =
+          settingsRegistry.resumeSkills.parse(resumeSkillsRaw ?? undefined) ??
+          settingsRegistry.resumeSkills.default();
         const tailoringResult = await generateTailoring(
           job.jobDescription || "",
           profile,
           parseStoredJobBrief(job.jobBrief),
+          resumeSkills,
         );
         if (tailoringResult.success && tailoringResult.data) {
           tailoringUsageSucceeded = true;

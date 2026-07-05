@@ -3,7 +3,11 @@
  */
 
 import { logger } from "@infra/logger";
-import type { JobBrief, ResumeProfile } from "@shared/types";
+import type {
+  JobBrief,
+  ResumeProfile,
+  ResumeSkillsSettings,
+} from "@shared/types";
 import type { JsonSchemaDefinition } from "./llm/types";
 import { createConfiguredLlmService, resolveLlmModel } from "./modelSelection";
 import {
@@ -82,18 +86,21 @@ export async function generateTailoring(
   jobDescription: string,
   profile: ResumeProfile,
   brief?: JobBrief | null,
+  skillsSettings?: ResumeSkillsSettings | null,
 ): Promise<TailoringResult> {
   const [model, writingStyle] = await Promise.all([
     resolveLlmModel("tailoring"),
     getWritingStyle(),
   ]);
-  // The LLM selects skills from the full (cleaned) master; deterministic
-  // guardrails below validate, cap, and floor its output.
+  const excludedGroupIds = skillsSettings?.excludedGroupIds ?? [];
+  // The LLM selects skills from the master (minus "Don't select" groups);
+  // deterministic guardrails below validate, cap, and floor its output.
   const prompt = await buildTailoringPrompt(
     profile,
     jobDescription,
     writingStyle,
     brief,
+    excludedGroupIds,
   );
 
   const llm = await createConfiguredLlmService("tailoring");
@@ -128,7 +135,11 @@ export async function generateTailoring(
     data: {
       summary: sanitizeText(summary || ""),
       headline: sanitizeText(headline || ""),
-      skills: enforceSkillGuardrails(skills, profile.sections?.skills?.items),
+      skills: enforceSkillGuardrails(skills, profile.sections?.skills?.items, {
+        maxTotal: skillsSettings?.maxKeywords,
+        lockedGroupIds: skillsSettings?.lockedGroupIds,
+        excludedGroupIds: skillsSettings?.excludedGroupIds,
+      }),
     },
   };
 }
@@ -149,11 +160,25 @@ export async function generateSummary(
   };
 }
 
+/** Drop "Don't select" skill groups from the profile before prompting. */
+function excludeSkillGroups(
+  skills: NonNullable<ResumeProfile["sections"]>["skills"],
+  excludedGroupIds: readonly string[],
+): NonNullable<ResumeProfile["sections"]>["skills"] {
+  if (!skills || excludedGroupIds.length === 0) return skills;
+  const excluded = new Set(excludedGroupIds);
+  return {
+    ...skills,
+    items: (skills.items ?? []).filter((item) => !excluded.has(item.id)),
+  };
+}
+
 async function buildTailoringPrompt(
   profile: ResumeProfile,
   jd: string,
   writingStyle: Awaited<ReturnType<typeof getWritingStyle>>,
   brief?: JobBrief | null,
+  excludedGroupIds: readonly string[] = [],
 ): Promise<string> {
   const resolvedLanguage = resolveWritingOutputLanguage({
     style: writingStyle,
@@ -179,7 +204,7 @@ async function buildTailoringPrompt(
       label: profile.basics?.label, // Original headline
       summary: profile.basics?.summary,
     },
-    skills: profile.sections?.skills,
+    skills: excludeSkillGroups(profile.sections?.skills, excludedGroupIds),
     projects: profile.sections?.projects?.items?.map((p) => ({
       name: p.name,
       description: p.description,

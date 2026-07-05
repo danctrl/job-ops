@@ -25,6 +25,7 @@ import {
   PDF_RENDERER_VALUES,
   type PdfRenderer,
   type ResumeProjectsSettings,
+  type ResumeSkillsSettings,
   TYPST_THEME_VALUES,
   type TypstTheme,
 } from "./types/settings";
@@ -324,6 +325,12 @@ export const resumeProjectsSchema = z.object({
   aiSelectableProjectIds: z.array(z.string().trim().min(1)).max(200),
 });
 
+export const resumeSkillsSchema = z.object({
+  maxKeywords: z.number().int().min(0).max(100),
+  lockedGroupIds: z.array(z.string().trim().min(1)).max(200),
+  excludedGroupIds: z.array(z.string().trim().min(1)).max(200),
+});
+
 export const settingsRegistry = {
   // --- Typed Settings ---
   model: {
@@ -421,6 +428,28 @@ export const settingsRegistry = {
     },
     serialize: (
       value: ResumeProjectsSettings | null | undefined,
+    ): string | null => {
+      return value ? JSON.stringify(value) : null;
+    },
+  },
+  resumeSkills: {
+    kind: "typed" as const,
+    schema: resumeSkillsSchema,
+    default: (): ResumeSkillsSettings => ({
+      maxKeywords: 22,
+      lockedGroupIds: [],
+      excludedGroupIds: [],
+    }),
+    parse: (raw: string | undefined): ResumeSkillsSettings | null => {
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    },
+    serialize: (
+      value: ResumeSkillsSettings | null | undefined,
     ): string | null => {
       return value ? JSON.stringify(value) : null;
     },

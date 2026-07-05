@@ -123,8 +123,21 @@ describe("enforceSkillGuardrails", () => {
     ).toBeGreaterThanOrEqual(6);
   });
 
-  it("injects any master group the LLM omitted (no group nuked)", () => {
-    // LLM returns only DevOps; Business + Programming must still appear.
+  it("forces LOCKED ('Always') groups to appear even if the LLM omitted them", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "DevOps", keywords: ["Docker", "Podman", "CI/CD"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
+      lockedGroupIds: ["programming", "business"],
+    });
+    const names = result.map((g) => g.name);
+    expect(names).toContain("Programming");
+    expect(names).toContain("Business");
+  });
+
+  it("does NOT force-inject groups that are only AI-selectable (default)", () => {
     const llm: TailoredSkillGroup[] = [
       { name: "DevOps", keywords: ["Docker", "Podman", "CI/CD"] },
     ];
@@ -132,14 +145,23 @@ describe("enforceSkillGuardrails", () => {
       minTotal: 1,
       maxTotal: 50,
     });
-    const names = result.map((g) => g.name);
-    expect(names).toContain("Programming");
-    expect(names).toContain("Business");
-    // every master group represented
-    expect(new Set(names).size).toBe(MASTER.length);
+    expect(result.map((g) => g.name)).toEqual(["DevOps"]);
   });
 
-  it("keeps every group represented even under a tight cap", () => {
+  it("drops EXCLUDED ('Don't select') groups even if the LLM returns them", () => {
+    const llm: TailoredSkillGroup[] = [
+      { name: "DevOps", keywords: ["Docker"] },
+      { name: "Business", keywords: ["Strategy & Management"] },
+    ];
+    const result = enforceSkillGuardrails(llm, MASTER, {
+      minTotal: 1,
+      maxTotal: 50,
+      excludedGroupIds: ["business"],
+    });
+    expect(result.map((g) => g.name)).not.toContain("Business");
+  });
+
+  it("keeps LOCKED groups represented even under a tight cap", () => {
     const llm: TailoredSkillGroup[] = [
       {
         name: "Programming",
@@ -149,7 +171,8 @@ describe("enforceSkillGuardrails", () => {
     ];
     const result = enforceSkillGuardrails(llm, MASTER, {
       minTotal: 1,
-      maxTotal: MASTER.length, // exactly one slot per group
+      maxTotal: MASTER.length,
+      lockedGroupIds: MASTER.map((m) => m.id),
     });
     expect(result.map((g) => g.name).sort()).toEqual(
       MASTER.map((m) => m.name).sort(),

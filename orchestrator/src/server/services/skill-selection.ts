@@ -39,7 +39,12 @@ const VALID_SIMILARITY = 70;
 export interface SkillGuardrailOptions {
   maxTotal?: number;
   minTotal?: number;
+  /** How many items a LOCKED ("always") group is guaranteed. */
   minPerGroup?: number;
+  /** Master group ids forced to always appear ("Always" mode). */
+  lockedGroupIds?: readonly string[];
+  /** Master group ids removed from tailoring ("Don't select" mode). */
+  excludedGroupIds?: readonly string[];
 }
 
 function normalizeTerm(value: string): string {
@@ -69,6 +74,12 @@ export function collectBriefTerms(
     terms.push(normalized);
   }
   return terms;
+}
+
+function masterGroupName(item: SkillItem): string {
+  return typeof item.name === "string" && item.name.trim()
+    ? item.name
+    : "Skills";
 }
 
 function masterKeywords(items: readonly SkillItem[]): string[] {
@@ -110,7 +121,16 @@ export function enforceSkillGuardrails(
   const maxTotal = options.maxTotal ?? DEFAULT_MAX_TOTAL_KEYWORDS;
   const minTotal = options.minTotal ?? DEFAULT_MIN_TOTAL_KEYWORDS;
   const minPerGroup = options.minPerGroup ?? DEFAULT_MIN_PER_GROUP;
-  const master = Array.isArray(masterItems) ? masterItems : [];
+  const lockedIds = new Set(options.lockedGroupIds ?? []);
+  const excludedIds = new Set(options.excludedGroupIds ?? []);
+  const allMaster = Array.isArray(masterItems) ? masterItems : [];
+  // Groups in "Don't select" mode never take part in tailoring.
+  const master = allMaster.filter((item) => !excludedIds.has(item.id));
+  const excludedNames = new Set(
+    allMaster
+      .filter((item) => excludedIds.has(item.id))
+      .map((item) => normalizeTerm(masterGroupName(item))),
+  );
   const masterTerms = masterKeywords(master);
 
   const seen = new Set<string>();
@@ -134,12 +154,17 @@ export function enforceSkillGuardrails(
   const totalKeywords = () =>
     groups.reduce((sum, group) => sum + group.keywords.length, 0);
 
-  const masterGroupName = (item: SkillItem): string =>
-    typeof item.name === "string" && item.name.trim() ? item.name : "Skills";
+  const lockedNames = new Set(
+    master
+      .filter((item) => lockedIds.has(item.id))
+      .map((item) => normalizeTerm(masterGroupName(item))),
+  );
 
-  // 1. Take the LLM's selection, in order, keeping only real (non-invented) skills.
+  // 1. Take the LLM's selection, keeping only real (non-invented) skills and
+  //    skipping any group the user set to "Don't select".
   for (const group of llmSkills ?? []) {
     if (!group || typeof group.name !== "string") continue;
+    if (excludedNames.has(normalizeTerm(group.name))) continue;
     const kws = Array.isArray(group.keywords) ? group.keywords : [];
     for (const kw of kws) {
       if (typeof kw !== "string") continue;
@@ -147,10 +172,10 @@ export function enforceSkillGuardrails(
     }
   }
 
-  // 2. Representation: every master group must appear with at least
-  //    minPerGroup items — the LLM cannot silently nuke a whole competency
-  //    group (e.g. dropping business/marketing on an off-domain role).
+  // 2. Representation: only LOCKED ("Always") groups are guaranteed to appear
+  //    with at least minPerGroup items. AI-selectable groups are left to the LLM.
   for (const item of master) {
+    if (!lockedIds.has(item.id)) continue;
     const name = masterGroupName(item);
     let have = groupByName.get(name)?.keywords.length ?? 0;
     if (have >= minPerGroup) continue;
@@ -161,11 +186,14 @@ export function enforceSkillGuardrails(
     }
   }
 
-  // 3. Cap: trim lowest-priority keywords (group tails) until within maxTotal,
-  //    never taking a group below minPerGroup.
+  // 3. Cap: trim group tails until within maxTotal; never take a LOCKED group
+  //    below minPerGroup (AI/other groups may be trimmed away entirely).
   while (totalKeywords() > maxTotal) {
     const trimable = groups
-      .filter((g) => g.keywords.length > minPerGroup)
+      .filter((g) => {
+        const floor = lockedNames.has(normalizeTerm(g.name)) ? minPerGroup : 0;
+        return g.keywords.length > floor;
+      })
       .sort((a, b) => b.keywords.length - a.keywords.length)[0];
     if (!trimable) break;
     const removed = trimable.keywords.pop();

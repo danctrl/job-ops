@@ -28,6 +28,12 @@ export interface ResumeProjectsSettings {
   aiSelectableProjectIds: string[];
 }
 
+export interface ResumeSkillsSettings {
+  maxKeywords: number;
+  lockedGroupIds: string[];
+  excludedGroupIds: string[];
+}
+
 export const LLM_PROVIDER_VALUES = [
   "openrouter",
   "lmstudio",
