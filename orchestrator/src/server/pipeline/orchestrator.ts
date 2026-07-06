@@ -30,7 +30,7 @@ import {
   reserveHostedUsage,
   settleHostedUsageReservation,
 } from "../services/hosted-usage";
-import { parseStoredJobBrief } from "../services/job-brief";
+import { generateJobBrief, parseStoredJobBrief } from "../services/job-brief";
 import { generatePdf } from "../services/pdf";
 import {
   createJobPdfFingerprint,
@@ -724,10 +724,28 @@ export async function summarizeJob(
           settingsRegistry.tailoringFeatures.parse(
             tailoringFeaturesRaw ?? undefined,
           ) ?? settingsRegistry.tailoringFeatures.default();
+        // Ensure a job brief exists so the ATS coverage score is produced for
+        // every tailored job, regardless of ingestion path (search vs manual
+        // import). Best-effort: tailoring still proceeds if this fails.
+        let ensuredBriefRaw = job.jobBrief;
+        if (!ensuredBriefRaw && job.jobDescription) {
+          try {
+            ensuredBriefRaw = await generateJobBrief(job.jobDescription, {
+              jobId: job.id,
+            });
+            if (ensuredBriefRaw) {
+              await jobsRepo.updateJob(job.id, { jobBrief: ensuredBriefRaw });
+            }
+          } catch (error) {
+            jobLogger.warn("Failed to ensure job brief before tailoring", {
+              error,
+            });
+          }
+        }
         const tailoringResult = await generateTailoring(
           job.jobDescription || "",
           profile,
-          parseStoredJobBrief(job.jobBrief),
+          parseStoredJobBrief(ensuredBriefRaw),
           resumeSkills,
           tailoringFeatures,
         );
