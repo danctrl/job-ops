@@ -64,11 +64,14 @@ function contentTokens(text: string): string[] {
   );
 }
 
-/** Longest original bullet length, with a one-line floor. */
+/**
+ * Length budget per tailored bullet: no longer than the original (a few chars
+ * of slack for wording swaps). Keeping tailored bullets within the original
+ * length preserves the one-line layout the résumé template was built for.
+ */
 function oneLineBudget(originalBullets: string[]): number {
   const longest = originalBullets.reduce((m, b) => Math.max(m, b.length), 0);
-  // Allow a little slack over the longest original, with a sane one-line floor.
-  return Math.round(Math.max(longest, 120) * 1.15);
+  return longest + 8;
 }
 
 /**
