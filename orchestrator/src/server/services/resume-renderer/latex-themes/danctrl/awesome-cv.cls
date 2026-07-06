@@ -757,15 +757,27 @@
 \newcommand*{\skillcategorystyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
 % Language name label (Poppins), shown before the fluency/level pills.
 \newcommand*{\languagenamestyle}[1]{{\fontsize{9.5pt}{1em}\bodyfont\bfseries\color{darktext} #1}}
-\newtcbox{\cvpill}{%
+% A fixed, keyword-independent strut: gives every pill identical height AND a
+% consistent baseline, so pills in a row are level (no vertical wobble). Its
+% asymmetric height/depth (8.2pt up, 2.4pt down) centres the text vertically.
+% The strut is prepended to the pill content (via the \cvpill wrapper below)
+% rather than passed as a `before upper` key, because a \rule with an optional
+% [..] argument inside a tcolorbox key value trips some tcolorbox versions
+% ("Argument of \@rule has an extra }").
+\newcommand{\cvpillstrut}{\rule[-2.4pt]{0pt}{8.2pt}}
+\newtcbox{\cvpillbox}{%
   on line, nobeforeafter, boxrule=0.5pt, arc=1.5mm, boxsep=0pt,
-  left=7pt, right=7pt, top=2.6pt, bottom=2.6pt,
+  left=8.5pt, right=8.5pt, top=2.6pt, bottom=2.6pt,
   colframe=pillborder, colback=pillface,
-  fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}},
-  % A strut fixes the content height so pills with ascenders/umlauts/descenders
-  % (e.g. "Döner", "Chef") all render at the same height.
-  before upper=\strut%
+  fontupper={\fontsize{8.5pt}{8.5pt}\selectfont\ttfamily\color{darktext}}%
 }
+\newcommand{\cvpill}[1]{\cvpillbox{\cvpillstrut #1}}
+% Uniform gap between pills. A single, non-stretchable \hspace (no interword
+% space, no `plus`) keeps every gap identical; because it is glue directly after
+% a pill box it is a legal line-break point and is discarded cleanly on wrap, so
+% wrapped rows start flush left with no ragged gaps. 3pt matches the vertical
+% gap between wrapped rows (see \cvpillskill baselineskip) for a consistent grid.
+\newcommand{\cvpillsep}{\hspace{3pt}}
 % A wrapping row of pills. A small leading gap sits under the category heading;
 % the baseline skip keeps wrapped pill rows from touching.
 \newenvironment{cvpills}{%
@@ -788,13 +800,17 @@
 % right, so each category costs no extra heading line.
 % Usage: \cvpillskill{<category>}{<pills>}
 \newcommand{\cvpillskill}[2]{%
-  \noindent
-  \begin{minipage}[t]{0.27\textwidth}%
-    \vspace{2.4pt}\raggedright{\skillcategorystyle{#1}}%
-  \end{minipage}\hspace{2.5mm}%
-  \begin{minipage}[t]{0.69\textwidth}%
-    \raggedright\setlength{\baselineskip}{15pt}#2\par
-  \end{minipage}%
+  \par\noindent
+  % Category label and pills are both anchored at the TOP so the label lines up
+  % with the first pill row no matter how many rows the pills wrap to. The label
+  % sits in a pill-height slab, vertically centred to match the pill text.
+  \parbox[t]{0.27\textwidth}{\raggedright
+    \raisebox{-0.5pt}[15pt][0pt]{\parbox[c][15pt][c]{\linewidth}{\raggedright\skillcategorystyle{#1}}}}%
+  \hspace{2.5mm}%
+  % baselineskip = pill height (14.76pt, measured) + 3pt gap, so the vertical gap
+  % between wrapped pill rows equals the 3pt horizontal gap (\cvpillsep) for a
+  % square grid, and rows never touch whether the pills span 1 row or many.
+  \parbox[t]{0.69\textwidth}{\raggedright\setlength{\baselineskip}{17.76pt}#2\par}%
   \par\vspace{1.8mm}%
 }
 

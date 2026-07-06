@@ -308,12 +308,14 @@ function renderSkillRows(
   return ["\\begin{cvskills}", rows.join("\n\n"), "\\end{cvskills}"].join("\n");
 }
 
-/** Join (already-safe) labels as pills with breakable spacing between them. */
+/** Join (already-safe) labels as pills with a uniform, breakable gap between
+ * them. \cvpillsep (defined in the theme .cls) is a single fixed-width \hspace,
+ * so every gap is identical and wrapping stays clean. */
 function pillsJoined(labels: string[]): string {
   return labels
     .filter((label) => label.trim().length > 0)
     .map((label) => `\\cvpill{${label}}`)
-    .join("\\hspace{4pt plus 2pt} ");
+    .join("\\cvpillsep{}");
 }
 
 /** A full-width wrapping row of pills. */
