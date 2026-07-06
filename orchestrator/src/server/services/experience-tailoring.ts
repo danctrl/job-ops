@@ -65,13 +65,14 @@ function contentTokens(text: string): string[] {
 }
 
 /**
- * Length budget per tailored bullet: no longer than the original (a few chars
- * of slack for wording swaps). Keeping tailored bullets within the original
- * length preserves the one-line layout the résumé template was built for.
+ * Length budget per tailored bullet. Allows a rephrase to grow enough to
+ * surface a JD keyword (roughly up to two lines) but blocks runaway padding
+ * (three-plus lines / filler). Line-wrapping is fine; ballooning is not.
  */
-function oneLineBudget(originalBullets: string[]): number {
+function bulletLengthBudget(originalBullets: string[]): number {
   const longest = originalBullets.reduce((m, b) => Math.max(m, b.length), 0);
-  return longest + 8;
+  // ~45 chars of slack to weave in a keyword, with a ~2-line floor.
+  return Math.max(longest + 45, 175);
 }
 
 /**
@@ -103,7 +104,7 @@ export function enforceExperienceGuardrails(
       originalBullets,
       originalNumbers: extractNumbers(originalBullets.join(" ")),
       originalTokens: new Set(contentTokens(originalBullets.join(" "))),
-      budget: oneLineBudget(originalBullets),
+      budget: bulletLengthBudget(originalBullets),
     });
   }
 
