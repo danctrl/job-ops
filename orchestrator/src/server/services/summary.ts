@@ -334,6 +334,7 @@ async function buildTailoringPrompt(
    - STRICT TRUTH: keep every company, role, date and every number/metric exactly as in the original. Add no responsibilities, tools, or achievements that are not already implied by my original bullets. Never invent.
    - Keep the bullet count the same or fewer than the original (you may merge or trim, never inflate).
    - Keep each bullet TIGHT: at most two lines (prefer one). Stay about the original length — you may match it to weave in a JD keyword, but never pad with filler or run to a third line.
+   - Vary the wording ACROSS entries: do not reuse the same phrase or opener (e.g. the same "acting as ..." tagline) in more than one experience entry.
    - Each rephrased bullet must stay anchored to the original bullet's facts (reuse its concrete nouns/actions); never introduce a responsibility, tool, or claim that is not in the original.
    - Only rephrase entries I actually list; do not add new experience entries.`
       : "",
