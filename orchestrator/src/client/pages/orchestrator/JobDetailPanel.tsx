@@ -889,6 +889,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
   const regenerateBusy = isProcessing || isGeneratingCoverLetter;
   const isPostApplication =
     selectedJob.status === "applied" || selectedJob.status === "in_progress";
+  // Rebuild is possible only when we own the tailored PDF: a resume exists, it
+  // isn't an uploaded file (can't overwrite those), and the job is still
+  // pre-application. Uploaded resumes fall back to "Final check" as the CTA.
+  const canRebuildDocs = hasResumePdf && !hasUploadedDoc && !isPostApplication;
 
   // The header CTA walks a job through Brief → Tailoring → Apply while it is
   // still pre-application; once applied it falls back to the status action.
@@ -921,11 +925,32 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       };
     }
     if (isPreApplication && inspectorTab === "tailoring") {
-      // Three states:
-      //  - everything built  → green "Final check" (go to apply)
+      const building = isBuildingPdf || Boolean(selectedJob.pdfRegenerating);
+      // States:
+      //  - everything built (rebuildable) → amber "Rebuild" so the user can keep
+      //    iterating; a separate green "Final check" button advances to Apply.
+      //  - everything built (uploaded, not rebuildable) → green "Final check".
       //  - draft ready, PDF not built/stale → "Build PDF" (build it; e.g. an
       //    auto-drafted high-rated job arrives ready but unbuilt)
       //  - no sections yet   → amber "Finish tailoring" warning
+      if (finalCheckReady && canRebuildDocs) {
+        // Spin from the click (isProcessing flips synchronously) through the
+        // server-side rebuild (pdfRegenerating), so the ring never lags.
+        const rebuilding = building || isProcessing;
+        return {
+          label: rebuilding ? "Building…" : "Rebuild",
+          icon: rebuilding ? (
+            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          ) : (
+            <RefreshCcw className="h-3.5 w-3.5" />
+          ),
+          onClick: () => void handleRegenerateDocs(),
+          disabled: primaryBusy || building,
+          reason: null,
+          showKbd: false,
+          colorClass: tailoringColor,
+        };
+      }
       if (finalCheckReady) {
         return {
           label: "Final check",
@@ -938,7 +963,6 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         };
       }
       if (draftReady) {
-        const building = isBuildingPdf || Boolean(selectedJob.pdfRegenerating);
         return {
           label: building ? "Building…" : "Build PDF",
           icon: building ? (
@@ -998,7 +1022,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       // In-progress jobs are monitored on the Job Page timeline.
       return {
         label: "View Timeline",
-        icon: <ArrowRight className="h-3.5 w-3.5" />,
+        icon: null,
         onClick: () => openJobPage("timeline"),
         disabled: false,
         reason: null,
@@ -1030,6 +1054,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     selectedJob.status === "ready" && hasJobListing && !hasOpenedJobListing;
   const activeApplyCtaClassName =
     "border-emerald-500/40 bg-emerald-600 text-white hover:bg-emerald-500 hover:text-white";
+  // When the tailoring CTA is showing "Rebuild" (everything current + owned),
+  // pair it with a green "Final check" advance button so the apply step — and
+  // its no-cover-letter prompt — stays reachable without leaving the primary
+  // slot occupied.
+  const showTailoringFinalCheck =
+    isPreApplication &&
+    inspectorTab === "tailoring" &&
+    finalCheckReady &&
+    canRebuildDocs;
   return (
     <Tabs
       value={inspectorTab}
@@ -1081,28 +1114,44 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
               triggerVariant="ghost"
               triggerClassName="w-full min-w-0 justify-start overflow-hidden sm:w-auto"
             />
-            <TooltipWhenDisabled
-              reason={primaryStep.disabled ? primaryStep.reason : null}
-              className="col-start-1 row-start-2 w-full min-w-0 sm:w-auto"
-            >
-              <Button
-                size="sm"
-                onClick={() => void primaryStep.onClick()}
-                disabled={primaryStep.disabled}
-                className={cn(
-                  "col-start-1 row-start-2 w-full min-w-0 justify-start sm:w-auto sm:justify-center",
-                  primaryStep.colorClass ?? tone.button,
-                )}
+            <div className="col-start-1 row-start-2 flex min-w-0 gap-2 sm:contents">
+              <TooltipWhenDisabled
+                reason={primaryStep.disabled ? primaryStep.reason : null}
+                className="min-w-0 flex-1 sm:w-auto sm:flex-none"
               >
-                <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
-                  {primaryStep.icon}
-                  {primaryStep.label}
-                  {primaryStep.showKbd ? (
-                    <KbdHint shortcut="a" className="ml-1" />
-                  ) : null}
-                </span>
-              </Button>
-            </TooltipWhenDisabled>
+                <Button
+                  size="sm"
+                  onClick={() => void primaryStep.onClick()}
+                  disabled={primaryStep.disabled}
+                  className={cn(
+                    "w-full min-w-0 justify-start sm:w-auto sm:justify-center",
+                    primaryStep.colorClass ?? tone.button,
+                  )}
+                >
+                  <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
+                    {primaryStep.icon}
+                    {primaryStep.label}
+                    {primaryStep.showKbd ? (
+                      <KbdHint shortcut="a" className="ml-1" />
+                    ) : null}
+                  </span>
+                </Button>
+              </TooltipWhenDisabled>
+              {showTailoringFinalCheck ? (
+                <Button
+                  size="sm"
+                  onClick={requestFinalCheck}
+                  className={cn(
+                    "min-w-0 flex-1 justify-center sm:w-auto sm:flex-none",
+                    activeApplyCtaClassName,
+                  )}
+                >
+                  <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
+                    Final check
+                  </span>
+                </Button>
+              ) : null}
+            </div>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
