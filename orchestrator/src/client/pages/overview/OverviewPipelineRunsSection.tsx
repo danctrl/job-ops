@@ -467,7 +467,9 @@ export const OverviewPipelineRunsSection: React.FC = () => {
   const pipelineStatusQuery = useQuery({
     queryKey: queryKeys.pipeline.status(),
     queryFn: api.getPipelineStatus,
-    refetchInterval: 15000,
+    // Poll fast while a run is active so the "running" state clears promptly
+    // when the pipeline finishes; back off to a slow heartbeat when idle.
+    refetchInterval: (query) => (query.state.data?.isRunning ? 2000 : 15000),
     refetchIntervalInBackground: true,
   });
   const pipelineRunsQuery = useQuery({

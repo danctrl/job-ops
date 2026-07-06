@@ -180,8 +180,10 @@ export const JobPage: React.FC = () => {
     // refetch on focus so returning from the Resume Studio picks up the change.
     refetchInterval: (query) => {
       const data = query.state.data ?? undefined;
-      if (isPdfRegenerating(data)) return 2000;
-      if (isPdfStale(data)) return 5000;
+      // Poll fast while the PDF is actively rebuilding so the spinner clears
+      // promptly once the server finishes (bounded, short window).
+      if (isPdfRegenerating(data)) return 800;
+      if (isPdfStale(data)) return 2500;
       return false;
     },
     refetchOnWindowFocus: true,
