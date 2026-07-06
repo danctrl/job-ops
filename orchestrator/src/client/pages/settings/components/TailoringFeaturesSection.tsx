@@ -77,6 +77,11 @@ export const TailoringFeaturesSection: React.FC<{
       value="tailoring"
     >
       <div className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          Each toggle is saved automatically — the global “Save changes” button
+          does not apply to this section.
+          {updateSettingsMutation.isPending ? " Saving…" : ""}
+        </p>
         {FEATURES.map((feature, index) => (
           <div key={feature.key}>
             {index > 0 ? <Separator className="mb-4" /> : null}

@@ -333,6 +333,8 @@ async function buildTailoringPrompt(
    - For each experience entry in MY PROFILE, return { "company": <the exact company name>, "bullets": [...] } with its bullets rephrased to surface this job's terminology and the skills I genuinely used there.
    - STRICT TRUTH: keep every company, role, date and every number/metric exactly as in the original. Add no responsibilities, tools, or achievements that are not already implied by my original bullets. Never invent.
    - Keep the bullet count the same or fewer than the original (you may merge or trim, never inflate).
+   - Keep each bullet CONCISE and on a single line — no longer than the original bullet. Do not pad or expand; tighten wording if needed.
+   - Each rephrased bullet must stay anchored to the original bullet's facts (reuse its concrete nouns/actions); never introduce a responsibility, tool, or claim that is not in the original.
    - Only rephrase entries I actually list; do not add new experience entries.`
       : "",
     tone: writingStyle.tone,

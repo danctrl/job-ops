@@ -53,6 +53,15 @@ describe("computeCoverage", () => {
     expect(result.score).toBe(100);
   });
 
+  it("covers a multi-word term when most of its tokens appear separately", () => {
+    const b = brief({ they_want: ["customer support triage"] });
+    const result = computeCoverage(b, {
+      summary: "Handled support cases and issue triage for customers.",
+      skills: [],
+    });
+    expect(result.score).toBe(100);
+  });
+
   it("returns null score when the brief has no terms", () => {
     const result = computeCoverage(brief(), { summary: "anything" });
     expect(result.score).toBeNull();

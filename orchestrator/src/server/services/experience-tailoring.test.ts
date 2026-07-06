@@ -79,6 +79,37 @@ describe("enforceExperienceGuardrails", () => {
     expect(result).toEqual([]);
   });
 
+  it("falls back when a tailored bullet is much longer than the original (keeps one-line)", () => {
+    const longBullet = `Reduced wait times ${"and improved operations ".repeat(8)}per shift.`;
+    const result = enforceExperienceGuardrails(
+      [
+        {
+          company: "Apple Retail Germany",
+          bullets: [longBullet, "Built CI/CD."],
+        },
+      ],
+      MASTER,
+    );
+    expect(result[0].bullets).toEqual(
+      extractExperienceBullets(MASTER[0].summary),
+    );
+  });
+
+  it("falls back when a bullet is unrelated to the original (anti-invention)", () => {
+    const result = enforceExperienceGuardrails(
+      [
+        {
+          company: "Apple Retail Germany",
+          bullets: ["Orchestrated blockchain synergy paradigms globally."],
+        },
+      ],
+      MASTER,
+    );
+    expect(result[0].bullets).toEqual(
+      extractExperienceBullets(MASTER[0].summary),
+    );
+  });
+
   it("returns [] for empty input", () => {
     expect(enforceExperienceGuardrails(null, MASTER)).toEqual([]);
     expect(enforceExperienceGuardrails([], MASTER)).toEqual([]);

@@ -57,6 +57,20 @@ function extractNumbers(text: string): Set<string> {
   return new Set((matches ?? []).map((n) => n.replace(/\s+/g, "")));
 }
 
+/** Significant words (>=4 chars) used to check a tailored bullet is a rephrase. */
+function contentTokens(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
+    (w) => w.length >= 4,
+  );
+}
+
+/** Longest original bullet length, with a one-line floor. */
+function oneLineBudget(originalBullets: string[]): number {
+  const longest = originalBullets.reduce((m, b) => Math.max(m, b.length), 0);
+  // Allow a little slack over the longest original, with a sane one-line floor.
+  return Math.round(Math.max(longest, 120) * 1.15);
+}
+
 /**
  * Validate the LLM's tailored experience against the master. Returns only
  * entries that map to a real item (by company); each keeps its rephrased
@@ -69,7 +83,13 @@ export function enforceExperienceGuardrails(
 ): TailoredExperienceEntry[] {
   const master = new Map<
     string,
-    { company: string; originalBullets: string[]; originalNumbers: Set<string> }
+    {
+      company: string;
+      originalBullets: string[];
+      originalNumbers: Set<string>;
+      originalTokens: Set<string>;
+      budget: number;
+    }
   >();
   for (const item of masterItems ?? []) {
     const key = normalizeCompany(item.company);
@@ -79,6 +99,8 @@ export function enforceExperienceGuardrails(
       company: typeof item.company === "string" ? item.company : "",
       originalBullets,
       originalNumbers: extractNumbers(originalBullets.join(" ")),
+      originalTokens: new Set(contentTokens(originalBullets.join(" "))),
+      budget: oneLineBudget(originalBullets),
     });
   }
 
@@ -102,15 +124,29 @@ export function enforceExperienceGuardrails(
         ? bullets.slice(0, ref.originalBullets.length)
         : bullets;
 
-    // Every number in the tailored bullets must exist in the original.
-    const numbers = extractNumbers(capped.join(" "));
-    const numbersPreserved = [...numbers].every((n) =>
-      ref.originalNumbers.has(n),
-    );
+    // A tailored entry is only kept if EVERY bullet is a safe rephrase:
+    //   - no fabricated numbers (all numbers exist in the original);
+    //   - stays on one line (not much longer than the original);
+    //   - is anchored to the original (shares real words) so the model
+    //     cannot slip in a wholesale-invented responsibility.
+    // Any failure -> fall back to the original bullets (never worse).
+    const safe = capped.every((bullet) => {
+      const numbers = extractNumbers(bullet);
+      if (![...numbers].every((n) => ref.originalNumbers.has(n))) return false;
+      if (ref.originalBullets.length > 0 && bullet.length > ref.budget) {
+        return false;
+      }
+      const toks = contentTokens(bullet);
+      if (toks.length >= 4) {
+        const shared = toks.filter((t) => ref.originalTokens.has(t)).length;
+        if (shared / toks.length < 0.3) return false; // unrelated -> invented
+      }
+      return true;
+    });
 
     result.push({
       company: ref.company,
-      bullets: numbersPreserved ? capped : ref.originalBullets,
+      bullets: safe ? capped : ref.originalBullets,
     });
   }
   return result;

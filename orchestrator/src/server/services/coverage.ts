@@ -32,11 +32,30 @@ function escapeRegExp(value: string): string {
 }
 
 /** True if `term` appears as a whole word/phrase inside `haystack`. */
-function containsTerm(haystack: string, term: string): boolean {
+function containsPhrase(haystack: string, term: string): boolean {
   if (!term) return false;
   return new RegExp(`(?<![a-z0-9])${escapeRegExp(term)}(?![a-z0-9])`).test(
     haystack,
   );
+}
+
+/** Significant tokens (>=3 chars) of a brief term. */
+function significantTokens(term: string): string[] {
+  return (term.match(/[a-z0-9]+/g) ?? []).filter((w) => w.length >= 3);
+}
+
+/**
+ * A brief term counts as covered if the whole phrase appears, OR — for
+ * multi-word requirements the CV phrases differently — if most of its
+ * significant tokens appear as words in the CV (e.g. "support triage" covered
+ * by "triage" + "support" anywhere).
+ */
+function isTermCovered(haystack: string, term: string): boolean {
+  if (containsPhrase(haystack, term)) return true;
+  const tokens = significantTokens(term);
+  if (tokens.length < 2) return false;
+  const present = tokens.filter((t) => containsPhrase(haystack, t)).length;
+  return present / tokens.length >= 0.6;
 }
 
 function buildCvText(input: CoverageInput): string {
@@ -63,7 +82,7 @@ export function computeCoverage(
   const missing: string[] = [];
   let covered = 0;
   for (const term of terms) {
-    if (containsTerm(cvText, term)) covered++;
+    if (isTermCovered(cvText, term)) covered++;
     else missing.push(term);
   }
   return {
