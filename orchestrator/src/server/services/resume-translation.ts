@@ -19,6 +19,7 @@ import {
   renderPromptTemplate,
 } from "./prompt-templates";
 import { getLatexResumeSectionTitles } from "./resume-renderer/document";
+import { bracketizeText } from "./text-style";
 
 interface TranslatableField {
   text: string;
@@ -446,6 +447,93 @@ export function localizeResumeStaticText(
       summary.title = targetTitles.summary;
     }
   }
+
+  return clone;
+}
+
+// ---------------------------------------------------------------------------
+// Cosmetic prose transform (no LLM): render round parentheses as square
+// brackets. Applied at render time so it also catches LLM-generated text.
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns a copy of `resumeJson` with round parentheses swapped for square
+ * brackets in visible prose. Mirrors the field set of `collectTranslatableFields`
+ * (keep the two in sync) but ALSO includes skills (name + keywords), since skill
+ * keywords like "Infrastructure as Code (IaC)" are exactly where this style
+ * shows up. Contact/URL fields, dates and proper nouns are never visited.
+ */
+export function bracketizeResumeProse(
+  resumeJson: Record<string, unknown>,
+): Record<string, unknown> {
+  const clone = structuredClone(resumeJson);
+
+  const swap = (owner: Record<string, unknown> | null, key: string): void => {
+    if (!owner) return;
+    const value = owner[key];
+    if (typeof value === "string" && value) {
+      owner[key] = bracketizeText(value);
+    }
+  };
+
+  swap(asRecord(clone.summary), "content");
+
+  const sections = asRecord(clone.sections);
+  if (!sections) return clone;
+
+  const forEachItem = (
+    sectionKey: string,
+    handle: (item: Record<string, unknown>) => void,
+  ): void => {
+    const section = asRecord(sections[sectionKey]);
+    for (const raw of asArray(section?.items)) {
+      const item = asRecord(raw);
+      if (!item || item.hidden === true) continue;
+      handle(item);
+    }
+  };
+
+  forEachItem("experience", (item) => {
+    swap(item, "position");
+    swap(item, "summary");
+    swap(item, "description");
+    for (const raw of asArray(item.roles)) {
+      const role = asRecord(raw);
+      if (!role) continue;
+      swap(role, "position");
+      swap(role, "summary");
+      swap(role, "description");
+    }
+  });
+
+  forEachItem("education", (item) => {
+    swap(item, "degree");
+    swap(item, "studyType");
+    swap(item, "area");
+    swap(item, "summary");
+    swap(item, "description");
+  });
+
+  forEachItem("projects", (item) => {
+    swap(item, "name");
+    swap(item, "summary");
+    swap(item, "description");
+  });
+
+  forEachItem("volunteer", (item) => {
+    swap(item, "position");
+    swap(item, "summary");
+    swap(item, "description");
+  });
+
+  forEachItem("skills", (item) => {
+    swap(item, "name");
+    if (Array.isArray(item.keywords)) {
+      item.keywords = item.keywords.map((kw) =>
+        typeof kw === "string" ? bracketizeText(kw) : kw,
+      );
+    }
+  });
 
   return clone;
 }

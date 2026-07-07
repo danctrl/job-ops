@@ -27,6 +27,7 @@ vi.mock("@shared/language-detection", () => ({
 
 import { detectReactiveResumeV5Language } from "@shared/language-detection";
 import {
+  bracketizeResumeProse,
   localizeResumeStaticText,
   translateResumeBody,
 } from "./resume-translation";
@@ -219,5 +220,64 @@ describe("localizeResumeStaticText", () => {
     const sections = result.sections as Record<string, any>;
     expect(sections.skills.title).toBe("Kompetenzen");
     expect(sections.volunteer.title).toBe("Ehrenamt");
+  });
+});
+
+describe("bracketizeResumeProse", () => {
+  it("swaps parens in prose + skills, preserving HTML tags", () => {
+    const resume: Record<string, unknown> = {
+      basics: {
+        name: "Jane Doe",
+        headline: "Engineer (Platform)",
+        phone: "+49 (0)160 123",
+        url: "https://x.test/wiki/Foo_(bar)",
+      },
+      summary: { content: "<p>Focus on IaC (infra as code).</p>" },
+      sections: {
+        experience: {
+          items: [
+            {
+              company: "Acme (EU) GmbH",
+              position: "Engineer (Senior)",
+              description: "<ul><li>Built pipelines (CI/CD).</li></ul>",
+            },
+          ],
+        },
+        skills: {
+          items: [{ name: "DevOps", keywords: ["Infrastructure as Code (IaC)"] }],
+        },
+      },
+    };
+
+    const result = bracketizeResumeProse(resume);
+    const sections = result.sections as Record<string, any>;
+
+    // Prose + skill keyword bracketized; HTML tags intact.
+    expect((result.summary as any).content).toBe(
+      "<p>Focus on IaC [infra as code].</p>",
+    );
+    expect(sections.experience.items[0].position).toBe("Engineer [Senior]");
+    expect(sections.experience.items[0].description).toBe(
+      "<ul><li>Built pipelines [CI/CD].</li></ul>",
+    );
+    expect(sections.skills.items[0].keywords).toEqual([
+      "Infrastructure as Code [IaC]",
+    ]);
+
+    // Contact/proper-noun fields untouched.
+    expect((result.basics as any).headline).toBe("Engineer (Platform)");
+    expect((result.basics as any).phone).toBe("+49 (0)160 123");
+    expect((result.basics as any).url).toBe("https://x.test/wiki/Foo_(bar)");
+    expect(sections.experience.items[0].company).toBe("Acme (EU) GmbH");
+  });
+
+  it("does not mutate the input", () => {
+    const resume: Record<string, unknown> = {
+      summary: { content: "a (b)" },
+      sections: { experience: { items: [{ position: "X (Y)" }] } },
+    };
+    bracketizeResumeProse(resume);
+    expect((resume.summary as any).content).toBe("a (b)");
+    expect((resume.sections as any).experience.items[0].position).toBe("X (Y)");
   });
 });

@@ -229,6 +229,28 @@ describe("generateCoverLetter", () => {
     expect(args?.paragraphs).toEqual(["Edited body paragraph."]);
   });
 
+  it("renders round parentheses in the body as square brackets", async () => {
+    jobsRepoMocks.getJobById.mockResolvedValue(
+      makeJob({
+        coverLetterSource: "generated",
+        coverLetterDetails: {
+          body: "I work with Infrastructure as Code (IaC) daily.",
+          salutation: "Dear Team (Hiring),",
+        },
+      }),
+    );
+
+    const result = await rerenderCoverLetter("job-1");
+
+    expect(result.success).toBe(true);
+    const args = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
+    expect(args?.paragraphs).toEqual([
+      "I work with Infrastructure as Code [IaC] daily.",
+    ]);
+    // Salutation is NOT passed through the transform.
+    expect(args?.salutation).toBe("Dear Team (Hiring),");
+  });
+
   it("localizes the letter envelope (date, salutation, closing) to German", async () => {
     vi.mocked(getWritingStyle).mockResolvedValue({
       tone: "confident",

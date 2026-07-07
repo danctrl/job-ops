@@ -40,6 +40,7 @@ import type {
   RenderCoverLetterPdfArgs,
 } from "./resume-renderer/cover-letter";
 import { renderCoverLetterPdf } from "./resume-renderer/cover-letter";
+import { bracketizeText } from "./text-style";
 import { getWritingStyle } from "./writing-style";
 
 export interface CoverLetterResult {
@@ -270,7 +271,8 @@ function buildCoverLetterRenderArgs(args: {
     date: formatTodayDate(language),
     recipientLines: buildRecipientLines(details, job),
     salutation,
-    paragraphs: splitBodyParagraphs(details.body ?? ""),
+    // Cosmetic: render round parentheses as square brackets in the body only.
+    paragraphs: splitBodyParagraphs(details.body ?? "").map(bracketizeText),
     closing,
     outputPath,
     jobId: job.id,
@@ -710,7 +712,9 @@ export async function renderCoverLetterSamplePreview(override?: {
       location: "Berlin",
     }),
     salutation: SAMPLE_PREVIEW_DETAILS.salutation ?? "Dear Hiring Manager,",
-    paragraphs: splitBodyParagraphs(SAMPLE_PREVIEW_DETAILS.body ?? ""),
+    paragraphs: splitBodyParagraphs(SAMPLE_PREVIEW_DETAILS.body ?? "").map(
+      bracketizeText,
+    ),
     closing: SAMPLE_PREVIEW_DETAILS.closing ?? "Sincerely,",
     jobId: "sample-preview",
   });

@@ -29,6 +29,7 @@ import {
 } from "./pdf-storage";
 import { renderResumePdf } from "./resume-renderer";
 import {
+  bracketizeResumeProse,
   localizeResumeStaticText,
   translateResumeBody,
 } from "./resume-translation";
@@ -457,6 +458,8 @@ export async function generatePdf(
       language,
       jobId,
     );
+    // Cosmetic: render round parentheses as square brackets (all themes + rxresume).
+    preparedResume.data = bracketizeResumeProse(preparedResume.data);
     if (renderer !== "rxresume") {
       const [typstTheme, latexTheme, latexProjectLinkStyle] = await Promise.all(
         [
@@ -549,7 +552,9 @@ export async function generateDesignResumePdf(options?: {
     language,
     "design-resume",
   );
-  preparedResume.data = translatedData;
+  // Cosmetic: render round parentheses as square brackets (all themes + rxresume).
+  const styledData = bracketizeResumeProse(translatedData);
+  preparedResume.data = styledData;
 
   logger.info("Generating Design Resume PDF", {
     renderer,
@@ -565,7 +570,7 @@ export async function generateDesignResumePdf(options?: {
     const latexProjectLinkStyle =
       renderer === "latex" ? await resolveLatexProjectLinkStyle() : undefined;
     await renderResumePdf({
-      resumeJson: translatedData,
+      resumeJson: styledData,
       outputPath,
       jobId: "design-resume",
       language,
