@@ -272,6 +272,11 @@ export const createAppSettings = (
     default: getDefaultPromptTemplate("coverLetterPromptTemplate"),
     override: null,
   },
+  resumeTranslationPromptTemplate: {
+    value: getDefaultPromptTemplate("resumeTranslationPromptTemplate"),
+    default: getDefaultPromptTemplate("resumeTranslationPromptTemplate"),
+    override: null,
+  },
   searchCities: {
     value: "",
     default: "",

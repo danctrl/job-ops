@@ -180,7 +180,7 @@ export function DesignResumePdfPreview({
     setIsRenderingPages(true);
 
     void api
-      .generateDesignResumePdf()
+      .generateDesignResumePdf(draft.language ?? undefined)
       .then(async (generated) => {
         const blob = await api.getDesignResumePdfBlob(generated.pdfUrl);
         return blob.arrayBuffer();
@@ -231,6 +231,7 @@ export function DesignResumePdfPreview({
         });
       });
   }, [
+    draft.language,
     isDirty,
     isUpdatingRenderer,
     pdfRenderer,

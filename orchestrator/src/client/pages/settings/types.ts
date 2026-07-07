@@ -70,4 +70,5 @@ export type PromptTemplatesValues = {
   tailoringPromptTemplate: EffectiveDefault<string>;
   scoringPromptTemplate: EffectiveDefault<string>;
   coverLetterPromptTemplate: EffectiveDefault<string>;
+  resumeTranslationPromptTemplate: EffectiveDefault<string>;
 };

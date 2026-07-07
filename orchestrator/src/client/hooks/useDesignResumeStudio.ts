@@ -42,11 +42,11 @@ import { downloadDesignResumePdf } from "@/client/lib/private-pdf";
 import { trackProductEvent } from "@/lib/analytics";
 import { queryKeys } from "../lib/queryKeys";
 
-export function useDesignResumeStudio() {
+export function useDesignResumeStudio(language?: string) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { section: sectionParam } = useParams<{ section?: string }>();
-  const { document, status, isLoading, error } = useDesignResume();
+  const { document, status, isLoading, error } = useDesignResume(language);
   const { settings, isLoading: settingsLoading } = useSettings();
   const { readiness: tracerReadiness } = useTracerReadiness();
   const [draft, setDraft] = useState<DesignResumeDocument | null>(null);
@@ -121,12 +121,18 @@ export function useDesignResumeStudio() {
 
       try {
         setSaveState("saving");
-        const updated = await api.updateDesignResume({
-          baseRevision,
-          document: documentSnapshot,
-        });
+        const updated = await api.updateDesignResume(
+          {
+            baseRevision,
+            document: documentSnapshot,
+          },
+          language,
+        );
         if (editVersionRef.current === editVersionAtStart) {
-          queryClient.setQueryData(queryKeys.designResume.current(), updated);
+          queryClient.setQueryData(
+            queryKeys.designResume.current(language),
+            updated,
+          );
           queryClient.setQueryData(queryKeys.designResume.status(), {
             exists: true,
             documentId: updated.id,
@@ -157,10 +163,18 @@ export function useDesignResumeStudio() {
     }, 700);
 
     return () => window.clearTimeout(timer);
-  }, [dirty, draft, document, notifyReadyPdfRefresh, queryClient, saveState]);
+  }, [
+    dirty,
+    draft,
+    document,
+    language,
+    notifyReadyPdfRefresh,
+    queryClient,
+    saveState,
+  ]);
 
   const setDesignResume = (next: DesignResumeDocument) => {
-    queryClient.setQueryData(queryKeys.designResume.current(), next);
+    queryClient.setQueryData(queryKeys.designResume.current(language), next);
     queryClient.setQueryData(queryKeys.designResume.status(), {
       exists: true,
       documentId: next.id,
@@ -190,10 +204,13 @@ export function useDesignResumeStudio() {
       const documentSnapshot = structuredClone(draft.resumeJson);
 
       setSaveState("saving");
-      const updated = await api.updateDesignResume({
-        baseRevision,
-        document: documentSnapshot,
-      });
+      const updated = await api.updateDesignResume(
+        {
+          baseRevision,
+          document: documentSnapshot,
+        },
+        language,
+      );
 
       if (editVersionRef.current === editVersionAtStart) {
         setDesignResume(updated);
@@ -365,7 +382,7 @@ export function useDesignResumeStudio() {
     const downloadedAfterEdit = dirty || saveState === "saving";
     try {
       setPdfDownloading(true);
-      const generated = await api.generateDesignResumePdf();
+      const generated = await api.generateDesignResumePdf(language);
       await downloadDesignResumePdf(generated.fileName, generated.pdfUrl);
       trackProductEvent("resume_studio_pdf_downloaded", {
         renderer: pdfRenderer,

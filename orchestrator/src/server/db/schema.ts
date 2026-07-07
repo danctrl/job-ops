@@ -755,6 +755,9 @@ export const designResumeDocuments = sqliteTable("design_resume_documents", {
   sourceResumeId: text("source_resume_id"),
   sourceMode: text("source_mode"),
   importedAt: text("imported_at"),
+  // Language of this master. Null/"english" = the primary master (default);
+  // other values ("german", …) are hand-authored language-specific masters.
+  language: text("language"),
   createdAt: text("created_at").notNull().default(sql`(datetime('now'))`),
   updatedAt: text("updated_at").notNull().default(sql`(datetime('now'))`),
 });

@@ -29,7 +29,7 @@ import {
   resolveWritingOutputLanguage,
 } from "./output-language";
 import { getTenantCoverLetterPdfPath } from "./pdf-storage";
-import { getProfile } from "./profile";
+import { getProfile, getProfileForLanguage } from "./profile";
 import {
   getEffectivePromptTemplate,
   renderPromptTemplate,
@@ -293,26 +293,34 @@ export async function generateCoverLetter(
     };
   }
 
-  const [model, profile, writingStyle] = await Promise.all([
+  const [model, baseProfile, writingStyle] = await Promise.all([
     resolveLlmModel("tailoring"),
     getProfile(),
     getWritingStyle(),
   ]);
 
-  const personName = profile.basics?.name?.trim() || "Applicant";
   const jobDescription = job.jobDescription?.trim() || "";
+
+  const resolvedLanguage = resolveWritingOutputLanguage({
+    style: writingStyle,
+    profile: baseProfile,
+    jobDescription,
+  });
+
+  // Draw the letter's prose from the hand-authored master for the target
+  // language when one exists (falls back to the primary profile otherwise).
+  const profile =
+    resolvedLanguage.language === "english"
+      ? baseProfile
+      : await getProfileForLanguage(resolvedLanguage.language);
+
+  const personName = profile.basics?.name?.trim() || "Applicant";
   const tailoredSummary =
     job.tailoredSummary?.trim() || profile.basics?.summary?.trim() || "";
   const recentExperience = buildRecentExperience(profile);
   const locationSuffix = job.location?.trim()
     ? ` in ${job.location.trim()}`
     : "";
-
-  const resolvedLanguage = resolveWritingOutputLanguage({
-    style: writingStyle,
-    profile,
-    jobDescription,
-  });
   const outputLanguage = getWritingLanguageLabel(resolvedLanguage.language);
 
   const template = await getEffectivePromptTemplate(

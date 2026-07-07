@@ -208,6 +208,30 @@ OUTPUT FORMAT: Respond with ONLY a valid JSON object, no markdown or code fences
 {"body": "<paragraph 1>\\n\\n<paragraph 2>\\n\\n<paragraph 3>"}
 `.trim(),
   },
+  resumeTranslationPromptTemplate: {
+    label: "Resume translation prompt",
+    description:
+      "Translates the visible prose of the resume (experience, projects, education) into the output language at render time, keeping proper nouns, dates and tech terms unchanged.",
+    placeholders: ["outputLanguage", "fieldsJson"] as const,
+    defaultTemplate: `
+You are translating the visible text of a résumé into {{outputLanguage}}.
+
+You are given a JSON array of fields; each has a "key" and a "text". Translate the "text" of EACH field into {{outputLanguage}} and return it under the SAME key.
+
+RULES:
+- Translate only human-readable prose. Preserve meaning exactly; do not add, remove, summarise, or embellish.
+- Some text contains HTML tags (e.g. <p>, <ul>, <li>, <strong>). Keep every tag, attribute, and list structure EXACTLY; translate only the readable text between the tags.
+- Keep UNCHANGED (do NOT translate): proper nouns (people, company, school, and product names), technology names and acronyms (e.g. React, Kubernetes, IaC, AWS, CI/CD), job-title terms the employer would search for, dates and words like "Present", email addresses, URLs, and numbers or metrics.
+- Do not translate into any language other than {{outputLanguage}}.
+- Return exactly the same set of keys you were given: never drop, merge, or invent keys.
+
+FIELDS (JSON):
+{{fieldsJson}}
+
+OUTPUT FORMAT: Respond with ONLY a valid JSON object, no markdown or code fences:
+{"translations": [{"key": "<same key>", "text": "<translated text>"}]}
+`.trim(),
+  },
 } as const;
 
 export type PromptTemplateSettingKey = keyof typeof PROMPT_TEMPLATE_DEFINITIONS;

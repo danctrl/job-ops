@@ -371,10 +371,13 @@ const LANGUAGE_LEVEL_LABELS: Record<number, string> = {
  * when no fluency text is set does the numeric 1–5 level fall back to a word, so
  * the pills always say exactly what the user typed and "Level 0" never appears.
  */
-function languageProficiency(item: {
-  fluency?: string | null;
-  level?: number | null;
-}): string[] {
+function languageProficiency(
+  item: {
+    fluency?: string | null;
+    level?: number | null;
+  },
+  levelLabels: Record<number, string> = LANGUAGE_LEVEL_LABELS,
+): string[] {
   const fluency = item.fluency?.trim();
   if (fluency) {
     return fluency
@@ -383,7 +386,7 @@ function languageProficiency(item: {
       .filter((part) => part.length > 0);
   }
   if (item.level != null && item.level >= 1) {
-    const levelWord = LANGUAGE_LEVEL_LABELS[item.level];
+    const levelWord = levelLabels[item.level];
     return levelWord ? [levelWord] : [];
   }
   return [];
@@ -400,7 +403,7 @@ function renderLanguagesSection(
     .filter((item) => item.language.trim().length > 0)
     .map((item) => {
       const name = `{\\languagenamestyle{${escapeText(item.language)}}}`;
-      const pills = languageProficiency(item)
+      const pills = languageProficiency(item, document.miscLabels?.proficiency)
         .map((part) => `\\cvpill{${escapeText(part)}}`)
         .join("\\hspace{2.5pt}");
       return pills ? `${name}\\hspace{5pt}${pills}` : name;

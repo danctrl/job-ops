@@ -114,6 +114,7 @@ const DEFAULT_FORM_VALUES: UpdateSettingsInput = {
   tailoringPromptTemplate: "",
   scoringPromptTemplate: "",
   coverLetterPromptTemplate: "",
+  resumeTranslationPromptTemplate: "",
 };
 
 type LlmProviderValue = LlmProviderId | null;
@@ -338,6 +339,7 @@ const SECTION_FIELD_MAP: Record<
     "tailoringPromptTemplate",
     "scoringPromptTemplate",
     "coverLetterPromptTemplate",
+    "resumeTranslationPromptTemplate",
   ],
   scoring: [
     "penalizeMissingSalary",
@@ -478,6 +480,7 @@ const NULL_SETTINGS_PAYLOAD: UpdateSettingsInput = {
   tailoringPromptTemplate: null,
   scoringPromptTemplate: null,
   coverLetterPromptTemplate: null,
+  resumeTranslationPromptTemplate: null,
 };
 
 function getResetSettingsPayload(
@@ -557,6 +560,8 @@ const mapSettingsToForm = (data: AppSettings): UpdateSettingsInput => ({
   tailoringPromptTemplate: data.tailoringPromptTemplate.value ?? "",
   scoringPromptTemplate: data.scoringPromptTemplate.value ?? "",
   coverLetterPromptTemplate: data.coverLetterPromptTemplate.value ?? "",
+  resumeTranslationPromptTemplate:
+    data.resumeTranslationPromptTemplate.value ?? "",
 });
 
 const normalizeString = (value: string | null | undefined) => {
@@ -829,6 +834,10 @@ const getDerivedSettings = (settings: AppSettings | null) => {
       coverLetterPromptTemplate: {
         effective: settings?.coverLetterPromptTemplate?.value ?? "",
         default: settings?.coverLetterPromptTemplate?.default ?? "",
+      },
+      resumeTranslationPromptTemplate: {
+        effective: settings?.resumeTranslationPromptTemplate?.value ?? "",
+        default: settings?.resumeTranslationPromptTemplate?.default ?? "",
       },
     },
   };
@@ -1356,6 +1365,10 @@ export const SettingsPage: React.FC = () => {
         coverLetterPromptTemplate: nullIfSame(
           normalizeString(data.coverLetterPromptTemplate),
           promptTemplates.coverLetterPromptTemplate.default,
+        ),
+        resumeTranslationPromptTemplate: nullIfSame(
+          normalizeString(data.resumeTranslationPromptTemplate),
+          promptTemplates.resumeTranslationPromptTemplate.default,
         ),
         ...envPayload,
       };

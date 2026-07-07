@@ -96,6 +96,16 @@ export type LatexResumeOrderedSectionKey =
   | "volunteer"
   | "references";
 
+/** Localized micro-labels not covered by section titles. */
+export interface LatexResumeMiscLabels {
+  /** Education grade prefix, e.g. "Grade" / "Note". */
+  grade: string;
+  /** Numeric language-level prefix, e.g. "Level" / "Niveau". */
+  level: string;
+  /** Fallback words for a 1–5 language proficiency level. */
+  proficiency: Record<number, string>;
+}
+
 export interface LatexResumeDocument {
   name: string;
   headline?: string | null;
@@ -118,6 +128,8 @@ export interface LatexResumeDocument {
   references: LatexResumeEntry[];
   sectionOrder?: LatexResumeOrderedSectionKey[];
   sectionTitles?: LatexResumeSectionTitles;
+  /** Localized micro-labels (grade, level, proficiency words). */
+  miscLabels?: LatexResumeMiscLabels;
   /** danctrl/Awesome-CV only: how project links render (full URL vs icon). */
   projectLinkStyle?: LatexProjectLinkStyle;
 }
