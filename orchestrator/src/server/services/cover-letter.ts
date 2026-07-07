@@ -10,6 +10,7 @@ import * as jobsRepo from "@server/repositories/jobs";
 import { getSetting } from "@server/repositories/settings";
 import { settingsRegistry } from "@shared/settings-registry";
 import type {
+  ChatStyleManualLanguage,
   CoverLetterDetails,
   CoverLetterRenderer,
   CoverLetterTheme,
@@ -92,12 +93,56 @@ function buildRecentExperience(profile: ResumeProfile): string {
     .join("\n");
 }
 
-function formatTodayDate(): string {
-  return new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+/** Intl locale used to format the letter date per output language. */
+const COVER_LETTER_DATE_LOCALES: Record<ChatStyleManualLanguage, string> = {
+  english: "en-US",
+  german: "de-DE",
+  french: "fr-FR",
+  spanish: "es-ES",
+};
+
+/**
+ * Default salutation/closing per output language. Applied only when the user
+ * has not overridden `details.salutation` / `details.closing`. German closings
+ * follow DIN convention (no trailing comma).
+ */
+const COVER_LETTER_GREETINGS: Record<
+  ChatStyleManualLanguage,
+  { named: (name: string) => string; generic: string; closing: string }
+> = {
+  english: {
+    named: (name) => `Dear ${name},`,
+    generic: "Dear Hiring Manager,",
+    closing: "Sincerely,",
+  },
+  german: {
+    named: (name) => `Guten Tag ${name},`,
+    generic: "Sehr geehrte Damen und Herren,",
+    closing: "Mit freundlichen Grüßen",
+  },
+  french: {
+    named: (name) => `Bonjour ${name},`,
+    generic: "Madame, Monsieur,",
+    closing: "Cordialement,",
+  },
+  spanish: {
+    named: (name) => `Estimado/a ${name}:`,
+    generic: "Estimados señores:",
+    closing: "Atentamente,",
+  },
+};
+
+function formatTodayDate(
+  language: ChatStyleManualLanguage = "english",
+): string {
+  return new Date().toLocaleDateString(
+    COVER_LETTER_DATE_LOCALES[language] ?? "en-US",
+    {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    },
+  );
 }
 
 function splitBodyParagraphs(body: string): string[] {
@@ -191,16 +236,20 @@ function buildCoverLetterRenderArgs(args: {
   theme: CoverLetterTheme;
   latexTheme: LatexTheme;
   outputPath: string;
+  language?: ChatStyleManualLanguage;
 }): RenderCoverLetterPdfArgs {
   const { job, profile, details, renderer, theme, latexTheme, outputPath } =
     args;
+  const language = args.language ?? "english";
+  const greetings =
+    COVER_LETTER_GREETINGS[language] ?? COVER_LETTER_GREETINGS.english;
   const personName = profile.basics?.name?.trim() || "Applicant";
   const salutation =
     details.salutation?.trim() ||
     (details.contactPerson?.trim()
-      ? `Dear ${details.contactPerson.trim()},`
-      : "Dear Hiring Manager,");
-  const closing = details.closing?.trim() || "Sincerely,";
+      ? greetings.named(details.contactPerson.trim())
+      : greetings.generic);
+  const closing = details.closing?.trim() || greetings.closing;
 
   // The letter header position is the ROLE being applied for, not the
   // applicant's generic base headline. Prefer the tailored headline, fall back
@@ -218,7 +267,7 @@ function buildCoverLetterRenderArgs(args: {
     name: personName,
     contactLine: buildContactLine(profile),
     personal: { ...personal, headline: roleHeadline },
-    date: formatTodayDate(),
+    date: formatTodayDate(language),
     recipientLines: buildRecipientLines(details, job),
     salutation,
     paragraphs: splitBodyParagraphs(details.body ?? ""),
@@ -404,6 +453,7 @@ export async function generateCoverLetter(
         theme,
         latexTheme,
         outputPath,
+        language: resolvedLanguage.language,
       }),
     );
   } catch (error) {
@@ -553,12 +603,22 @@ export async function rerenderCoverLetter(
     };
   }
 
-  const [profile, renderer, theme, latexTheme] = await Promise.all([
-    getProfile(),
-    resolveCoverLetterRenderer(),
-    resolveCoverLetterTheme(),
-    resolveLatexTheme(),
-  ]);
+  const [profile, writingStyle, renderer, theme, latexTheme] =
+    await Promise.all([
+      getProfile(),
+      getWritingStyle(),
+      resolveCoverLetterRenderer(),
+      resolveCoverLetterTheme(),
+      resolveLatexTheme(),
+    ]);
+
+  // Localize the letter envelope (date, salutation, closing) to match the
+  // language the body was written in.
+  const resolvedLanguage = resolveWritingOutputLanguage({
+    style: writingStyle,
+    profile,
+    jobDescription: job.jobDescription?.trim() || "",
+  });
 
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });
@@ -573,6 +633,7 @@ export async function rerenderCoverLetter(
         theme,
         latexTheme,
         outputPath,
+        language: resolvedLanguage.language,
       }),
     );
   } catch (error) {

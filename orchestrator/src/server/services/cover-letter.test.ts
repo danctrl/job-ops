@@ -229,6 +229,35 @@ describe("generateCoverLetter", () => {
     expect(args?.paragraphs).toEqual(["Edited body paragraph."]);
   });
 
+  it("localizes the letter envelope (date, salutation, closing) to German", async () => {
+    vi.mocked(getWritingStyle).mockResolvedValue({
+      tone: "confident",
+      formality: "medium",
+      constraints: "",
+      doNotUse: "",
+      languageMode: "manual",
+      manualLanguage: "german",
+      summaryMaxWords: null,
+      maxKeywordsPerSkill: null,
+    });
+    jobsRepoMocks.getJobById.mockResolvedValue(
+      makeJob({
+        coverLetterSource: "generated",
+        coverLetterDetails: { body: "Deutscher Absatz." },
+      }),
+    );
+
+    const result = await rerenderCoverLetter("job-1");
+
+    expect(result.success).toBe(true);
+    const args = rendererMocks.renderCoverLetterPdf.mock.calls[0]?.[0];
+    // No contact person -> generic German salutation, DIN closing (no comma).
+    expect(args?.salutation).toBe("Sehr geehrte Damen und Herren,");
+    expect(args?.closing).toBe("Mit freundlichen Grüßen");
+    // German long date, e.g. "7. Juli 2026" (day-independent).
+    expect(args?.date).toMatch(/^\d{1,2}\. \p{L}+ \d{4}$/u);
+  });
+
   it("refuses to overwrite an uploaded cover letter", async () => {
     jobsRepoMocks.getJobById.mockResolvedValue(
       makeJob({ coverLetterSource: "uploaded" }),
