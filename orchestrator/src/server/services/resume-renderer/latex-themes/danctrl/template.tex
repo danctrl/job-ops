@@ -6,6 +6,12 @@
 
 \geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=1.4cm, footskip=.3cm}
 
+% Let justified text absorb the occasional long compound word ("Infrastructure-as-Code")
+% or URL into extra interword stretch and break onto the next line, instead of letting
+% it bleed past the right margin (overfull hbox). Only engages on lines that would
+% otherwise overflow, so well-fitting paragraphs are unaffected.
+\setlength{\emergencystretch}{3em}
+
 \colorlet{awesome}{awesome-emerald}
 \setbool{acvSectionColorHighlight}{true}
 \renewcommand{\acvHeaderSocialSep}{\hspace{1.4em}}
