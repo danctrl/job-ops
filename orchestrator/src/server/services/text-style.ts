@@ -8,7 +8,7 @@
 
 /**
  * Swaps round parentheses for square brackets as a stylistic device, matching
- * the user's hand-typed convention (e.g. "Example University [Hochschule …]").
+ * the user's hand-typed convention (e.g. "Example University [Universität …]").
  *
  * Safe on both plain text and HTML: the regex matches a whole `<…>` tag OR a
  * single parenthesis, so tag interiors (and any URLs / attributes inside them)

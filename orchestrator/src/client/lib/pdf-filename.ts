@@ -8,7 +8,7 @@ import { safeFilenamePart } from "@/lib/utils";
 
 /**
  * Shared "{Name}_{Employer}_{type}.pdf" naming for downloaded application
- * documents, e.g. "Daniel_Doe_Acme_resume.pdf". Keeps the resume and
+ * documents, e.g. "Jane_Doe_Acme_resume.pdf". Keeps the resume and
  * cover letter names consistent across every surface that offers a download.
  */
 export function buildPdfFilenames(args: {

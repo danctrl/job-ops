@@ -20,9 +20,9 @@ const baseArgs: RenderCoverLetterPdfArgs = {
   personal: {
     phone: "+49 30 0000000",
     email: "jane.doe@example.com",
-    website: "https://danctrl.dev",
+    website: "https://example.com",
     socialLinks: [
-      { network: "GitHub", username: "danctrl", url: null },
+      { network: "GitHub", username: "janedoe", url: null },
       { network: "LinkedIn", username: "janedoe", url: null },
     ],
     quote: "Be the change.",
@@ -42,9 +42,9 @@ describe("danctrl cover letter builder", () => {
     expect(tex).toContain("\\name{\\textcolor{awesome}{Jan}e}{Doe}");
     expect(tex).toContain("\\mobile{+49 30 0000000}");
     expect(tex).toContain("\\email{jane.doe@example.com}");
-    expect(tex).toContain("\\homepage{danctrl.dev}");
+    expect(tex).toContain("\\homepage{example.com}");
     expect(tex).toContain("\\headersociallinks{");
-    expect(tex).toContain("\\href{https://github.com/danctrl}{\\faGithub");
+    expect(tex).toContain("\\href{https://github.com/janedoe}{\\faGithub");
     expect(tex).toContain(
       "\\href{https://www.linkedin.com/in/janedoe}{\\faLinkedin",
     );

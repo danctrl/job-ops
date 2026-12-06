@@ -21,13 +21,13 @@ const baseDocument: ResumeRenderDocument = {
       url: "mailto:jane.doe@example.com",
       kind: "email",
     },
-    { text: "danctrl.dev", url: "https://danctrl.dev", kind: "website" },
+    { text: "example.com", url: "https://example.com", kind: "website" },
   ],
   profileItems: [
     {
       network: "GitHub",
-      username: "danctrl",
-      url: "https://github.com/danctrl",
+      username: "janedoe",
+      url: "https://github.com/janedoe",
     },
     {
       network: "LinkedIn",
@@ -61,9 +61,9 @@ const baseDocument: ResumeRenderDocument = {
   ],
   projects: [
     {
-      title: "danctrl.dev",
+      title: "example.com",
       subtitle: "Astro, Cloudflare",
-      url: "https://github.com/danctrl/portfolio",
+      url: "https://github.com/janedoe/portfolio",
       bullets: ["A privacy-first personal site."],
     },
   ],
@@ -93,10 +93,10 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\name{\\textcolor{awesome}{Jan}e}{Doe}");
     expect(tex).toContain("\\mobile{+49 30 0000000}");
     expect(tex).toContain("\\email{jane.doe@example.com}");
-    expect(tex).toContain("\\homepage{danctrl.dev}");
+    expect(tex).toContain("\\homepage{example.com}");
     // Social profiles render generically into the header social row.
     expect(tex).toContain("\\headersociallinks{");
-    expect(tex).toContain("\\href{https://github.com/danctrl}{\\faGithub");
+    expect(tex).toContain("\\href{https://github.com/janedoe}{\\faGithub");
     // The profile's own URL is preferred over the builder's constructed one.
     expect(tex).toContain(
       "\\href{https://linkedin.com/in/janedoe}{\\faLinkedin",
@@ -110,7 +110,7 @@ describe("awesome-cv (danctrl) resume builder", () => {
       {
         ...baseDocument,
         profileItems: [
-          { network: "Instagram", username: "danctrl", url: null },
+          { network: "Instagram", username: "janedoe", url: null },
           {
             network: "Mastodon",
             username: "dan",
@@ -121,7 +121,7 @@ describe("awesome-cv (danctrl) resume builder", () => {
       template,
     );
     expect(tex).toContain(
-      "\\href{https://instagram.com/danctrl}{\\faInstagram",
+      "\\href{https://instagram.com/janedoe}{\\faInstagram",
     );
     // Full URL is preferred when the profile carries one (Mastodon).
     expect(tex).toContain("\\href{https://hsn.social/@dan}{\\faMastodon");
@@ -165,10 +165,10 @@ describe("awesome-cv (danctrl) resume builder", () => {
     expect(tex).toContain("\\cvsection{Projects}");
     // Default ("icon") style: the title is the hyperlink, with no link glyph.
     expect(tex).toContain(
-      "\\href{https://github.com/danctrl/portfolio}{danctrl.dev}",
+      "\\href{https://github.com/janedoe/portfolio}{example.com}",
     );
     // The project title carries no trailing link glyph.
-    expect(tex).not.toContain("danctrl.dev~\\faLink");
+    expect(tex).not.toContain("example.com~\\faLink");
     // Subtitle (tech) is visible in the position slot; the description renders
     // as a plain paragraph (no bullet list).
     expect(tex).toContain("{Astro, Cloudflare}");
@@ -181,10 +181,10 @@ describe("awesome-cv (danctrl) resume builder", () => {
       template,
     );
     expect(tex).toContain(
-      "\\href{https://github.com/danctrl/portfolio}{danctrl.dev}",
+      "\\href{https://github.com/janedoe/portfolio}{example.com}",
     );
     expect(tex).toContain(
-      "\\href{https://github.com/danctrl/portfolio}{github.com/danctrl/portfolio}",
+      "\\href{https://github.com/janedoe/portfolio}{github.com/janedoe/portfolio}",
     );
   });
 

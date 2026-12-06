@@ -9,7 +9,7 @@ describe("bracketizeText", () => {
   });
 
   it("leaves existing square brackets untouched (idempotent)", () => {
-    const already = "Example University [Hochschule für Wirtschaft und Recht]";
+    const already = "Example University [Universität Beispiel]";
     expect(bracketizeText(already)).toBe(already);
     expect(bracketizeText(bracketizeText("a (b)"))).toBe("a [b]");
   });

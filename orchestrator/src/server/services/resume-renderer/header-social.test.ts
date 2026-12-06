@@ -7,10 +7,10 @@ import {
 describe("composeHeaderSocialLinks", () => {
   it("maps known networks to their icon + built URL", () => {
     const tex = composeHeaderSocialLinks([
-      { network: "GitHub", username: "danctrl", url: null },
+      { network: "GitHub", username: "janedoe", url: null },
     ]);
     expect(tex).toBe(
-      "\\href{https://github.com/danctrl}{\\faGithub\\space danctrl}",
+      "\\href{https://github.com/janedoe}{\\faGithub\\space janedoe}",
     );
   });
 
@@ -18,12 +18,12 @@ describe("composeHeaderSocialLinks", () => {
     const tex = composeHeaderSocialLinks([
       {
         network: "Ko-fi",
-        username: "danctrl",
-        url: "https://ko-fi.com/danctrl",
+        username: "janedoe",
+        url: "https://ko-fi.com/janedoe",
       },
     ]);
     expect(tex).toContain(
-      "\\href{https://ko-fi.com/danctrl}{\\faLink\\space danctrl}",
+      "\\href{https://ko-fi.com/janedoe}{\\faLink\\space janedoe}",
     );
   });
 
