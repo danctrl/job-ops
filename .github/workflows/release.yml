@@ -132,6 +132,12 @@ jobs:
           git tag "v$RELEASE_VERSION"
           git push origin "v$RELEASE_VERSION"
 
+      # The image bundles Playwright + Firefox; the default runner disk is too small for the build.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
