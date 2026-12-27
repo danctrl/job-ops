@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  type ExtractorSourceId,
+  extractorSourceEnum,
+  isExtractorSourceId,
+} from "./extractors";
+import {
   LOCATION_MATCH_STRICTNESS_VALUES,
   LOCATION_SEARCH_SCOPE_VALUES,
 } from "./location-preferences";
@@ -896,6 +901,34 @@ export const settingsRegistry = {
       return Math.min(5, Math.max(1, parsed));
     },
     serialize: serializeNullableNumber,
+  },
+  pipelineScheduleEnabled: {
+    kind: "typed" as const,
+    schema: z.boolean(),
+    default: (): boolean => false,
+    parse: parseBitBoolOrNull,
+    serialize: serializeBitBool,
+  },
+  // Hour of day in UTC, like backupHour.
+  pipelineScheduleHour: {
+    kind: "typed" as const,
+    schema: z.number().int().min(0).max(23),
+    default: (): number => 2,
+    parse: (raw: string | undefined): number | null => {
+      const parsed = raw ? parseInt(raw, 10) : NaN;
+      return parsed >= 0 && parsed <= 23 ? parsed : null;
+    },
+    serialize: serializeNullableNumber,
+  },
+  pipelineScheduleSources: {
+    kind: "typed" as const,
+    schema: z.array(extractorSourceEnum).min(1),
+    default: (): ExtractorSourceId[] => ["indeed", "linkedin"],
+    parse: (raw: string | undefined): ExtractorSourceId[] | null => {
+      const ids = parseJsonArrayOrNull(raw)?.filter(isExtractorSourceId);
+      return ids?.length ? ids : null;
+    },
+    serialize: serializeNullableJsonArray,
   },
   penalizeMissingSalary: {
     kind: "typed" as const,

@@ -66,6 +66,21 @@ Sources are sorted by response rate descending. Sources with fewer than 5 applic
 
 Use this chart to identify which sources produce genuine engagement versus silence, and concentrate future sourcing effort accordingly.
 
+## Daily job search
+
+The **Daily job search** card on Overview runs the pipeline once a day. Switch it on, pick the start time and the sources (default: Indeed and LinkedIn). It is off by default.
+
+- It uses the search terms and country saved by your last manual run, so run the pipeline by hand once first.
+- The time is shown in your browser's time zone and stored in UTC, so it moves by one hour when daylight saving time changes.
+- A run that the server was down for is skipped.
+- Not available in demo or hosted mode.
+
+## Export and print applications
+
+**Export / Print** in the Overview header opens a print-ready list (A4 landscape, English) of all jobs in **Applied** and **In Progress**, newest first. Use **Print / Save as PDF** in the new tab to print or save it.
+
+The status column shows the outcome if one is recorded. An application without an outcome shows **No Answer** after 30 days. If nothing opens, allow pop-ups for JobOps.
+
 ## Common problems
 
 ### Empty charts

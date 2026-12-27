@@ -347,6 +347,13 @@ export const createAppSettings = (
   backupEnabled: { value: false, default: false, override: null },
   backupHour: { value: 3, default: 3, override: null },
   backupMaxCount: { value: 7, default: 7, override: null },
+  pipelineScheduleEnabled: { value: false, default: false, override: null },
+  pipelineScheduleHour: { value: 2, default: 2, override: null },
+  pipelineScheduleSources: {
+    value: ["indeed", "linkedin"],
+    default: ["indeed", "linkedin"],
+    override: null,
+  },
   penalizeMissingSalary: { value: false, default: false, override: null },
   missingSalaryPenalty: { value: 10, default: 10, override: null },
   autoSkipScoreThreshold: { value: null, default: null, override: null },

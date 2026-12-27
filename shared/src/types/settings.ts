@@ -1,3 +1,4 @@
+import type { ExtractorSourceId } from "../extractors";
 import {
   COVER_LETTER_THEME_LABELS,
   COVER_LETTER_THEME_VALUES,
@@ -335,6 +336,9 @@ export interface AppSettings {
   backupEnabled: Resolved<boolean>;
   backupHour: Resolved<number>;
   backupMaxCount: Resolved<number>;
+  pipelineScheduleEnabled: Resolved<boolean>;
+  pipelineScheduleHour: Resolved<number>;
+  pipelineScheduleSources: Resolved<ExtractorSourceId[]>;
   penalizeMissingSalary: Resolved<boolean>;
   missingSalaryPenalty: Resolved<number>;
   autoSkipScoreThreshold: Resolved<number | null>;

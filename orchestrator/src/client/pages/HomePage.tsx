@@ -7,14 +7,18 @@ import {
   ResponseRateBySourceChart,
 } from "@client/components/charts";
 import { PageHeader, PageMain } from "@client/components/layout";
+import { useProfile } from "@client/hooks/useProfile";
+import { buildApplicationsReportHtml } from "@client/lib/applications-report";
 import type { JobSource, StageEvent } from "@shared/types.js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChartColumn } from "lucide-react";
+import { ChartColumn, Printer } from "lucide-react";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { queryKeys } from "@/client/lib/queryKeys";
+import { Button } from "@/components/ui/button";
 import { OverviewPipelineRunsSection } from "./overview/OverviewPipelineRunsSection";
+import { PipelineScheduleCard } from "./overview/PipelineScheduleCard";
 
 type JobWithEvents = {
   id: string;
@@ -92,7 +96,7 @@ export const HomePage: React.FC = () => {
           events: eventsMap.get(job.id) ?? [],
         }));
 
-      return { jobsWithEvents, appliedDates };
+      return { jobsWithEvents, appliedDates, jobs: response.jobs };
     },
   });
 
@@ -110,6 +114,17 @@ export const HomePage: React.FC = () => {
       : "Failed to load applications"
     : null;
   const isLoading = overviewQuery.isLoading;
+
+  const { profile } = useProfile();
+  const openReport = () => {
+    const html = buildApplicationsReportHtml(
+      overviewQuery.data?.jobs ?? [],
+      profile?.basics?.name ?? "",
+    );
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
 
   const handleDurationChange = useCallback(
     (newDuration: DurationValue) => {
@@ -137,7 +152,21 @@ export const HomePage: React.FC = () => {
         title="Overview"
         subtitle="Analytics & Insights"
         actions={
-          <DurationSelector value={duration} onChange={handleDurationChange} />
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={openReport}
+              disabled={!overviewQuery.data?.jobs.length}
+            >
+              <Printer className="mr-2 h-4 w-4" />
+              Export / Print
+            </Button>
+            <DurationSelector
+              value={duration}
+              onChange={handleDurationChange}
+            />
+          </>
         }
       />
 
@@ -156,6 +185,8 @@ export const HomePage: React.FC = () => {
         />
 
         <ResponseRateBySourceChart jobs={jobsWithEvents} error={error} />
+
+        <PipelineScheduleCard />
 
         <OverviewPipelineRunsSection />
       </PageMain>
