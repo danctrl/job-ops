@@ -75,6 +75,10 @@ The **Daily job search** card on Overview runs the pipeline once a day. Switch i
 - A run that the server was down for is skipped.
 - Not available in demo or hosted mode.
 
+### Push message after a search
+
+Set `NTFY_URL` to a full [ntfy](https://ntfy.sh) topic URL (and `NTFY_TOKEN` if the topic is protected). JobOps then sends a short message when a search finishes, fails or pauses. It contains counts and error text, no job or profile data.
+
 ## Export and print applications
 
 **Export / Print** in the Overview header opens a print-ready list (A4 landscape, English) of all jobs in **Applied** and **In Progress**, newest first. Use **Print / Save as PDF** in the new tab to print or save it.

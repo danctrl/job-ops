@@ -31,6 +31,7 @@ import {
   settleHostedUsageReservation,
 } from "../services/hosted-usage";
 import { generateJobBrief, parseStoredJobBrief } from "../services/job-brief";
+import { sendNtfy } from "../services/ntfy";
 import { generatePdf } from "../services/pdf";
 import {
   createJobPdfFingerprint,
@@ -363,6 +364,10 @@ export async function runPipeline(
         });
 
         progressHelpers.challengeRequired(pendingChallenges);
+        void sendNtfy(
+          "JobOps: search paused",
+          "A job site asks for a human check. Open JobOps to solve it.",
+        );
 
         // Block until all challenges are resolved by the solve-challenge API.
         // The Promise is resolved by `resolvePipelineChallenge()`, which is
@@ -458,6 +463,7 @@ export async function runPipeline(
           const message = error.message;
           progressHelpers.configurationRequired(message);
           pipelineLogger.warn("Pipeline paused — LLM not configured", error);
+          void sendNtfy("JobOps: search paused", `AI problem: ${message}`);
 
           await new Promise<void>((resolve) => {
             tenantState.activeLlmConfigState = { resolve };
@@ -563,6 +569,14 @@ export async function runPipeline(
         jobsProcessed: processedCount,
       });
 
+      const strong = scoredJobs.filter(
+        (job) => (job.suitabilityScore ?? 0) >= 70,
+      ).length;
+      void sendNtfy(
+        "JobOps: search done",
+        `${created} new jobs. ${strong} open with a score of 70 or more.`,
+      );
+
       pipelineUsageUnits = 1;
       return {
         success: true,
@@ -611,6 +625,7 @@ export async function runPipeline(
 
       progressHelpers.failed(message);
       pipelineLogger.error("Pipeline run failed", error);
+      void sendNtfy("JobOps: search failed", message);
 
       await notifyPipelineWebhookStep("pipeline.failed", {
         pipelineRunId: pipelineRun.id,

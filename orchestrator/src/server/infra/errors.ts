@@ -7,6 +7,7 @@ export type AppErrorCode =
   | "NOT_FOUND"
   | "REQUEST_TIMEOUT"
   | "CONFLICT"
+  | "TOO_MANY_REQUESTS"
   | "UNPROCESSABLE_ENTITY"
   | "UPSTREAM_ERROR"
   | "SERVICE_UNAVAILABLE"
@@ -19,6 +20,7 @@ const DEFAULT_CODE_BY_STATUS: Record<number, AppErrorCode> = {
   404: "NOT_FOUND",
   408: "REQUEST_TIMEOUT",
   409: "CONFLICT",
+  429: "TOO_MANY_REQUESTS",
   422: "UNPROCESSABLE_ENTITY",
   500: "INTERNAL_ERROR",
   502: "UPSTREAM_ERROR",
@@ -97,6 +99,10 @@ export function upstreamError(message: string, details?: unknown): AppError {
     message,
     details,
   });
+}
+
+export function tooManyRequests(message: string): AppError {
+  return new AppError({ status: 429, code: "TOO_MANY_REQUESTS", message });
 }
 
 export function serviceUnavailable(message: string): AppError {

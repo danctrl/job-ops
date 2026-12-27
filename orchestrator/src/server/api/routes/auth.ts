@@ -3,10 +3,16 @@ import {
   conflict,
   forbidden,
   serviceUnavailable,
+  tooManyRequests,
   unauthorized,
 } from "@infra/errors";
 import { asyncRoute, fail, ok } from "@infra/http";
 import { blacklistToken, signToken, verifyToken } from "@server/auth/jwt";
+import {
+  clearLoginFailures,
+  isLoginBlocked,
+  recordLoginFailure,
+} from "@server/auth/login-throttle";
 import { verifyPassword } from "@server/auth/password";
 import { getJobOpsAppConfig } from "@server/config/app-mode";
 import { isDemoMode } from "@server/config/demo";
@@ -143,8 +149,18 @@ authRouter.post(
     }
 
     const { username, password } = parsed.data;
+    // Last X-Forwarded-For entry is the one our own proxy appended.
+    const client =
+      req.header("x-forwarded-for")?.split(",").at(-1)?.trim() || req.ip;
+    const throttleKey = `${client}|${username.toLowerCase()}`;
+    if (isLoginBlocked(throttleKey)) {
+      fail(res, tooManyRequests("Too many failed sign-ins. Try again later."));
+      return;
+    }
+
     const user = await usersRepo.getUserForLogin(username);
     if (!user || user.isDisabled) {
+      recordLoginFailure(throttleKey);
       fail(res, unauthorized("Invalid credentials"));
       return;
     }
@@ -155,9 +171,11 @@ authRouter.post(
       passwordSalt: user.passwordSalt,
     });
     if (!passwordValid) {
+      recordLoginFailure(throttleKey);
       fail(res, unauthorized("Invalid credentials"));
       return;
     }
+    clearLoginFailures(throttleKey);
 
     let token: string;
     let expiresIn: number;
