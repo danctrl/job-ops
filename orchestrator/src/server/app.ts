@@ -28,6 +28,7 @@ import { DEFAULT_TENANT_ID } from "@server/tenancy/constants";
 import cors from "cors";
 import express from "express";
 import { apiRouter } from "./api/index";
+import { handleMcpRequest } from "./mcp";
 import { resolveTracerRedirect } from "./services/tracer-links";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -430,6 +431,11 @@ export function createApp() {
       });
     });
     next();
+  });
+
+  // MCP authenticates with its own static token, so it sits before the guard.
+  app.all("/mcp", (req, res, next) => {
+    void handleMcpRequest(req, res).catch(next);
   });
 
   // Optional authentication for protected routes
