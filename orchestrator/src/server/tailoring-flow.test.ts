@@ -122,6 +122,7 @@ describe("Tailoring Flow", () => {
     // Setup: A job with no overrides
     const rawJob = {
       id: "job-raw-456",
+      title: "Junior Java Developer",
       jobDescription: "Junior Java Developer",
       status: "discovered",
       // No tailored fields
@@ -139,7 +140,7 @@ describe("Tailoring Flow", () => {
       "job-raw-456",
       expect.objectContaining({
         summary: "", // Empty if not tailored
-        headline: "",
+        headline: "Java Developer", // Cleaned job title: seniority stripped
         skills: [],
       }),
       "Junior Java Developer",

@@ -20,6 +20,7 @@ vi.mock("@server/repositories/settings", () => ({
 }));
 
 vi.mock("@server/services/scorer", () => ({
+  LlmNotConfiguredError: class extends Error {},
   scoreJobSuitability: vi.fn(),
 }));
 
@@ -343,5 +344,14 @@ describe("scoreJobsStep auto-skip behavior", () => {
       "Scoring failed for job; skipping",
       expect.objectContaining({ jobId: "job-1" }),
     );
+  });
+
+  it("throws when the LLM failed and no job was scored", async () => {
+    const scorer = await import("@server/services/scorer");
+    vi.mocked(scorer.scoreJobSuitability).mockRejectedValue(
+      new scorer.LlmNotConfiguredError("bad key"),
+    );
+
+    await expect(scoreJobsStep({ profile: {} })).rejects.toThrow("bad key");
   });
 });

@@ -244,7 +244,9 @@ describe("bracketizeResumeProse", () => {
           ],
         },
         skills: {
-          items: [{ name: "DevOps", keywords: ["Infrastructure as Code (IaC)"] }],
+          items: [
+            { name: "DevOps", keywords: ["Infrastructure as Code (IaC)"] },
+          ],
         },
       },
     };

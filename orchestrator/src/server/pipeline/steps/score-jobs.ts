@@ -5,7 +5,10 @@ import {
   extractJobPosting,
   mergeStructuredIntoJob,
 } from "@server/services/job-brief";
-import { scoreJobSuitability } from "@server/services/scorer";
+import {
+  LlmNotConfiguredError,
+  scoreJobSuitability,
+} from "@server/services/scorer";
 import * as visaSponsors from "@server/services/visa-sponsors/index";
 import { asyncPool } from "@server/utils/async-pool";
 import type { Job } from "@shared/types";
@@ -53,6 +56,7 @@ export async function scoreJobsStep(args: {
   const scoredJobs: ScoredJob[] = [];
   let completed = 0;
   const scoringInstructions = args.scoringInstructions?.trim();
+  let llmError: LlmNotConfiguredError | undefined;
 
   await asyncPool({
     items: unprocessedJobs,
@@ -151,6 +155,7 @@ export async function scoreJobsStep(args: {
         });
       } catch (error) {
         if (args.shouldCancel?.()) return;
+        if (error instanceof LlmNotConfiguredError) llmError = error;
         logger.warn("Scoring failed for job; skipping", {
           jobId: job.id,
           title: job.title,
@@ -159,6 +164,12 @@ export async function scoreJobsStep(args: {
       }
     },
   });
+
+  // Nothing scored because of the LLM: surface it so the run pauses. A partial
+  // failure keeps the scored jobs; the rest stay unscored for the next run.
+  if (llmError && scoredJobs.length === 0 && !args.shouldCancel?.()) {
+    throw llmError;
+  }
 
   progressHelpers.scoringComplete(scoredJobs.length);
   logger.info("Scoring step completed", {

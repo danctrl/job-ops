@@ -123,16 +123,17 @@ async function resolveLocalResumeLanguage(
 /**
  * Resolves the target render language before the base resume is loaded, so we
  * can pick the language-specific master. Only "match-resume" mode needs a
- * resume to detect from; there we use the primary master.
+ * resume to detect from; there we use the base resume (primary master or the
+ * configured Reactive Resume one).
  */
 async function resolveRenderTargetLanguage(
+  source: { renderer: PdfRenderer; requestOrigin: string | null },
   jobDescription?: string | null,
 ): Promise<ChatStyleManualLanguage> {
   const writingStyle = await getWritingStyle();
   let resumeJson: Record<string, unknown> = {};
   if (writingStyle.languageMode === "match-resume") {
-    const primary = await getCurrentDesignResume();
-    resumeJson = (primary?.resumeJson as Record<string, unknown>) ?? {};
+    resumeJson = (await loadBaseResumeSource(source)).data;
   }
   return resolveWritingOutputLanguageForResumeJson({
     style: writingStyle,
@@ -414,7 +415,10 @@ export async function generatePdf(
 
     // Resolve the target language up front so tailoring can merge onto the
     // language-specific master (if any) rather than the English primary.
-    const language = await resolveRenderTargetLanguage(jobDescription);
+    const language = await resolveRenderTargetLanguage(
+      { renderer, requestOrigin: options?.requestOrigin ?? null },
+      jobDescription,
+    );
     const baseResume = await loadBaseResumeSource({
       renderer,
       requestOrigin: options?.requestOrigin ?? null,

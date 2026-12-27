@@ -15,6 +15,7 @@ const jobsRepoMocks = vi.hoisted(() => ({
 }));
 const profileMocks = vi.hoisted(() => ({
   getProfile: vi.fn(),
+  getProfileForLanguage: vi.fn(),
 }));
 const rendererMocks = vi.hoisted(() => ({
   renderCoverLetterPdf: vi.fn(),
@@ -139,6 +140,7 @@ describe("generateCoverLetter", () => {
     jobsRepoMocks.getJobById.mockResolvedValue(makeJob());
     jobsRepoMocks.setJobCoverLetter.mockResolvedValue(makeJob());
     profileMocks.getProfile.mockResolvedValue(profile);
+    profileMocks.getProfileForLanguage.mockResolvedValue(profile);
     rendererMocks.renderCoverLetterPdf.mockResolvedValue(undefined);
     callJsonMock.mockResolvedValue({
       success: true,
@@ -278,6 +280,8 @@ describe("generateCoverLetter", () => {
     expect(args?.closing).toBe("Mit freundlichen Grüßen");
     // German long date, e.g. "7. Juli 2026" (day-independent).
     expect(args?.date).toMatch(/^\d{1,2}\. \p{L}+ \d{4}$/u);
+    // Header comes from the German master, as in generation.
+    expect(profileMocks.getProfileForLanguage).toHaveBeenCalledWith("german");
   });
 
   it("refuses to overwrite an uploaded cover letter", async () => {

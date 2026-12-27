@@ -1,11 +1,11 @@
 import type { Job } from "@shared/types.js";
 import type React from "react";
+import { cn } from "@/lib/utils";
 import {
   formatContractType,
   formatLevel,
   formatWorkmode,
 } from "../lib/job-format";
-import { cn } from "@/lib/utils";
 
 const PILL_CLASS =
   "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border/50 bg-card/70 px-2.5 py-1 text-xs font-medium text-foreground";

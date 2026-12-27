@@ -174,21 +174,6 @@ function buildRecipientLines(
 }
 
 /**
- * Resolve the render arguments from a job's editable cover letter details,
- * applying the historical defaults when a field is left blank.
- */
-function findProfileHandle(
-  profile: ResumeProfile,
-  matcher: RegExp,
-): string | null {
-  const match = (profile.basics?.profiles ?? []).find((item) =>
-    matcher.test(item.network ?? ""),
-  );
-  if (!match) return null;
-  return match.username?.trim() || match.url?.trim() || null;
-}
-
-/**
  * basics.location is typed as a structured object (JSON Resume) but is a plain
  * string at runtime for RxResume profiles. Handle both.
  */
@@ -479,7 +464,12 @@ export async function generateCoverLetter(
         title: job.title,
         tailoredHeadline: job.tailoredHeadline,
       },
-      buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
+      buildCoverLetterFingerprintContext(
+        baseProfile,
+        renderer,
+        theme,
+        latexTheme,
+      ),
     ),
   });
 
@@ -605,7 +595,7 @@ export async function rerenderCoverLetter(
     };
   }
 
-  const [profile, writingStyle, renderer, theme, latexTheme] =
+  const [baseProfile, writingStyle, renderer, theme, latexTheme] =
     await Promise.all([
       getProfile(),
       getWritingStyle(),
@@ -618,9 +608,13 @@ export async function rerenderCoverLetter(
   // language the body was written in.
   const resolvedLanguage = resolveWritingOutputLanguage({
     style: writingStyle,
-    profile,
+    profile: baseProfile,
     jobDescription: job.jobDescription?.trim() || "",
   });
+  const profile =
+    resolvedLanguage.language === "english"
+      ? baseProfile
+      : await getProfileForLanguage(resolvedLanguage.language);
 
   const outputPath = getTenantCoverLetterPdfPath(jobId);
   await mkdir(dirname(outputPath), { recursive: true });
@@ -659,7 +653,12 @@ export async function rerenderCoverLetter(
         title: job.title,
         tailoredHeadline: job.tailoredHeadline,
       },
-      buildCoverLetterFingerprintContext(profile, renderer, theme, latexTheme),
+      buildCoverLetterFingerprintContext(
+        baseProfile,
+        renderer,
+        theme,
+        latexTheme,
+      ),
     ),
   });
   logger.info("Cover letter re-rendered", { jobId, outputPath });

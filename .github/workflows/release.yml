@@ -40,6 +40,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --workspaces --include-workspace-root
 
+      - name: Run tests
+        run: |
+          npm --workspace orchestrator rebuild better-sqlite3
+          npm run test:all
+
       - name: Validate release version
         id: validate
         env:

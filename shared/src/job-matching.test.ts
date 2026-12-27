@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createLocationIntentFromLegacyInputs } from "./location-domain";
 import {
   deduplicateJobsByTitleAndEmployer,
   matchJobLocationIntent,
   normalizeCompanyName,
 } from "./job-matching";
+import { createLocationIntentFromLegacyInputs } from "./location-domain";
 
 function makeJob(
   overrides: Partial<{
