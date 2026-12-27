@@ -93,6 +93,24 @@ describe("JobPageRightSidebar actions", () => {
     expect(screen.queryByRole("button", { name: /open old pdf/i })).toBeNull();
   });
 
+  it("offers a mail draft only when there is something to send", () => {
+    renderRightSidebar();
+    expect(
+      screen.getByRole("button", { name: /save mail draft/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no mail draft without documents", () => {
+    renderRightSidebar({
+      pdfPath: null,
+      coverLetterPath: null,
+      coverLetterDetails: null,
+    });
+    expect(
+      screen.queryByRole("button", { name: /save mail draft/i }),
+    ).toBeNull();
+  });
+
   it("hides the PDF download shortcut when the job has no resume PDF", () => {
     renderRightSidebar({ pdfPath: null, resumeFreshness: "missing" });
 

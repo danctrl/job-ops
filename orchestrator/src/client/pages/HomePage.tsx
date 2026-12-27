@@ -17,6 +17,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { queryKeys } from "@/client/lib/queryKeys";
 import { Button } from "@/components/ui/button";
+import { FollowUpCard } from "./overview/FollowUpCard";
 import { OverviewPipelineRunsSection } from "./overview/OverviewPipelineRunsSection";
 import { PipelineScheduleCard } from "./overview/PipelineScheduleCard";
 
@@ -185,6 +186,8 @@ export const HomePage: React.FC = () => {
         />
 
         <ResponseRateBySourceChart jobs={jobsWithEvents} error={error} />
+
+        <FollowUpCard />
 
         <PipelineScheduleCard />
 

@@ -235,6 +235,27 @@ export async function generateCoverLetter(
   );
 }
 
+export async function getFollowUps(): Promise<{ jobs: JobListItem[] }> {
+  return fetchApi<{ jobs: JobListItem[] }>("/jobs/follow-ups");
+}
+
+export async function createMailDraft(
+  id: string,
+  kind: "application" | "follow_up",
+): Promise<void> {
+  await fetchApi(`/jobs/${encodeURIComponent(id)}/mail-draft`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind }),
+  });
+}
+
+export async function markFollowedUp(id: string): Promise<void> {
+  await fetchApi(`/jobs/${encodeURIComponent(id)}/followed-up`, {
+    method: "POST",
+  });
+}
+
 export interface CoverLetterAddressSuggestion {
   companyName: string;
   contactPerson: string;

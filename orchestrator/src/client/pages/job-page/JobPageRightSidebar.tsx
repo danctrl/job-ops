@@ -1,3 +1,4 @@
+import { MailDraftButton } from "@client/components/MailDraftButton";
 import type { ApplicationTask, Job } from "@shared/types.js";
 import {
   CalendarClock,
@@ -172,6 +173,10 @@ export const JobPageRightSidebar: React.FC<JobPageRightSidebarProps> = ({
             {pdfDownloadLabel}
           </Button>
         )}
+
+        {(job.pdfPath ||
+          job.coverLetterPath ||
+          job.coverLetterDetails?.body) && <MailDraftButton jobId={job.id} />}
 
         {(isReady || isDiscovered) && (
           <Button

@@ -79,6 +79,18 @@ The **Daily job search** card on Overview runs the pipeline once a day. Switch i
 
 Set `NTFY_URL` to a full [ntfy](https://ntfy.sh) topic URL (and `NTFY_TOKEN` if the topic is protected). JobOps then sends a short message when a search finishes, fails or pauses. It contains counts and error text, no job or profile data.
 
+## Follow up
+
+Applications without an outcome for 14 days or more appear in the **Follow up** card. **Draft follow-up** saves a short mail to your drafts folder. **Done** removes the entry without writing anything.
+
+## Mail drafts
+
+**Save mail draft** on a job page puts a draft with the cover letter and CV PDFs into your mailbox. The recipient is left empty; you add it, edit the text and send it yourself. JobOps only uses IMAP and cannot send.
+
+- Set `IMAP_HOST`, `IMAP_USER` and `IMAP_PASSWORD`. The password gives access to the whole mailbox, so use a dedicated one if your provider offers it.
+- Only the system admin can create drafts. Not available in demo or hosted mode.
+- Build the PDFs first; the draft attaches the files as they are.
+
 ## Export and print applications
 
 **Export / Print** in the Overview header opens a print-ready list (A4 landscape, English) of all jobs in **Applied** and **In Progress**, newest first. Use **Print / Save as PDF** in the new tab to print or save it.
